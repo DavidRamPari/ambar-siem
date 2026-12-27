@@ -9,11 +9,11 @@ export const hostKeys = { list: ['hosts', 'list'] as const };
 /** The hosts are wall-clock state: a minute old is old enough to look again. */
 export const HOSTS_REFRESH_MS = 60_000;
 
-export function useHosts() {
+export function useHosts(every = HOSTS_REFRESH_MS) {
   return useQuery({
     queryKey: hostKeys.list,
     queryFn: ({ signal }) => hostsApi.list(signal),
-    refetchInterval: HOSTS_REFRESH_MS,
+    refetchInterval: every,
   });
 }
 
@@ -40,4 +40,9 @@ export function useUpdateHost() {
 export function useCreateHost() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: hostsApi.create, onSuccess: invalidate });
+}
+
+export function useRemoveHost() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: hostsApi.remove, onSuccess: invalidate });
 }

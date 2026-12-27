@@ -58,6 +58,7 @@ const alert: Alert = {
   entities: { ips: [], users: ['<script>'], hosts: [] },
   firstSeen: '2026-10-21T03:12:00.000Z',
   lastSeen: '2026-10-21T03:16:00.000Z',
+  matchedAt: '2026-10-21T03:16:00.000Z',
   count: 1,
   author: null,
   ruleUrl: null,

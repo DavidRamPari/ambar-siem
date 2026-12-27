@@ -26,7 +26,7 @@ describe('GET /api/stats/overview', () => {
       // Outside the range.
       testEvent({ ts: '2026-10-22T00:00:00.000Z', srcIp: '192.0.2.1', user: 'other' }),
     ]);
-    const sink = createPgAlertSink(db.pool);
+    const sink = createPgAlertSink(db.pool, { asItHappened: true });
     const { created } = await sink.upsert([
       testCandidate({
         rule: RULES.bruteforce,

@@ -17,12 +17,12 @@ const UUID_TEXT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 /**
  * Events of the server's own streams after a position. Events without a stream were
- * stored before streams existed, and the command line evaluates what it stores itself.
+ * stored before streams existed, and the command line and the demo evaluate what they store.
  */
 const AFTER = `
 SELECT ${EVENT_COLUMNS}
   FROM events e JOIN ingest_streams s ON s.id = e.stream_id
- WHERE ($1::uuid IS NULL OR e.id > $1::uuid) AND s.kind <> 'cli'
+ WHERE ($1::uuid IS NULL OR e.id > $1::uuid) AND s.kind NOT IN ('cli', 'demo')
  ORDER BY e.id
  LIMIT $2`;
 

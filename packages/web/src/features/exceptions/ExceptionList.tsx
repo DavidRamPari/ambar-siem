@@ -20,6 +20,7 @@ import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { Can } from '../auth/access';
 import { useChangeException, useEndException } from './hooks';
+import { useTitles } from '../rules/titles';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Near enough to its end to say so. */
@@ -76,6 +77,7 @@ export function Conditions({ conditions }: { conditions: readonly ExceptionCondi
 
 function ExceptionItem({ exception, ofRule }: { exception: RuleException; ofRule: boolean }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   const { ruleId, ruleTitle, conditions, reason, createdBy, createdAt, state } = exception;
   const { leftOut, lastLeftOut } = exception;
@@ -90,7 +92,7 @@ function ExceptionItem({ exception, ofRule }: { exception: RuleException; ofRule
         ) : ofRule ? null : (
           <p className="min-w-0 font-bold">
             <Link to={`/rules/${ruleId}`} className={LINK}>
-              {ruleTitle ?? ruleId}
+              {ruleTitle === null ? ruleId : titles.ofAlert({ ruleId, ruleTitle })}
             </Link>
           </p>
         )}

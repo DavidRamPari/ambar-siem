@@ -62,6 +62,7 @@ function alert(overrides: Partial<Alert>): Alert {
     entities: { ips: [], users: [], hosts: [] },
     firstSeen: '2026-10-26T08:00:00.000Z',
     lastSeen: '2026-10-26T08:00:00.000Z',
+    matchedAt: '2026-10-26T08:00:00.000Z',
     count: 1,
     author: null,
     ruleUrl: null,
@@ -239,10 +240,10 @@ describe('overview helpers', () => {
   });
 
   it('orders alerts most severe first, then newest first', () => {
-    const older = alert({ id: 'a', level: 'high', lastSeen: '2026-10-26T08:00:00.000Z' });
-    const newer = alert({ id: 'b', level: 'high', lastSeen: '2026-10-26T09:00:00.000Z' });
-    const critical = alert({ id: 'c', level: 'critical', lastSeen: '2026-10-25T08:00:00.000Z' });
-    const low = alert({ id: 'd', level: 'low', lastSeen: '2026-10-27T08:00:00.000Z' });
+    const older = alert({ id: 'a', level: 'high', matchedAt: '2026-10-26T08:00:00.000Z' });
+    const newer = alert({ id: 'b', level: 'high', matchedAt: '2026-10-26T09:00:00.000Z' });
+    const critical = alert({ id: 'c', level: 'critical', matchedAt: '2026-10-25T08:00:00.000Z' });
+    const low = alert({ id: 'd', level: 'low', matchedAt: '2026-10-27T08:00:00.000Z' });
     expect(byUrgency([older, low, newer, critical]).map((a) => a.id)).toEqual(['c', 'b', 'a', 'd']);
     expect(levelWeight('informational')).toBe(1);
     expect(levelWeight('critical')).toBe(5);

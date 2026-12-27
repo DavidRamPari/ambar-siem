@@ -4,8 +4,8 @@
  */
 import { z } from 'zod';
 import { actionRunSchema, actionTargetSchema, runErrorSchema } from './actions.js';
-import { alertSchema, levelSchema, resolutionSchema } from './alerts.js';
-import { csvEnumSchema, cursorSchema, limitSchema, pageSchema } from './api.js';
+import { alertSchema, levelSchema, RESOLUTIONS } from './alerts.js';
+import { csvEnumSchema, cursorSchema, filterStringSchema, limitSchema, pageSchema } from './api.js';
 import { CASE_STATES, caseLinkSchema } from './case-link.js';
 import { summaryWriterSchema } from './case-summary.js';
 import { caseTaskSchema, taskStateSchema } from './case-tasks.js';
@@ -21,6 +21,14 @@ export const MAX_CASE_ALERTS = 500;
 export const MAX_NEAR_ALERTS = 50;
 /** How far from the alerts of a case, before and after, those that are near it can be. */
 export const NEAR_HOURS = 24;
+
+/**
+ * How a case ends: with the same words as an alert, or as one that was opened twice or by mistake,
+ * which only one without alerts can be (S54). That one is in no report.
+ */
+export const CASE_RESOLUTIONS = [...RESOLUTIONS, 'mistake'] as const;
+export const caseResolutionSchema = z.enum(CASE_RESOLUTIONS);
+export type CaseResolution = z.infer<typeof caseResolutionSchema>;
 
 /** Somebody who can have a case: an account that is an analyst or an administrator. */
 export const casePersonSchema = z.object({
@@ -43,8 +51,7 @@ export const caseSchema = caseLinkSchema.extend({
   openedBy: z.string().min(1),
   closedAt: utcTimestampSchema.nullable(),
   closedBy: z.string().nullable(),
-  /** The same words as for an alert. */
-  resolution: resolutionSchema.nullable(),
+  resolution: caseResolutionSchema.nullable(),
   summary: z.string().nullable(),
   /** Actions that somebody asked for in it and nobody has approved yet (S36). */
   waitingActions: z.int().nonnegative(),
@@ -78,7 +85,7 @@ export const caseActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('title'), from: z.string(), to: z.string() }),
   z.object({
     kind: z.literal('closed'),
-    resolution: resolutionSchema,
+    resolution: caseResolutionSchema,
     summary: z.string().min(1),
     /** Alerts that were still open and were closed with it. */
     alerts: z.int().nonnegative(),
@@ -196,8 +203,15 @@ export type CaseCommentBody = z.input<typeof caseCommentBodySchema>;
 
 /** `POST /api/cases/:id/close`: how it ended, for it and for its alerts that are open. */
 export const caseCloseBodySchema = z.strictObject({
-  resolution: resolutionSchema,
+  /** `mistake` is for a case without alerts. */
+  resolution: caseResolutionSchema,
   summary: textSchema,
+  /**
+   * The last entry of the case that whoever closes it has read. If somebody else did something in
+   * it afterwards it stays open (`something-new`), since closing it closes its alerts too. Without
+   * this it is closed as it is.
+   */
+  seen: z.uuid().optional(),
 });
 export type CaseCloseBody = z.input<typeof caseCloseBodySchema>;
 
@@ -208,6 +222,10 @@ export const CASE_CONFLICTS = [
   'too-many-alerts',
   'closed',
   'not-closed',
+  /** One with alerts was not opened by mistake: it ends as they do. */
+  'has-alerts',
+  /** Somebody else did something in it, and whoever closes it has not read it (S55). */
+  'something-new',
   /** The account is not there any more, or can only look. */
   'owner',
   'too-many-tasks',
@@ -257,6 +275,14 @@ export const caseNearSchema = z.object({
   cases: z.array(caseLinkSchema),
 });
 export type CaseNear = z.infer<typeof caseNearSchema>;
+
+/** `GET /api/cases/loose-alerts`: the open alerts of no case, to bring some into one (S54). */
+export const looseAlertsQuerySchema = z.object({
+  /** Part of the name of a machine, a user or an address that they name. */
+  about: filterStringSchema.optional(),
+});
+export const looseAlertsSchema = z.object({ alerts: z.array(alertSchema).max(MAX_NEAR_ALERTS) });
+export type LooseAlerts = z.infer<typeof looseAlertsSchema>;
 
 /** `GET /api/cases/people`: who can have a case. */
 export const casePeopleSchema = z.object({ items: z.array(casePersonSchema) });

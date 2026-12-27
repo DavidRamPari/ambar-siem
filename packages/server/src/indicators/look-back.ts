@@ -5,10 +5,11 @@
  *
  * It goes from today to the past, one day at a time, and what it finds is written in the event
  * and raises the alert that it would have raised then. An event that already says that it has
- * something of a list is not looked at again, so it can begin anew after a restart. Going to the
- * past, everything about the same address and host ends in one alert, with when it began.
+ * something of a list is only looked at again for what says more of it, as the hash of its file
+ * does of one that had an address, so it can begin anew after a restart. Going to the past,
+ * everything about the same address and host ends in one alert, with when it began.
  */
-import type { Alert, NormalizedEvent } from '@centinela/shared';
+import { THREAT_FIELDS, type Alert, type NormalizedEvent } from '@centinela/shared';
 import type { Pool } from 'pg';
 import {
   daysWithEvents,
@@ -30,6 +31,7 @@ import type { Logger } from '../logger.js';
 import type { AlertPublisher, AlertSink } from '../pipeline/types.js';
 import { IndicatorFilter } from './filter.js';
 import { candidatesOf, chosenOf, listsByValue, mark, matchesOf } from './matcher.js';
+import { saysLessThan } from './values.js';
 
 /**
  * Events of the past that one list can have before it is left. With more it is a list of what is
@@ -97,6 +99,9 @@ export async function lookBack(
     const marked = candidates.flatMap(({ event, those }) => {
       const chosen = chosenOf(those, listed);
       if (chosen === undefined) return [];
+      const before = event.fields[THREAT_FIELDS.field];
+      const less = saysLessThan(chosen.candidate.seen.field);
+      if (typeof before === 'string' && !less.includes(before)) return [];
       mark(event, chosen.candidate, chosen.names);
       return [{ event, names: chosen.names }];
     });

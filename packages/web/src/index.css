@@ -324,6 +324,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* What logs say goes in this type. Its letters that are read from right to left move nothing
+     that is around them (S55). */
+  .font-mono {
+    unicode-bidi: isolate;
+  }
+
   ::selection {
     background: var(--c-accent);
     color: var(--c-accent-fg);

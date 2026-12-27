@@ -27,7 +27,7 @@ export function AcknowledgeButton({ triage, className }: { triage: Triage; class
       className={className}
       icon={CheckCheck}
       disabled={triage.busy}
-      onClick={() => triage.change({ status: 'acknowledged' })}
+      onClick={triage.acknowledge}
     >
       {t('triage.acknowledge')}
     </Button>
@@ -37,13 +37,14 @@ export function AcknowledgeButton({ triage, className }: { triage: Triage; class
 /**
  * "What to do next" (direction D): where the alert stands as three steps, a sentence with
  * the next step, the note, the resolution and the buttons. On a phone the buttons stay
- * fixed at the bottom of the screen, above the bottom bar (DTelAlerta).
+ * fixed at the bottom of the screen, above the bottom bar (DTelAlerta). Whatever is written or
+ * chosen goes with the next button, and a line says so until then (S54).
  */
 export function TriagePanel({ triage }: { triage: Triage }) {
   const { t } = useTranslation();
   const phone = usePhone();
   const can = useCan('analyst');
-  const { alert, busy, failure } = triage;
+  const { alert, busy, failure, unsaved } = triage;
 
   const guidance =
     alert.status === 'new'
@@ -81,7 +82,7 @@ export function TriagePanel({ triage }: { triage: Triage }) {
         <TextArea
           id="triage-note"
           label={t('triage.note')}
-          hint={t('triage.noteHint')}
+          hint={t(`triage.noteHint.${alert.status}`)}
           rows={2}
           maxLength={MAX_NOTE_LENGTH}
           value={triage.note}
@@ -95,7 +96,7 @@ export function TriagePanel({ triage }: { triage: Triage }) {
             onChange={(event) => triage.setResolution(event.target.value as Resolution | '')}
             options={[
               { value: '', label: t('triage.chooseResolution') },
-              ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutions.${value}`) })),
+              ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutionsExplained.${value}`) })),
             ]}
           />
         )}
@@ -117,6 +118,8 @@ export function TriagePanel({ triage }: { triage: Triage }) {
               <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
               {t('triage.saving')}
             </>
+          ) : unsaved ? (
+            t('triage.unsaved')
           ) : null}
         </p>
       </div>
@@ -126,29 +129,44 @@ export function TriagePanel({ triage }: { triage: Triage }) {
 
 function TriageActions({ triage, tall = false }: { triage: Triage; tall?: boolean }) {
   const { t } = useTranslation();
-  const { alert, busy, resolution } = triage;
+  const { alert, busy, resolution, unsaved } = triage;
   const height = tall ? 'h-12' : undefined;
+  const save = (
+    <Button
+      variant={unsaved ? 'primary' : undefined}
+      className={clsx('flex-1', height)}
+      disabled={!unsaved || busy}
+      onClick={triage.save}
+    >
+      {t('triage.save')}
+    </Button>
+  );
   if (alert.status === 'closed') {
     return (
-      <Button
-        className={clsx('w-full', height)}
-        icon={RotateCcw}
-        disabled={busy}
-        onClick={() => triage.change({ status: 'new' })}
-      >
-        {t('triage.reopen')}
-      </Button>
+      <div className="flex gap-2">
+        {unsaved ? save : null}
+        <Button
+          className={clsx('flex-1', height)}
+          icon={RotateCcw}
+          disabled={busy}
+          onClick={triage.reopen}
+        >
+          {t('triage.reopen')}
+        </Button>
+      </div>
     );
   }
   return (
     <div className="flex gap-2">
-      <AcknowledgeButton triage={triage} className={clsx('flex-1', height)} />
+      {alert.status === 'new' ? (
+        <AcknowledgeButton triage={triage} className={clsx('flex-1', height)} />
+      ) : (
+        save
+      )}
       <Button
         className={clsx(alert.status === 'new' ? 'shrink-0' : 'flex-1', height)}
         disabled={resolution === '' || busy}
-        onClick={() => {
-          if (resolution !== '') triage.change({ status: 'closed', resolution });
-        }}
+        onClick={triage.close}
       >
         {t('triage.close')}
       </Button>

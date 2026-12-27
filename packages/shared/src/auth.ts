@@ -399,6 +399,8 @@ export const AUDIT_ACTIONS = [
   'ingest.upload',
   'host.create',
   'host.update',
+  /** One that never sent anything (S54). */
+  'host.delete',
   'connector.create',
   'connector.update',
   'connector.delete',

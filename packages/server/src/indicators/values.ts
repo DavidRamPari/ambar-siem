@@ -35,6 +35,22 @@ const MAX_ANSWERS = 50;
 /** The fields that a value can be in, for whoever looks at many events at once. */
 export const VALUE_FIELDS = [...HASHES, ...DOMAINS, ANSWERS, 'destination.ip'] as const;
 
+/** The same with who asked, together those that say as much, and first those that say most. */
+const BY_WEIGHT: ReadonlyArray<readonly string[]> = [
+  HASHES,
+  DOMAINS,
+  [ANSWERS],
+  ['destination.ip'],
+  ['source.ip'],
+];
+
+/**
+ * The fields that say less than this one. An event has one mark, and one of them gives its place
+ * to what a newer list says of this field (S55).
+ */
+export const saysLessThan = (field: string): string[] =>
+  BY_WEIGHT.slice(BY_WEIGHT.findIndex((those) => those.includes(field)) + 1).flat();
+
 const textOf = ({ fields }: Event, field: string): string | undefined => {
   const value = fields[field];
   return typeof value === 'string' && value !== '' && value !== '-' ? value : undefined;
@@ -88,5 +104,6 @@ export function withIndicatorLogsource(
   fields: NormalizedEvent['fields'],
 ): LogSource[] {
   const has = fields[THREAT_FIELDS.value] !== undefined;
-  return has ? [...logsources, LOGSOURCE] : logsources;
+  const says = logsources.some(({ category }) => category === LOGSOURCE.category);
+  return has && !says ? [...logsources, LOGSOURCE] : logsources;
 }

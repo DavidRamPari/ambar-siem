@@ -1,15 +1,28 @@
 /**
  * Alert queries and triage for `GET/PATCH /api/alerts...` (ARCHITECTURE §7, §9). Lists
- * are newest first by `(last_seen, id)`; the time filter applies to `last_seen` (S3-07).
+ * are newest first, or the most severe first and of those the newest (S54). When an alert counts
+ * is in `alert-time.ts`.
  */
-import type { Alert, AlertStatus, Level, Page, Resolution } from '@centinela/shared';
+import {
+  LEVELS,
+  type Alert,
+  type AlertHistogram,
+  type AlertOrder,
+  type AlertStatus,
+  type Level,
+  type Page,
+  type Resolution,
+} from '@centinela/shared';
 import type { Pool, PoolClient } from 'pg';
+import { alertsIn } from './alert-time.js';
 import { encodeCursor, type KeysetPosition } from './cursor.js';
 import type { TimeRange } from './events-read.js';
 import { ALERT_COLUMNS, alertFromRow, type AlertRow } from './rows.js';
-import { SqlParams, toCount, whereClause } from './sql.js';
+import { levelWeightSql, SqlParams, toCount, whereClause } from './sql.js';
+import { stepOf, toSeries, type SeriesRow, type Steps } from './time-series.js';
 
-export interface AlertFilter extends TimeRange {
+/** Which alerts. */
+export interface AlertConditions extends TimeRange {
   status?: AlertStatus[] | undefined;
   level?: Level[] | undefined;
   ruleId?: string | undefined;
@@ -20,16 +33,20 @@ export interface AlertFilter extends TimeRange {
   /** Matches the alert's entities. */
   ip?: string | undefined;
   user?: string | undefined;
+}
+
+export interface AlertFilter extends AlertConditions {
+  /** `recent` when it does not say. */
+  sort?: AlertOrder | undefined;
+  /** Of a list in the same order. */
   after?: KeysetPosition | undefined;
   limit: number;
 }
 
-export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
-  const params = new SqlParams();
-  const conditions = [
-    `a.last_seen >= ${params.add(filter.from)}`,
-    `a.last_seen <= ${params.add(filter.to)}`,
-  ];
+/** What an alert has to be to be in the list, and when it is in it. */
+function conditionsOf(filter: AlertConditions, params: SqlParams) {
+  const { condition, at } = alertsIn(filter, params);
+  const conditions = [condition];
   if (filter.status) conditions.push(`a.status = ANY(${params.add(filter.status)}::text[])`);
   if (filter.level) conditions.push(`a.level = ANY(${params.add(filter.level)}::text[])`);
   if (filter.ruleId) conditions.push(`a.rule_id = ${params.add(filter.ruleId)}`);
@@ -39,22 +56,55 @@ export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<
   if (filter.host) conditions.push(`lower(a.host) = lower(${params.add(filter.host)})`);
   if (filter.ip) conditions.push(`a.entities -> 'ips' ? ${params.add(filter.ip)}`);
   if (filter.user) conditions.push(`a.entities -> 'users' ? ${params.add(filter.user)}`);
-  if (filter.after) {
-    conditions.push(
-      `(a.last_seen, a.id) < (${params.add(filter.after.ts)}::timestamptz, ${params.add(filter.after.id)}::uuid)`,
-    );
-  }
-  const { rows } = await pool.query<AlertRow>(
-    `SELECT ${ALERT_COLUMNS} FROM alerts a ${whereClause(conditions)}
-      ORDER BY a.last_seen DESC, a.id DESC LIMIT ${params.add(filter.limit + 1)}`,
+  return { conditions, at };
+}
+
+/** How many there are and when, over a list with the same conditions (S54). */
+export async function alertHistogram(
+  pool: Pool,
+  filter: AlertConditions,
+  steps: Steps,
+): Promise<AlertHistogram> {
+  const params = new SqlParams();
+  const { conditions, at } = conditionsOf(filter, params);
+  const { rows } = await pool.query<SeriesRow>(
+    `SELECT ${stepOf(at, steps, params)} AS t, count(*) AS count FROM alerts a
+     ${whereClause(conditions)} GROUP BY 1 ORDER BY 1`,
     params.values,
   );
-  const items = rows.slice(0, filter.limit).map(alertFromRow);
-  const last = items[items.length - 1];
+  const overTime = toSeries(rows);
+  return { alerts: overTime.reduce((sum, { count }) => sum + count, 0), overTime };
+}
+
+export async function listAlerts(pool: Pool, filter: AlertFilter): Promise<Page<Alert>> {
+  const params = new SqlParams();
+  const { conditions, at } = conditionsOf(filter, params);
+  const severe = filter.sort === 'severity';
+  const keys = [...(severe ? [levelWeightSql('a.level')] : []), at, 'a.id'];
+  if (filter.after) {
+    const { ts, id, weight: last = 0 } = filter.after;
+    const after = [`${params.add(ts)}::timestamptz`, `${params.add(id)}::uuid`];
+    if (severe) after.unshift(`${params.add(last)}::int`);
+    conditions.push(`(${keys.join(', ')}) < (${after.join(', ')})`);
+  }
+  const order = keys.map((key) => `${key} DESC`).join(', ');
+  const { rows } = await pool.query<AlertRow & { at: Date }>(
+    `SELECT ${ALERT_COLUMNS}, ${at} AS at FROM alerts a ${whereClause(conditions)}
+      ORDER BY ${order} LIMIT ${params.add(filter.limit + 1)}`,
+    params.values,
+  );
+  const page = rows.slice(0, filter.limit);
+  const items = page.map(alertFromRow);
+  const [last, lastRow] = [items.at(-1), page.at(-1)];
+  if (rows.length <= filter.limit || last === undefined || lastRow === undefined) {
+    return { items, nextCursor: null };
+  }
+  const position = { ts: lastRow.at.toISOString(), id: last.id };
   return {
     items,
-    nextCursor:
-      rows.length > filter.limit && last ? encodeCursor({ ts: last.lastSeen, id: last.id }) : null,
+    nextCursor: encodeCursor(
+      severe ? { ...position, weight: LEVELS.indexOf(last.level) + 1 } : position,
+    ),
   };
 }
 
@@ -70,8 +120,8 @@ export async function getAlert(pool: Pool, id: string): Promise<Alert | undefine
 /**
  * Statuses an alert may move from, per target status (ARCHITECTURE §7, S3-09):
  * `new → acknowledged → closed`, closing straight from `new`, and reopening
- * (`closed → new`). Setting the current status again is allowed (it updates the note,
- * or the resolution of a closed alert).
+ * (`closed → new`). Setting the current status again is allowed: it updates the note and the
+ * resolution.
  */
 export const ALLOWED_FROM: Readonly<Record<AlertStatus, readonly AlertStatus[]>> = {
   new: ['new', 'closed'],
@@ -81,7 +131,10 @@ export const ALLOWED_FROM: Readonly<Record<AlertStatus, readonly AlertStatus[]>>
 
 export interface TriageChange {
   status: AlertStatus;
-  /** Required when closing (the request schema enforces it); cleared otherwise. */
+  /**
+   * Required when closing (the request schema enforces it). In an alert that somebody works on
+   * `undefined` keeps the one it has. A new one has none.
+   */
   resolution?: Resolution | null | undefined;
   /** `undefined` keeps the note, `null` clears it. */
   note?: string | null | undefined;
@@ -98,7 +151,10 @@ export type TriageResult =
 
 /** `UPDATE` for a triage change; `idCondition` selects the alerts (its values are in `params`). */
 function triageUpdate(params: SqlParams, idCondition: string, change: TriageChange, now: Date) {
-  const resolution = change.status === 'closed' ? (change.resolution ?? null) : null;
+  const resolution =
+    change.status === 'acknowledged' && change.resolution === undefined
+      ? 'a.resolution'
+      : params.add(change.status === 'new' ? null : (change.resolution ?? null));
   const from = change.from ?? ALLOWED_FROM[change.status];
   const noteSet =
     change.note !== undefined
@@ -109,7 +165,7 @@ function triageUpdate(params: SqlParams, idCondition: string, change: TriageChan
   return {
     text: `UPDATE alerts a
               SET status = ${params.add(change.status)},
-                  resolution = ${params.add(resolution)}${noteSet},
+                  resolution = ${resolution}${noteSet},
                   updated_at = ${params.add(now)}
             WHERE ${idCondition} AND a.status = ANY(${params.add(from)}::text[])
         RETURNING ${ALERT_COLUMNS}`,
@@ -171,17 +227,18 @@ export async function alertCountsByRule(pool: Pool): Promise<Map<string, number>
   return new Map(rows.map((row) => [row.rule_id, toCount(row.count)]));
 }
 
-/** Alerts per technique id (exact ids) with `last_seen` in the range. */
+/** Alerts per technique id (exact ids) in the range. */
 export async function alertCountsByTechnique(
   pool: Pool,
   range: TimeRange,
 ): Promise<Map<string, number>> {
+  const params = new SqlParams();
   const { rows } = await pool.query<{ technique: string; count: string }>(
     `SELECT t AS technique, count(*) AS count
        FROM alerts a, unnest(a.techniques) AS t
-      WHERE a.last_seen >= $1 AND a.last_seen <= $2
+      WHERE ${alertsIn(range, params).condition}
       GROUP BY t`,
-    [range.from, range.to],
+    params.values,
   );
   return new Map(rows.map((row) => [row.technique, toCount(row.count)]));
 }

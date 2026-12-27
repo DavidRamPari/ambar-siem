@@ -12,6 +12,7 @@ import {
   caseNearQuerySchema,
   caseUpdateBodySchema,
   casesQuerySchema,
+  looseAlertsQuerySchema,
   uuidParamsSchema,
   type Alert,
   type CaseAction,
@@ -20,6 +21,7 @@ import {
   type CasePeople,
   type CasePerson,
   type CaseTimes,
+  type LooseAlerts,
 } from '@centinela/shared';
 import { Router } from 'express';
 import type { PoolClient } from 'pg';
@@ -34,8 +36,10 @@ import {
   casePeople,
   caseTimes,
   casesNear,
+  doneSince,
   getCase,
   listCases,
+  looseAlerts,
   openCase,
   removeAlerts,
   waitToOpenCase,
@@ -152,6 +156,12 @@ export function createCasesRouter(deps: CaseDeps): Router {
     res.json(response);
   });
 
+  router.get('/cases/loose-alerts', allow('viewer'), async (req, res) => {
+    const { about } = validate(looseAlertsQuerySchema, req.query, 'query');
+    const response: LooseAlerts = { alerts: await looseAlerts(pool, about) };
+    res.json(response);
+  });
+
   router.get('/cases/:id', allow('viewer'), async (req, res) => {
     const { id } = validate(uuidParamsSchema, req.params, 'path');
     const found = await getCase(pool, id);
@@ -227,18 +237,26 @@ export function createCasesRouter(deps: CaseDeps): Router {
   });
 
   router.post('/cases/:id/close', allow('analyst'), async (req, res) => {
-    const { resolution, summary } = validate(caseCloseBodySchema, req.body, 'body');
+    const { resolution, summary, seen } = validate(caseCloseBodySchema, req.body, 'body');
     await change(req, res, 'case.close', 'open', async (client, found, { by, now }) => {
-      const open = (await alertsOfCase(client, found.id)).filter(
-        ({ status }) => status !== 'closed',
-      );
+      if (seen !== undefined && (await doneSince(client, found.id, seen, by))) {
+        throw conflict('something-new', 'somebody did something in it since it was read');
+      }
+      const its = await alertsOfCase(client, found.id);
+      if (resolution === 'mistake' && its.length > 0) {
+        throw conflict('has-alerts', 'it has alerts, so it ends as they do');
+      }
+      const open = its.filter(({ status }) => status !== 'closed');
       // What the case says is the note of the alerts that have none of their own.
-      const alerts = await triageAlerts(
-        client,
-        open.map(({ id }) => id),
-        { status: 'closed', resolution, noteIfNone: summary, from: ['new', 'acknowledged'] },
-        now,
-      );
+      const alerts =
+        resolution === 'mistake'
+          ? []
+          : await triageAlerts(
+              client,
+              open.map(({ id }) => id),
+              { status: 'closed', resolution, noteIfNone: summary, from: ['new', 'acknowledged'] },
+              now,
+            );
       await writeEnd(client, found.id, { at: now, by: by.username, resolution, summary });
       // What nobody had approved is not going to be: the case is over.
       const rejected: string[] = [];

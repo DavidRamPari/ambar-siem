@@ -145,7 +145,7 @@ export default function OverviewPage() {
           newAlerts={fresh.data.items}
           more={fresh.data.nextCursor !== null}
           acknowledged={data.alerts.byStatus.acknowledged}
-          reviewHref={withRange('/alerts', { status: 'new' })}
+          reviewHref={withRange('/alerts', { status: 'new', sort: 'severity' })}
           rangeLabel={inRange}
         />
 

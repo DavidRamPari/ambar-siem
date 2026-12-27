@@ -6,6 +6,7 @@ import {
   casePeopleSchema,
   caseSummaryDraftSchema,
   caseTimesSchema,
+  looseAlertsSchema,
   type CaseCloseBody,
   type CaseCreateBody,
   type CaseDetail,
@@ -82,6 +83,19 @@ export function useNear(alertId: string | undefined) {
   });
 }
 
+/** The open alerts of no case, those that name something like `about` when it says something. */
+export function useLooseAlerts(about: string) {
+  return useQuery({
+    queryKey: [...ROOT, 'loose', about],
+    queryFn: ({ signal }) =>
+      apiRequest('/cases/loose-alerts', looseAlertsSchema, {
+        params: { about: about === '' ? undefined : about },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+  });
+}
+
 /**
  * Each change answers with the case as it is after it, so it is on the page at once. Its alerts
  * may have changed too: what shows them is asked for again, which the promise waits for.
@@ -148,6 +162,7 @@ export function useAskSummary(id: string) {
 
 /** What is done in one case. */
 export function useCaseActions(id: string) {
+  const queryClient = useQueryClient();
   const changed = useCaseChanged();
   const onSuccess = (detail: CaseDetail) => void changed(detail);
   const act = (what: string, json: unknown = {}) =>
@@ -163,7 +178,12 @@ export function useCaseActions(id: string) {
       onSuccess,
     }),
     comment: useMutation({ mutationFn: (text: string) => act('comments', { text }), onSuccess }),
-    close: useMutation({ mutationFn: (body: CaseCloseBody) => act('close', body), onSuccess }),
+    close: useMutation({
+      mutationFn: (body: CaseCloseBody) => act('close', body),
+      onSuccess,
+      // It may be that somebody did something in it, which whoever closes it has to see.
+      onError: () => queryClient.invalidateQueries({ queryKey: caseKey(id) }),
+    }),
     reopen: useMutation({ mutationFn: () => act('reopen'), onSuccess }),
   };
 }

@@ -8,12 +8,14 @@ import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useCoverage } from '../../api/hooks';
 import { useFormat } from '../../lib/format';
 import { trend } from '../../lib/time-range';
 import { LevelPips } from '../../components/ui/Badges';
 import { Panel } from '../../components/ui/Panel';
 import { SkeletonText } from '../../components/ui/Skeleton';
 import { useHosts } from '../hosts/hooks';
+import { useTitles } from '../rules/titles';
 import { BarList } from './BarList';
 import { chartYWidth } from './axis';
 import { TimeSeriesChart } from './TimeSeriesChart';
@@ -211,6 +213,27 @@ export function LevelsPanel({
 
 const SOURCES_SHOWN = 5;
 
+/**
+ * How many rules have nothing to look at, and where it says what to connect (S54): with what
+ * arrives nobody sees what is missing. It is one line more, and waits for nobody.
+ */
+function RulesWithoutLogs() {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const waiting = useCoverage().data?.rules.waiting ?? 0;
+  if (waiting === 0) return null;
+  return (
+    <p className="mt-auto pt-4 text-small text-muted">
+      <span className="block border-t border-line pt-3">
+        {t('overview.waitingRules', { count: waiting, value: format.number(waiting) })}{' '}
+        <Link to="/attack?view=coverage" className={linkClass}>
+          {t('overview.whatToConnect')}
+        </Link>
+      </span>
+    </p>
+  );
+}
+
 /** The hosts that send, the quiet ones first, with how much they sent and when. */
 export function SourcesPanel() {
   const { t } = useTranslation();
@@ -302,6 +325,7 @@ export function SourcesPanel() {
           ))}
         </ul>
       )}
+      <RulesWithoutLogs />
     </Panel>
   );
 }
@@ -322,6 +346,7 @@ export function TopPanels({
   withRange: (path: string, extra: Record<string, string>) => string;
 }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       <Panel title={t('overview.topIps')}>
@@ -353,9 +378,11 @@ export function TopPanels({
       <Panel title={t('overview.topRules')}>
         <BarList
           empty={t('overview.none')}
-          items={topRules
-            .slice(0, TOP_SHOWN)
-            .map((row) => ({ key: row.ruleId, label: row.title, count: row.count }))}
+          items={topRules.slice(0, TOP_SHOWN).map((row) => ({
+            key: row.ruleId,
+            label: titles.ofRule({ id: row.ruleId, title: row.title }),
+            count: row.count,
+          }))}
           renderLabel={(item) => (
             <Link
               // A monitor's alerts (S14) have no rule page: list them instead.

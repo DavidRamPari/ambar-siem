@@ -1,13 +1,13 @@
 /** Command-line options and output of `npm run ingest` (see `cli.ts`). */
 import { parseArgs } from 'node:util';
-import { uploadQuerySchema } from '@centinela/shared';
+import { SOURCE_TYPES, uploadQuerySchema } from '@centinela/shared';
 import { z } from 'zod';
 import type { IngestSummary } from '../pipeline/types.js';
 
-export const USAGE = `Usage: npm run ingest -- --source <linux_auth|nginx_access|apache_access> --host <name> --file <path> [options]
+export const USAGE = `Usage: npm run ingest -- --source <type> --host <name> --file <path> [options]
 
 Options:
-  --source <type>   log type (required)
+  --source <type>   log type (required): ${SOURCE_TYPES.join(', ')}
   --file <path>     log file to ingest (required)
   --host <name>     default host for lines that do not carry one (default: unknown)
   --tz <zone>       IANA time zone for timestamps without an offset (default: UTC)

@@ -70,12 +70,12 @@ export async function alertsOfWeek(
     }
     day.byLevel[level] += count;
     numbers.byLevel[level] += count;
-    if (open) {
-      numbers.outcome.open += count;
-      if (level === 'high' || level === 'critical') numbers.outcome.openSevere += count;
-    } else if (resolution === 'true_positive') numbers.outcome.truePositive += count;
+    if (open && (level === 'high' || level === 'critical')) numbers.outcome.openSevere += count;
+    // What somebody said that it is counts from then on, also while it is worked on (S54-01).
+    if (resolution === 'true_positive') numbers.outcome.truePositive += count;
     else if (resolution === 'false_positive') numbers.outcome.falsePositive += count;
-    else numbers.outcome.benign += count;
+    else if (resolution === 'benign') numbers.outcome.benign += count;
+    else numbers.outcome.open += count;
   }
   return numbers;
 }

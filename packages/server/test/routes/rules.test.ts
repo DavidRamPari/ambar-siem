@@ -111,6 +111,15 @@ describe('rules API', () => {
       expect(items.every(predicate)).toBe(true);
     });
 
+    it.each([['Fuerza bruta por SSH'], ['fuerza BRUTA por ssh'], ['sesion fallido por ssh']])(
+      'finds one of Ámbar by its title in Spanish: %s (S54)',
+      async (q) => {
+        const items = await all(`q=${encodeURIComponent(q)}`);
+        expect(items).toHaveLength(1);
+        expect(items[0]?.origin).toBe('centinela');
+      },
+    );
+
     it('lists the unsupported rules, which are few, with what they ask for', async () => {
       const items = await all('supported=false');
       expect(items.length).toBeLessThan(10);

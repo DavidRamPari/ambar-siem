@@ -5,6 +5,7 @@
 import {
   LEVELS,
   addDays,
+  firstSentence,
   type Case,
   type LevelCounts,
   type WeekReport,
@@ -16,6 +17,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { LevelPips, SeverityBadge } from '../../components/ui/Badges';
+import { ButtonLink } from '../../components/ui/Button';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { LoadingRegion, SkeletonLines } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/States';
@@ -26,8 +28,8 @@ import { casePath, personName } from '../cases/links';
 import { useWeekReport } from './hooks';
 import { weekIn, weekPath } from './links';
 import { isOver, nothingLeft, saysOf, severeOf, totalOf } from './says';
-import { PrintButton, RuleBy, Sheet, SheetHeading, SheetSection } from './Sheet';
-import { lastWeek, thisWeek, weekRange } from './weeks';
+import { OwnWords, PrintButton, RulesBy, Sheet, SheetHeading, SheetSection } from './Sheet';
+import { lastWeek, thisWeek, weekRange, weekShort } from './weeks';
 
 const FROM_WORST = LEVELS.toReversed();
 
@@ -36,7 +38,7 @@ export default function WeekReportPage() {
   const format = useFormat();
   const [params] = useSearchParams();
   const now = new Date();
-  const week = weekIn(params) ?? lastWeek(now);
+  const { week, waiting } = useWeekToShow(weekIn(params), now);
   const report = useWeekReport(week, ownTimeZone());
   const range = weekRange(week, format.locale);
   useDocumentTitle(t('reports.week.documentTitle', { range }));
@@ -56,13 +58,16 @@ export default function WeekReportPage() {
                   {t('reports.week.next')}
                 </WeekLink>
               </nav>
+              {week === thisWeek(now) ? null : (
+                <ButtonLink to={weekPath(thisWeek(now))}>{t('reports.week.current')}</ButtonLink>
+              )}
               {report.data ? <PrintButton /> : null}
             </>
           }
         />
       </div>
-      {report.data ? (
-        <WeekSheet report={report.data} range={range} />
+      {report.data && !waiting ? (
+        <WeekSheet key={week} report={report.data} range={range} />
       ) : report.isError ? (
         <ErrorState error={report.error} onRetry={() => report.refetch()} />
       ) : (
@@ -76,6 +81,23 @@ export default function WeekReportPage() {
     </>
   );
 }
+
+/**
+ * The week that somebody asked for. Without it, the last one that is over, which is the one to
+ * tell somebody about, unless nothing happened in it and something did in this one (S54).
+ */
+function useWeekToShow(asked: string | undefined, now: Date): { week: string; waiting: boolean } {
+  const [last, current] = [lastWeek(now), thisWeek(now)];
+  const before = useWeekReport(last, ownTimeZone(), asked === undefined);
+  const quiet = asked === undefined && nothingIn(before.data);
+  const since = useWeekReport(current, ownTimeZone(), quiet);
+  return {
+    week: asked ?? (quiet && since.data && !nothingIn(since.data) ? current : last),
+    waiting: quiet && since.isPending,
+  };
+}
+const nothingIn = (report: WeekReport | undefined): boolean =>
+  report !== undefined && totalOf(report.alerts.byLevel) === 0;
 
 /** To another week; `to` is null when there is none after this one. */
 function WeekLink({
@@ -127,6 +149,7 @@ function WeekSheet({ report, range }: { report: WeekReport; range: string }) {
       byAi={rules.some(({ explained }) => explained?.byAi)}
     >
       <SheetSection title={t('reports.week.short')}>
+        <OwnWords hint={t('reports.week.ownHint')} />
         <div className="flex max-w-[70ch] flex-col gap-1.5 text-lead text-fg">
           {isOver(report) ? null : <p>{t('reports.week.running')}</p>}
           {saysOf(report, t, format).map((sentence) => (
@@ -143,7 +166,7 @@ function WeekSheet({ report, range }: { report: WeekReport; range: string }) {
         </SheetSection>
       )}
       <SheetSection title={t('reports.week.alerts')}>
-        <Alerts alerts={report.alerts} />
+        <Alerts alerts={report.alerts} week={report.week} />
       </SheetSection>
       <SheetSection title={t('reports.week.cases')}>
         <Cases cases={report.cases} />
@@ -168,11 +191,15 @@ function WeekSheet({ report, range }: { report: WeekReport; range: string }) {
       <SheetSection title={t('reports.week.watched')}>
         <Watched report={report} />
       </SheetSection>
+      <RulesBy rules={rules} />
     </Sheet>
   );
 }
 
-function Alerts({ alerts: { byLevel, before, byDay, outcome } }: Pick<WeekReport, 'alerts'>) {
+function Alerts({
+  alerts: { byLevel, before, byDay, outcome },
+  week,
+}: Pick<WeekReport, 'alerts' | 'week'>) {
   const { t } = useTranslation();
   const format = useFormat();
   const cell = 'py-1.5 text-right font-mono';
@@ -196,10 +223,10 @@ function Alerts({ alerts: { byLevel, before, byDay, outcome } }: Pick<WeekReport
                 {t('reports.week.level')}
               </th>
               <th scope="col" className="pb-1.5 text-right font-normal">
-                {t('reports.week.this')}
+                {weekShort(week, format.locale)}
               </th>
               <th scope="col" className="pb-1.5 text-right font-normal">
-                {t('reports.week.before')}
+                {weekShort(addDays(week, -7), format.locale)}
               </th>
             </tr>
           </thead>
@@ -371,7 +398,7 @@ function CaseLine({ found }: { found: Case }) {
 function Rule({ rule }: { rule: WeekRule }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const { title, level, alerts, hosts, falsePositives, explained, author, url, license } = rule;
+  const { title, level, alerts, hosts, falsePositives, explained } = rule;
   const counted = (count: number) => ({ count, value: format.number(count) });
   return (
     <li className="break-inside-avoid border-t border-line py-4 first:border-t-0 first:pt-0 last:pb-0 print:py-2.5">
@@ -382,7 +409,7 @@ function Rule({ rule }: { rule: WeekRule }) {
         <SeverityBadge level={level} />
       </div>
       {explained === null ? null : (
-        <p className="mt-1 max-w-[70ch] break-words text-fg">{explained.text}</p>
+        <p className="mt-1 max-w-[70ch] break-words text-fg">{firstSentence(explained.text)}</p>
       )}
       <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-small text-muted">
         <p>
@@ -392,7 +419,6 @@ function Rule({ rule }: { rule: WeekRule }) {
         {falsePositives === 0 ? null : (
           <p>{t('reports.week.falseAlarms', counted(falsePositives))}</p>
         )}
-        <RuleBy author={author} url={url} license={license} />
       </div>
     </li>
   );

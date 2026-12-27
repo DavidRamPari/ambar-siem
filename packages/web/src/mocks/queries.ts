@@ -3,11 +3,16 @@
  * the same filters, keyset pagination (`ts|id` cursors, newest first) and response shapes
  * the server returns. Inputs are the already-validated query objects from the shared schemas.
  */
+import { levelWeight } from '../lib/levels';
 import {
   ALERT_STATUSES,
   LEVELS,
+  hasInSpanishTitle,
   parseSearch,
   type Alert,
+  type AlertConditions,
+  type AlertHistogram,
+  type AlertHistogramQuery,
   type AlertDetailResponse,
   type AlertsQuery,
   type AttackQuery,
@@ -135,10 +140,14 @@ export function eventHistogram(db: MockDb, query: EventHistogramQuery): EventHis
   return { events: events.length, overTime };
 }
 
-function alertMatches(alert: Alert, query: Omit<AlertsQuery, 'limit' | 'cursor'>): boolean {
-  const range = resolveRange(query);
+/** When an alert is in a range, as the server says it (`alert-time.ts`); null when it is not. */
+function timeIn(alert: Alert, range: { from: number; to: number }): string | null {
+  return [alert.matchedAt, alert.lastSeen].find((time) => inRange(time, range)) ?? null;
+}
+
+function alertMatches(alert: Alert, query: AlertConditions): boolean {
   return (
-    inRange(alert.lastSeen, range) &&
+    timeIn(alert, resolveRange(query)) !== null &&
     (!query.status || query.status.includes(alert.status)) &&
     (!query.level || query.level.includes(alert.level)) &&
     (!query.ruleId || alert.ruleId === query.ruleId) &&
@@ -150,8 +159,21 @@ function alertMatches(alert: Alert, query: Omit<AlertsQuery, 'limit' | 'cursor'>
 }
 
 export function listAlerts(db: MockDb, query: AlertsQuery): Page<Alert> {
+  const range = resolveRange(query);
+  // One digit, so the place of an alert among the others is the order of its text.
+  const weight = ({ level }: Alert) => (query.sort === 'recent' ? '' : `${levelWeight(level)} `);
+  const key = (alert: Alert) => `${weight(alert)}${timeIn(alert, range) ?? ''}`;
+  const matches = db.alerts
+    .filter((alert) => alertMatches(alert, query))
+    .toSorted((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0));
+  return keysetPage(matches, key, query.cursor, query.limit);
+}
+
+export function alertHistogram(db: MockDb, query: AlertHistogramQuery): AlertHistogram {
+  const range = resolveRange(query);
   const matches = db.alerts.filter((alert) => alertMatches(alert, query));
-  return keysetPage(matches, (alert) => alert.lastSeen, query.cursor, query.limit);
+  const times = matches.map((alert) => timeIn(alert, range) ?? alert.lastSeen);
+  return { alerts: matches.length, overTime: series(times, range, query) };
 }
 
 export function alertDetail(db: MockDb, id: string) {
@@ -187,7 +209,8 @@ export function listRules(db: MockDb, query: RulesQuery): Page<RuleListItem> {
         (!q ||
           [rule.title, rule.name ?? '', rule.description ?? '', rule.id, rule.path].some((text) =>
             lower(text).includes(q),
-          )) &&
+          ) ||
+          hasInSpanishTitle(rule.id, q)) &&
         (!query.level || query.level.includes(rule.level)) &&
         (!query.technique || rule.techniques.includes(query.technique)) &&
         (!query.origin || rule.origin === query.origin) &&
@@ -240,7 +263,7 @@ function top<T extends string>(values: ReadonlyArray<T | undefined>, limit = 10)
 export function overviewStats(db: MockDb, query: StatsOverviewQuery): StatsOverviewResponse {
   const range = resolveRange(query);
   const events = db.events.filter((event) => inRange(event.ts, range));
-  const alerts = db.alerts.filter((alert) => inRange(alert.lastSeen, range));
+  const alerts = db.alerts.filter((alert) => timeIn(alert, range) !== null);
   const byLevel = Object.fromEntries(
     LEVELS.map((level) => [level, alerts.filter((a) => a.level === level).length]),
   ) as StatsOverviewResponse['alerts']['byLevel'];
@@ -257,7 +280,7 @@ export function overviewStats(db: MockDb, query: StatsOverviewQuery): StatsOverv
       query,
     ),
     alertsOverTime: series(
-      alerts.map((a) => a.lastSeen),
+      alerts.map((alert) => timeIn(alert, range) ?? alert.lastSeen),
       range,
       query,
     ),
@@ -293,7 +316,7 @@ export function attackMatrix(db: MockDb, query: AttackQuery): AttackResponse {
   }
   const alertCounts = new Map<string, number>();
   for (const alert of db.alerts) {
-    if (!inRange(alert.lastSeen, range)) continue;
+    if (timeIn(alert, range) === null) continue;
     for (const id of alert.techniques) alertCounts.set(id, (alertCounts.get(id) ?? 0) + 1);
   }
   const entry = (technique: { id: string; name: string; url: string }) => ({

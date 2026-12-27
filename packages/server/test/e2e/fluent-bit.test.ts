@@ -136,7 +136,7 @@ describe('Fluent Bit end to end', () => {
     );
     const output = configSchema
       .parse(parse(created.config.text))
-      .pipeline.outputs.find((o) => o.match === `centinela.${source}`);
+      .pipeline.outputs.find((o) => o.match === `ambar.${source}`);
     if (!output) throw new Error(`no output for ${source}`);
     const cut = output.header.indexOf(' ');
     return {

@@ -34,7 +34,7 @@ const correlation = (
 
 export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b01',
+    id: '5ab518e4-b4bf-44a2-9874-a8e86a590287',
     name: 'centinela-ssh-auth-failure',
     title: 'SSH authentication failure',
     description:
@@ -51,7 +51,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   condition: selection`,
   }),
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b02',
+    id: '5a38afe9-6011-4196-adb3-a12029a56d4b',
     name: 'centinela-ssh-auth-success',
     title: 'SSH authentication success',
     description: 'A successful SSH login. Building block for brute force followed by success.',
@@ -67,7 +67,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   condition: selection`,
   }),
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b03',
+    id: 'd82f46bc-faa1-4ac6-812b-624423374741',
     name: 'centinela-sudo-auth-failure',
     title: 'sudo authentication failure',
     description: 'A user typed a wrong password for sudo.',
@@ -81,7 +81,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   condition: selection`,
   }),
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b04',
+    id: 'b7b1255e-2d9d-4c62-ae0f-b373fd8a9212',
     name: 'centinela-sudo-user-not-in-sudoers',
     title: 'sudo attempt by a user not in sudoers',
     description: 'A user who is not allowed to use sudo tried to run a command as another user.',
@@ -95,7 +95,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   condition: selection`,
   }),
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b05',
+    id: '8d3f3d97-2797-45e9-b373-2dc2048a4c73',
     name: 'centinela-user-created',
     title: 'Local user account created',
     description: 'useradd created a new local account.',
@@ -109,7 +109,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   condition: selection`,
   }),
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b06',
+    id: '00628cb9-34ac-4c3e-9bf0-decb6f84701f',
     name: 'centinela-user-added-to-privileged-group',
     title: 'User added to a privileged group',
     description: 'A user was added to sudo, wheel, adm or root.',
@@ -128,7 +128,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   condition: selection`,
   }),
   base({
-    id: '0f6a3c1e-7b1d-4c2e-9a10-5d2e3f4a5b07',
+    id: '8e9fef2b-c4a4-4ce5-845f-d43072dc03b4',
     name: 'centinela-web-not-found',
     title: 'Web request answered 404',
     description: 'A request for a missing resource. Building block for the scanning correlation.',
@@ -163,7 +163,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   generate: false`,
   }),
   correlation({
-    id: '6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e70',
+    id: '51acc743-fd6b-4807-b520-903760961efb',
     name: 'centinela-ssh-password-spraying',
     title: 'SSH password spraying from a single source',
     description:
@@ -184,7 +184,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   generate: false`,
   }),
   correlation({
-    id: '6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e71',
+    id: '1751f556-a4e2-493f-a475-ead6e0163909',
     name: 'centinela-ssh-bruteforce-success',
     title: 'SSH brute force followed by a successful login',
     description: 'A source that triggered the brute-force correlation then logged in successfully.',
@@ -202,7 +202,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   generate: false`,
   }),
   correlation({
-    id: '6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e72',
+    id: '5433ea22-e63b-4e9f-8543-10d546176f23',
     name: 'centinela-privileged-account-created',
     title: 'Account created and added to a privileged group',
     description:
@@ -222,7 +222,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
   generate: true`,
   }),
   correlation({
-    id: '6c1f0b6e-5f5a-4e61-9a0e-1f2b3c4d5e73',
+    id: '63558a21-d346-4bf6-9f99-5ea7bc5fb1b8',
     name: 'centinela-web-scanning-burst',
     title: 'Burst of 404 responses from one client',
     description:

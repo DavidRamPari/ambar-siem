@@ -1,8 +1,9 @@
-import { alertSchema, type Alert } from '@centinela/shared';
+import { alertSchema, foundApart, MAX_ALERT_NAMES, type Alert } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createPgAlertSink, MAX_ENTITY_VALUES } from '../../src/db/alert-sink.js';
+import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import { getAlert, triageAlert } from '../../src/db/alerts.js';
+import { createEntityDirectory } from '../../src/db/entity-directory.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import type { AlertCandidate } from '../../src/pipeline/types.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
@@ -89,6 +90,43 @@ describe('PostgreSQL alert sink', () => {
     expect(await linkedEvents(created[0]?.id ?? '')).toBe(2);
   });
 
+  it('writes down when its rule matched last, by the clock of the server (S55)', async () => {
+    let clock = NOW;
+    const sink = createPgAlertSink(db.pool, { now: () => clock });
+    const dedupKey = uniqueKey();
+    const { created } = await sink.upsert([
+      testCandidate({ dedupKey, firstSeen: '2026-09-10T03:00:00Z' }),
+    ]);
+    expect(created[0]).toMatchObject({
+      lastSeen: '2026-09-10T03:00:00.000Z',
+      matchedAt: NOW.toISOString(),
+    });
+    expect(foundApart(alertSchema.parse(created[0]))).toBe(NOW.toISOString());
+
+    // Something of the same moment comes a day later: the alert is news again.
+    clock = new Date('2026-10-26T12:00:00Z');
+    const { updated } = await sink.upsert([
+      testCandidate({ dedupKey, firstSeen: '2026-09-10T03:01:00Z' }),
+    ]);
+    expect(updated[0]).toMatchObject({ count: 2, matchedAt: clock.toISOString() });
+    expect(await getAlert(db.pool, created[0]?.id ?? '')).toEqual(updated[0]);
+  });
+
+  it('says of an alert found as it happened that it was, and of the demo too (S55)', async () => {
+    const live = await createPgAlertSink(db.pool, { now }).upsert([
+      testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-25T11:46:00Z' }),
+    ]);
+    expect(foundApart(alertSchema.parse(live.created[0]))).toBeNull();
+    const ahead = await createPgAlertSink(db.pool, { now }).upsert([
+      testCandidate({ dedupKey: uniqueKey(), firstSeen: '2027-01-01T00:00:00Z' }),
+    ]);
+    expect(foundApart(alertSchema.parse(ahead.created[0]))).toBe(NOW.toISOString());
+    const told = await createPgAlertSink(db.pool, { now, asItHappened: true }).upsert([
+      testCandidate({ dedupKey: uniqueKey(), firstSeen: '2026-10-21T03:00:00Z' }),
+    ]);
+    expect(told.created[0]).toMatchObject({ matchedAt: '2026-10-21T03:00:00.000Z' });
+  });
+
   it('creates a new alert after the suppression window', async () => {
     const sink = createPgAlertSink(db.pool, { now });
     const dedupKey = uniqueKey();
@@ -142,7 +180,7 @@ describe('PostgreSQL alert sink', () => {
     expect(await getAlert(db.pool, created[0]?.id ?? '')).toEqual(created[0]);
   });
 
-  it('links at most 100 events per alert and caps each entity list', async () => {
+  it('links at most 100 events per alert, and names a hundred of each kind and says so', async () => {
     const sink = createPgAlertSink(db.pool, { now });
     const dedupKey = uniqueKey();
     const candidates = Array.from({ length: 150 }, (_, i) =>
@@ -157,9 +195,69 @@ describe('PostgreSQL alert sink', () => {
     const { updated } = await sink.upsert(candidates.slice(60));
     const alert = updated[0];
     expect(alert?.count).toBe(150);
-    expect(alert?.entities.ips).toHaveLength(MAX_ENTITY_VALUES);
-    expect(alert?.entities.users).toHaveLength(MAX_ENTITY_VALUES);
+    expect(alert?.entities.ips).toEqual(candidates.slice(0, 100).flatMap((c) => c.entities.ips));
+    expect(alert?.entities.users).toHaveLength(MAX_ALERT_NAMES);
+    expect(alert?.entities.more).toEqual(['ips', 'users']);
+    expect(alertSchema.parse(await getAlert(db.pool, alert?.id ?? ''))).toEqual(alert);
     expect(await linkedEvents(alert?.id ?? '')).toBe(100);
+  });
+
+  /** Somebody who tries passwords, with one name after another. */
+  const tried = (dedupKey: string, users: readonly string[]) =>
+    users.map((user, i) =>
+      testCandidate({
+        dedupKey,
+        firstSeen: new Date(Date.parse('2026-10-21T03:00:00Z') + i * 1000).toISOString(),
+        ips: ['198.51.100.23'],
+        users: [user],
+      }),
+    );
+  const madeUp = (count: number, of: string) =>
+    Array.from({ length: count }, (_, i) => `${of}${i}`);
+
+  it('says nothing of more names when it holds all of them', async () => {
+    const sink = createPgAlertSink(db.pool, { now });
+    const candidates = tried(uniqueKey(), madeUp(MAX_ALERT_NAMES, 'guess'));
+    const { created } = await sink.upsert(candidates);
+    expect(created[0]?.entities.users).toEqual(madeUp(MAX_ALERT_NAMES, 'guess'));
+    expect(created[0]?.entities).not.toHaveProperty('more');
+    // The same ones again are the same ones.
+    const { updated } = await sink.upsert(candidates.slice(-20));
+    expect(updated[0]?.entities).toEqual(created[0]?.entities);
+  });
+
+  it('keeps the accounts that exist, however late somebody tries them', async () => {
+    const sink = createPgAlertSink(db.pool, { now });
+    await createEntityDirectory(db.pool).note(
+      ['Maria.Quispe', 'jrojas'].map((name) => ({ kind: 'user', name, by: 'bastion-01' })),
+      NOW,
+    );
+    const dedupKey = uniqueKey();
+    // In one delivery, after 120 names that nobody has.
+    const { created } = await sink.upsert(
+      tried(dedupKey, [...madeUp(120, 'a'), 'maria.quispe', ...madeUp(9, 'b')]),
+    );
+    expect(created[0]?.entities.users).toEqual(['maria.quispe', ...madeUp(99, 'a')]);
+    expect(created[0]?.entities.more).toEqual(['users']);
+    // And in the next one, when the alert had no room.
+    const { updated } = await sink.upsert(tried(dedupKey, ['c0', 'jrojas', 'c1']));
+    expect(updated[0]?.entities.users).toEqual(['maria.quispe', 'jrojas', ...madeUp(98, 'a')]);
+    // Nothing that comes later takes their place.
+    const { updated: after } = await sink.upsert(tried(dedupKey, madeUp(300, 'd')));
+    expect(after[0]?.entities).toEqual(updated[0]?.entities);
+  });
+
+  it('keeps those that matter most when more than a hundred exist', async () => {
+    const sink = createPgAlertSink(db.pool, { now });
+    const staff = madeUp(130, 'staff');
+    await createEntityDirectory(db.pool).note(
+      staff.map((name) => ({ kind: 'user', name, by: 'dc-01' })),
+      NOW,
+    );
+    await db.pool.query("UPDATE entities SET importance = 'critical' WHERE key = 'staff129'");
+    await db.pool.query("UPDATE entities SET importance = 'low' WHERE key = 'staff0'");
+    const { created } = await sink.upsert(tried(uniqueKey(), ['nobody-here', ...staff]));
+    expect(created[0]?.entities.users).toEqual(['staff129', ...staff.slice(1, 100)]);
   });
 
   it('serializes concurrent sinks (two processes) so one dedup key gets one alert', async () => {

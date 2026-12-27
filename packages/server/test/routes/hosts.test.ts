@@ -104,7 +104,7 @@ describe('hosts API', () => {
     );
     const output = configSchema
       .parse(parse(created.config.text))
-      .pipeline.outputs.find((o) => o.match === `centinela.${source}`);
+      .pipeline.outputs.find((o) => o.match === `ambar.${source}`);
     if (!output) throw new Error(`no ${source} output`);
     const header = [output.header.slice(0, 13), output.header.slice(14)] as const;
     return {
@@ -275,11 +275,11 @@ describe('hosts API', () => {
           .expect(201);
         const created = hostCreatedSchema.parse(added.body);
         expect(created.authority).toEqual({
-          filename: 'centinela-ca.crt',
+          filename: 'ambar-ca.crt',
           text: TEST_AUTHORITY,
           fingerprint: TEST_AUTHORITY_FINGERPRINT,
         });
-        expect(created.config.text).toContain('tls.ca_file: "/var/lib/fluent-bit/centinela/');
+        expect(created.config.text).toContain('tls.ca_file: "/var/lib/fluent-bit/ambar/');
         // Fluent Bit in the machine of the server sends without TLS.
         const local = await request(own)
           .post('/api/hosts')
@@ -296,7 +296,7 @@ describe('hosts API', () => {
         (await request(app).post('/api/hosts').send(LINUX_BODY).expect(201)).body,
       );
       const config = configSchema.parse(parse(created.config.text));
-      const output = config.pipeline.outputs.find((o) => o.match === 'centinela.linux_auth');
+      const output = config.pipeline.outputs.find((o) => o.match === 'ambar.linux_auth');
       if (!output) throw new Error('no linux_auth output');
       const [name, value] = [output.header.slice(0, 13), output.header.slice(14)];
       expect(name).toBe('Authorization');
@@ -447,7 +447,7 @@ describe('hosts API', () => {
         _HOSTNAME: 'app-01',
       };
       const sent = [...own, sshd].filter((record) =>
-        passesFilters(app01.created.config.text, 'centinela.journald', record),
+        passesFilters(app01.created.config.text, 'ambar.journald', record),
       );
       expect(sent).toEqual([sshd]);
       await db.pool.query(`DELETE FROM events WHERE source = 'journald'`);
@@ -590,6 +590,62 @@ describe('hosts API', () => {
         .send({ ...LINUX_BODY, ...change })
         .expect(400);
       expect(await tokenCount()).toBe(before);
+    });
+  });
+
+  describe('one that was added and has not sent anything (S54)', () => {
+    const add = async (body: object = LINUX_BODY) =>
+      hostCreatedSchema.parse((await request(app).post('/api/hosts').send(body).expect(201)).body);
+    const valid = async () => {
+      const { rows } = await db.pool.query<{ id: string }>(
+        `SELECT id FROM ingest_tokens WHERE revoked_at IS NULL AND label = 'host Web-01'`,
+      );
+      return rows.map(({ id }) => id);
+    };
+    beforeEach(async () => {
+      await db.pool.query('UPDATE ingest_tokens SET revoked_at = now() WHERE revoked_at IS NULL');
+    });
+
+    it('is prepared again with another key, and the one that nobody used is not valid', async () => {
+      const [lost, used] = [await add(), await add()];
+      await db.pool.query('UPDATE ingest_tokens SET last_used_at = now() WHERE id = $1', [
+        used.token.id,
+      ]);
+      const again = await add({ ...LINUX_BODY, again: true });
+      expect((await valid()).toSorted()).toEqual([used.token.id, again.token.id].toSorted());
+      expect(await auditRows('token.revoke')).toEqual([
+        {
+          actor: TEST_USERNAME,
+          target: lost.token.id,
+          details: { label: 'host Web-01', prefix: lost.token.prefix },
+        },
+      ]);
+      // Added once more without saying so, as for another file of the same machine, all stay.
+      await add();
+      expect(await valid()).toHaveLength(3);
+    });
+
+    it('is taken out with its key, and one that sent something is not', async () => {
+      const { token } = await add();
+      await request(app).delete('/api/hosts/Web-01').expect(204);
+      expect(await hostNamed('Web-01')).toBeUndefined();
+      expect(await valid()).toEqual([]);
+      expect(await auditRows('host.delete')).toMatchObject([
+        { actor: TEST_USERNAME, target: 'Web-01' },
+      ]);
+      expect((await auditRows('token.revoke')).map(({ target }) => target)).toEqual([token.id]);
+      await request(app).delete('/api/hosts/Web-01').expect(404);
+
+      await add();
+      // A file that somebody uploaded is not the machine that sends.
+      await seen('Web-01', new Date(), 'upload');
+      await request(app).delete('/api/hosts/Web-01').expect(204);
+      await add();
+      await seen('Web-01', new Date());
+      const refused = await request(app).delete('/api/hosts/Web-01').expect(409);
+      expect(problemSchema.parse(refused.body).detail).toBe('It has sent something, so it stays');
+      expect(await hostNamed('Web-01')).toMatchObject({ status: 'ok' });
+      expect(await valid()).toHaveLength(1);
     });
   });
 

@@ -15,6 +15,8 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ALERT_DEPENDENT_KEYS } from '../../api/hooks';
 import { useToasts } from '../../components/ui/toast-context';
+import { readShown } from '../../lib/hidden-characters';
+import { useTitles } from '../rules/titles';
 import {
   FRESH_ALERT_MS,
   FreshAlertsContext,
@@ -37,9 +39,10 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<LiveStatus>('connecting');
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   // Latest callbacks without reconnecting when they change identity.
-  const latest = useRef({ push, t });
+  const titles = useTitles();
+  const latest = useRef({ push, t, titles });
   useEffect(() => {
-    latest.current = { push, t };
+    latest.current = { push, t, titles };
   });
 
   useEffect(() => {
@@ -106,7 +109,7 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
           }
           let parsed: unknown;
           try {
-            parsed = JSON.parse(data);
+            parsed = readShown(data);
           } catch {
             return;
           }
@@ -117,7 +120,7 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
             markFresh(alert.data.id);
             latest.current.push({
               title: latest.current.t('live.newAlert'),
-              description: alert.data.ruleTitle,
+              description: latest.current.titles.ofAlert(alert.data),
               level: alert.data.level,
               href: `/alerts/${alert.data.id}`,
               linkLabel: latest.current.t('live.openAlert'),

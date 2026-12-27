@@ -8,8 +8,8 @@
  * and prints a detection summary against the generator's ground truth.
  *
  * It refuses to add a second copy of the data to a database that already holds events;
- * `--reset` first empties `events`, `alerts` and `alert_events` (rule flags are kept). It
- * never runs with NODE_ENV=production.
+ * `--reset` first empties the events, the alerts and the cases (accounts, rules and settings
+ * are kept). It never runs with NODE_ENV=production.
  */
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -21,6 +21,8 @@ import {
   loadConfig,
   type Config,
 } from '../packages/server/src/config.js';
+import { createPgAlertSink } from '../packages/server/src/db/alert-sink.js';
+import { clearDemo, nameDemoHosts } from '../packages/server/src/db/demo.js';
 import { checkScenarios } from '../packages/server/src/db/ground-truth.js';
 import { runMigrations } from '../packages/server/src/db/migrate.js';
 import { createPool } from '../packages/server/src/db/pool.js';
@@ -42,7 +44,7 @@ const USAGE = `Usage: npm run demo [-- --reset]
 Generates three days of demo logs (seed ${DEFAULT_SEED}) ending at the current hour, ingests
 them into DATABASE_URL through the detection pipeline and prints a detection summary.
 
-  --reset   empty events, alerts and alert_events first (rule flags are kept)
+  --reset   empty events, alerts and cases first (accounts, rules and settings are kept)
   --help    show this help
 `;
 
@@ -99,11 +101,8 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     if (options.reset) {
-      await pool.query('TRUNCATE case_entries, case_alerts, cases, alert_events, alerts, events');
-      // The counters of what the command line delivered describe events that are gone.
-      // Streams of a running server stay: it keeps their ids in memory.
-      await pool.query("DELETE FROM ingest_streams WHERE kind = 'cli'");
-      print('Reset: events, alerts and cases removed (rule flags kept)');
+      await clearDemo(pool);
+      print('Reset: events, alerts and cases removed (accounts, rules and settings kept)');
     }
 
     // Whole hours keep the data set identical within an hour; it ends at the current hour.
@@ -117,7 +116,8 @@ async function main(argv: string[]): Promise<number> {
 
     const engine = createDetector({ rulesDir: join(repoRoot, 'rules') });
     const rules = createRuleCatalog({ engine, pool });
-    const pipeline = createPipeline({ pool, detector: engine, rules });
+    const alertSink = createPgAlertSink(pool, { asItHappened: true });
+    const pipeline = createPipeline({ pool, detector: engine, rules, alertSink });
     started = performance.now();
     const result = await replayFiles(
       pipeline,
@@ -129,6 +129,7 @@ async function main(argv: string[]): Promise<number> {
       })),
     );
     const seconds = (performance.now() - started) / 1000;
+    await nameDemoHosts(pool, [...new Set(sample.files.map(({ host }) => host))]);
     print();
     print('Ingested:');
     for (const { path, summary } of result.files) {

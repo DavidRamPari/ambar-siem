@@ -109,7 +109,13 @@ describe('GET /api/status', () => {
   it('says what was done of what there is to do after installing it (S43)', async () => {
     const ambar = server({});
     const steps = async () => (await ambar.status()).steps;
-    expect(await steps()).toEqual({ host: false, notices: false, retention: false, people: false });
+    expect(await steps()).toEqual({
+      host: false,
+      notices: false,
+      noticesAdded: false,
+      retention: false,
+      people: false,
+    });
     // A file that somebody brings is not a machine that is watched.
     await request(ambar.app)
       .post(`/api/ingest/upload?${AUTH}`)
@@ -130,9 +136,12 @@ describe('GET /api/status', () => {
       `INSERT INTO destinations (id, kind, name, settings, credentials, host, language, rules, enabled, created_at, updated_at)
        VALUES (gen_random_uuid(), 'webhook', 'one', '{}', decode(repeat('00', 40), 'hex'), 'example.org', 'en', '{}', false, now(), now())`,
     );
-    expect((await steps()).notices).toBe(false);
+    expect(await steps()).toMatchObject({ noticesAdded: false, notices: false });
+    // To have written where it is does not say that anything gets there (S54).
     await db.pool.query('UPDATE destinations SET enabled = true');
-    expect((await steps()).notices).toBe(true);
+    expect(await steps()).toMatchObject({ noticesAdded: true, notices: false });
+    await db.pool.query('UPDATE destinations SET worked_at = now()');
+    expect(await steps()).toMatchObject({ noticesAdded: true, notices: true });
 
     const limited = server({ env: { EVENT_RETENTION_GB: '5' } });
     expect((await limited.status()).steps.retention).toBe(true);
@@ -325,14 +334,14 @@ describe('each thing that goes wrong is said', () => {
     // One that failed once, a moment ago, may work the next time.
     await connector('branch', 1, true, new Date());
     await connector('old', 9, false, long);
-    const destination = (name: string, since: Date | null) =>
+    const destination = (name: string, since: Date | null, code = 'gone', worked = true) =>
       db.pool.query(
         `INSERT INTO destinations (tenant_id, id, kind, name, settings, credentials, host,
                                    language, rules, enabled, failing_since, error_code, error_at,
-                                   created_at, updated_at)
+                                   worked_at, created_at, updated_at)
          VALUES ($1, $2, 'slack', $3, '{}', $4, 'hooks.slack.com', 'en', $5, true,
-                 $6::timestamptz, CASE WHEN $6 IS NULL THEN NULL ELSE 'gone' END, $6::timestamptz,
-                 now(), now())`,
+                 $6::timestamptz, CASE WHEN $6 IS NULL THEN NULL ELSE $7 END, $6::timestamptz,
+                 CASE WHEN $8 THEN now() END, now(), now())`,
         [
           DEFAULT_TENANT_ID,
           uuidv7(),
@@ -340,15 +349,25 @@ describe('each thing that goes wrong is said', () => {
           Buffer.alloc(40),
           { level: 'high', hours: null, cases: false, summaryAt: null, timeZone: 'UTC' },
           since,
+          code,
+          worked,
         ],
       );
     await destination('IT channel', long);
     await destination('Boss', null);
+    // Nobody is told of the next alert, and waiting does not change it: it is said at once (S54).
     await destination('Night', new Date());
+    await destination('Mailbox', new Date(), 'unreachable', false);
+    // One that worked and is busy now may take it the next time.
+    await destination('Tickets', new Date(), 'busy');
+    await destination('Phone', new Date(Date.now() - 3 * 60_000), 'unreachable');
     expect(await ambar.problems()).toEqual([
       { code: 'hosts_silent', hosts: 2 },
       { code: 'connectors_failing', names: ['office'] },
-      { code: 'notices_stuck', names: ['IT channel'] },
+      {
+        code: 'notices_stuck',
+        names: expect.arrayContaining(['IT channel', 'Mailbox', 'Night', 'Phone']) as string[],
+      },
     ]);
   });
 

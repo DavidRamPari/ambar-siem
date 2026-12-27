@@ -99,7 +99,7 @@ describe('captures through the ingest endpoint', () => {
       );
       const output = configSchema
         .parse(parse(created.config.text))
-        .pipeline.outputs.find((o) => o.match === `centinela.${capture.source}`);
+        .pipeline.outputs.find((o) => o.match === `ambar.${capture.source}`);
       if (!output) throw new Error(`no output for ${capture.source}`);
       const separator = output.header.indexOf(' ');
       const lines = linesOf(capture.file);

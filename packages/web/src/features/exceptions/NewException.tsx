@@ -16,6 +16,7 @@ import {
   type ExceptionKind,
   type ExceptionReach,
   type ExceptionReachBody,
+  type NoiseRule,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
 import { ChevronRight, CircleAlert, LoaderCircle, Plus, TriangleAlert } from 'lucide-react';
@@ -28,10 +29,12 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useToasts } from '../../components/ui/toast-context';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
+import { useTitles } from '../rules/titles';
 import {
   choicesOf,
   conditionOf,
   draftOf,
+  draftsOfRepeated,
   isWhole,
   isWrittenByAnybody,
   kindsFor,
@@ -47,19 +50,22 @@ interface NewExceptionProps {
   rule: { id: string; title: string };
   /** The alert it is for; without it, the newest of the rule is the example. */
   alertId?: string | undefined;
+  /** What repeats in most of its alerts, which comes ticked. */
+  often?: NoiseRule['often'] | undefined;
   onClose: () => void;
 }
 
-export function NewExceptionDrawer({ rule, alertId, onClose }: NewExceptionProps) {
+export function NewExceptionDrawer({ rule, alertId, often = [], onClose }: NewExceptionProps) {
   const { t } = useTranslation();
   const example = useExample(rule.id, alertId);
+  const titles = useTitles();
   const correlation = example.data?.alert.ruleType === 'correlation';
   return (
     <Drawer
       narrow
       eyebrow={t('exceptions.new.eyebrow')}
       title={t('exceptions.new.title')}
-      head={<p className="mt-1 text-small text-muted">{rule.title}</p>}
+      head={<p className="mt-1 text-small text-muted">{titles.ofRule(rule)}</p>}
       onClose={onClose}
     >
       {example.data !== undefined || example.none ? (
@@ -67,6 +73,8 @@ export function NewExceptionDrawer({ rule, alertId, onClose }: NewExceptionProps
           rule={rule}
           choices={example.data ? choicesOf(example.data) : { first: [], others: [] }}
           correlation={correlation}
+          alertId={alertId}
+          often={often}
           onClose={onClose}
         />
       ) : example.error ? (
@@ -82,11 +90,15 @@ function ExceptionForm({
   rule,
   choices,
   correlation,
+  alertId,
+  often,
   onClose,
 }: {
   rule: { id: string; title: string };
   choices: Choices;
   correlation: boolean;
+  alertId: string | undefined;
+  often: NoiseRule['often'];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -98,7 +110,7 @@ function ExceptionForm({
   const [drafts, setDrafts] = useState<ReadonlyMap<string, Draft>>(() =>
     choices.first.length === 0 && !correlation
       ? new Map([['0', { field: '', kind: 'is', value: '' }]])
-      : new Map(),
+      : draftsOfRepeated(choices, often),
   );
   const [everyRule, setEveryRule] = useState(false);
   const [reason, setReason] = useState('');
@@ -117,11 +129,17 @@ function ExceptionForm({
   const written = [...drafts.values()];
   const whole = written.length > 0 && written.every(isWhole);
   const body: ExceptionReachBody | null = whole
-    ? { ruleId: everyRule ? null : rule.id, conditions: written.map(conditionOf) }
+    ? {
+        ruleId: everyRule ? null : rule.id,
+        conditions: written.map(conditionOf),
+        ...(alertId !== undefined && { alertId }),
+      }
     : null;
   const reach = useReach(body);
   const known = whole && reach.current ? reach.data : undefined;
   const open = known?.open ?? 0;
+  /** Those that it would close besides the alert that it is written from. */
+  const others = known?.own ? open - 1 : open;
   const byHand = [...drafts.keys()].filter((key) => /^\d+$/.test(key));
 
   function submit(event: FormEvent) {
@@ -256,7 +274,14 @@ function ExceptionForm({
         />
         {open > 0 ? (
           <Checkbox
-            label={t('exceptions.new.closeOpen', { count: open, value: format.number(open) })}
+            label={
+              known?.own && others === 0
+                ? t('exceptions.new.closeOwn')
+                : t(known?.own ? 'exceptions.new.closeOwnAnd' : 'exceptions.new.closeOpen', {
+                    count: others,
+                    value: format.number(others),
+                  })
+            }
             checked={closeOpen}
             onChange={(event) => setCloseOpen(event.target.checked)}
           />
@@ -450,6 +475,14 @@ function Reach({
     looked: format.number(reach.looked),
     covered: format.number(reach.covered),
   };
+  const partly = reach?.partly.alerts
+    ? {
+        count: reach.partly.alerts,
+        value: format.number(reach.partly.alerts),
+        events: format.number(reach.partly.events),
+        kept: format.number(reach.partly.kept),
+      }
+    : undefined;
   let text: ReactNode;
   let warn = false;
   if (!chosen) text = t('exceptions.reach.nothing');
@@ -463,13 +496,16 @@ function Reach({
       </span>
     );
   } else if (reach.looked === 0) text = t('exceptions.reach.noAlerts', amounts);
+  else if (reach.covered === 0 && partly) text = t('exceptions.reach.partly', partly);
   else if (reach.covered === 0) {
     warn = true;
     text = t('exceptions.reach.none', amounts);
   } else {
-    text = t(everyRule ? 'exceptions.reach.someOfAll' : 'exceptions.reach.some', amounts);
+    const some = t(everyRule ? 'exceptions.reach.someOfAll' : 'exceptions.reach.some', amounts);
+    text = partly ? `${some} ${t('exceptions.reach.partlyToo', partly)}` : some;
   }
-  const all = reach !== undefined && reach.looked > 1 && reach.covered === reach.looked;
+  const all =
+    reach !== undefined && reach.looked > 1 && reach.covered + reach.partly.alerts === reach.looked;
   return (
     <section
       aria-labelledby={titleId}
@@ -484,6 +520,12 @@ function Reach({
         ) : null}
         <span>{text}</span>
       </p>
+      {reach?.own === false && reach.covered > 0 ? (
+        <p className="flex items-start gap-2 text-fg">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warn" />
+          {t('exceptions.reach.notOwn')}
+        </p>
+      ) : null}
       {all && !everyRule ? (
         <p className="text-small text-muted">{t('exceptions.reach.all')}</p>
       ) : null}

@@ -97,10 +97,10 @@ describe('exceptions API', () => {
   }
 
   async function reach(body: Partial<ExceptionBody>) {
-    const { ruleId, conditions } = bodyOf(body);
+    const { ruleId, conditions, alertId } = bodyOf(body);
     const res = await request(app)
       .post('/api/exceptions/reach')
-      .send({ ruleId, conditions })
+      .send({ ruleId, conditions, alertId })
       .expect(200);
     return exceptionReachSchema.parse(res.body);
   }
@@ -289,6 +289,8 @@ describe('exceptions API', () => {
         alerts: 3,
         looked: 3,
         covered: 2,
+        partly: { alerts: 0, events: 0, kept: 0 },
+        own: null,
         open: 2,
       });
       expect(await reach({ conditions: [...intern, is('host.name', 'web-01')] })).toMatchObject({
@@ -322,9 +324,72 @@ describe('exceptions API', () => {
         { field: 'sudo.command', kind: 'ends' as const, values: ['/id'] },
       ];
       // The twenty that it does not hold asked for something else: nobody can say it covers them.
-      expect(await reach({ conditions })).toEqual({ alerts: 4, looked: 4, covered: 0, open: 0 });
+      // It is said that there is one like that (S54).
+      expect(await reach({ conditions })).toEqual({
+        alerts: 4,
+        looked: 4,
+        covered: 0,
+        partly: { alerts: 1, events: 120, kept: 100 },
+        own: null,
+        open: 0,
+      });
       expect(await create({ conditions, closeOpen: true })).toMatchObject({ closed: 0 });
       expect((await alerts(SUDO)).find(({ id }) => id === alert?.id)?.status).toBe('new');
+
+      // Whoever writes it from that alert has it in front of them, and it closes with the others.
+      const alertId = alert?.id;
+      expect(await reach({ conditions, alertId })).toMatchObject({
+        covered: 0,
+        own: true,
+        open: 1,
+      });
+      expect(await create({ conditions, alertId, closeOpen: true })).toMatchObject({ closed: 1 });
+      expect((await alerts(SUDO)).find(({ id }) => id === alertId)).toMatchObject({
+        status: 'closed',
+        resolution: 'false_positive',
+      });
+      expect(await reach({ conditions, alertId })).toMatchObject({ own: null, open: 0 });
+    });
+
+    it('closes the alert that it is written from only if that is what it says (S54)', async () => {
+      const [mallory] = (await alerts(SUDO)).filter((a) => a.entities.users.includes('mallory'));
+      const alertId = mallory?.id;
+      expect(await reach({ alertId })).toMatchObject({ covered: 2, own: false, open: 2 });
+      const conditions = [is('user.name', 'mallory')];
+      // Counted once, though it is one of those that it covers.
+      expect(await reach({ conditions, alertId })).toMatchObject({
+        covered: 1,
+        own: true,
+        open: 1,
+      });
+      // From another rule there is nothing to close.
+      const ip = [is('source.ip', '10.0.0.9')];
+      expect(await reach({ ruleId: BRUTE_FORCE, conditions: ip, alertId })).toMatchObject({
+        covered: 1,
+        own: null,
+      });
+      expect(await create({ alertId, closeOpen: true })).toMatchObject({ closed: 2 });
+      expect((await alerts(SUDO)).find(({ id }) => id === alertId)?.status).toBe('new');
+      expect(await create({ conditions, alertId, closeOpen: true })).toMatchObject({ closed: 1 });
+    });
+
+    it('is written from an alert of a correlation too (S54)', async () => {
+      const [alert] = await alerts(BRUTE_FORCE);
+      const body = { ruleId: BRUTE_FORCE, alertId: alert?.id };
+      const conditions = [is('source.ip', '10.0.0.9')];
+      expect(await reach({ ...body, conditions })).toMatchObject({ own: true, open: 1 });
+      // It is in front of whoever writes it, though it is of before the days that are looked at.
+      await db.pool.query(
+        `UPDATE alerts SET matched_at = now() - interval '31 days' WHERE id = $1`,
+        [alert?.id],
+      );
+      expect(await reach({ ...body, conditions })).toMatchObject({
+        looked: 0,
+        own: true,
+        open: 1,
+      });
+      const another = [is('source.ip', '10.0.0.8')];
+      expect(await reach({ ...body, conditions: another })).toMatchObject({ own: false, open: 0 });
     });
 
     it('is said of a correlation, and of every rule', async () => {
@@ -346,12 +411,18 @@ describe('exceptions API', () => {
     it('does not look at an alert whose events are gone, nor at one of a month ago', async () => {
       const [alert] = (await alerts(SUDO)).filter((a) => a.entities.users.includes('mallory'));
       await db.pool.query('DELETE FROM alert_events WHERE alert_id = $1', [alert?.id]);
-      expect(await reach({})).toEqual({ alerts: 3, looked: 2, covered: 2, open: 2 });
+      expect(await reach({ alertId: alert?.id })).toMatchObject({
+        alerts: 3,
+        looked: 2,
+        covered: 2,
+        own: null,
+        open: 2,
+      });
       await db.pool.query(
-        `UPDATE alerts SET last_seen = now() - interval '31 days' WHERE id = $1`,
+        `UPDATE alerts SET matched_at = now() - interval '31 days' WHERE id = $1`,
         [alert?.id],
       );
-      expect(await reach({})).toEqual({ alerts: 2, looked: 2, covered: 2, open: 2 });
+      expect(await reach({})).toMatchObject({ alerts: 2, looked: 2, covered: 2, open: 2 });
     });
 
     it('can be done to the ones that are open', async () => {
@@ -580,7 +651,7 @@ describe('exceptions API', () => {
 
     it('is of the days that are asked for', async () => {
       await ingest(sudoLine(5), sudoLine(4, 'mallory'));
-      await db.pool.query(`UPDATE alerts SET last_seen = now() - interval '20 days'`);
+      await db.pool.query(`UPDATE alerts SET matched_at = now() - interval '20 days'`);
       expect(await noise('?days=7')).toMatchObject({ days: 7, alerts: 0, rules: [] });
       expect((await noise('?days=30')).rules).toMatchObject([
         { alerts: 2, often: [{ what: 'host' }] },

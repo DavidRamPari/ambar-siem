@@ -1,10 +1,11 @@
 /** "What to do now" of a case (S33): who has it, and how it ends. */
 import {
   MAX_CASE_TEXT_LENGTH,
+  CASE_RESOLUTIONS,
   RESOLUTIONS,
   type Alert,
   type Case,
-  type Resolution,
+  type CaseResolution,
 } from '@centinela/shared';
 import { CircleCheckBig, Hand, RotateCcw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -27,10 +28,13 @@ import { caseProblem } from './problem';
 export function CaseWork({
   found,
   alerts,
+  lastEntry,
   openTasks,
 }: {
   found: Case;
   alerts: readonly Alert[];
+  /** The last thing that was done in it, of what is on the page. */
+  lastEntry: string | undefined;
   /** How many of its tasks nobody has done. */
   openTasks: number;
 }) {
@@ -52,7 +56,7 @@ export function CaseWork({
           <>
             <WhoHasIt found={found} />
             <AskAction caseId={found.id} alerts={alerts} />
-            <CloseForm found={found} openTasks={openTasks} />
+            <CloseForm found={found} lastEntry={lastEntry} openTasks={openTasks} />
           </>
         ) : (
           <>
@@ -114,14 +118,27 @@ function WhoHasIt({ found }: { found: Case }) {
   );
 }
 
-function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
+function CloseForm({
+  found,
+  lastEntry,
+  openTasks,
+}: {
+  found: Case;
+  lastEntry: string | undefined;
+  openTasks: number;
+}) {
   const { t } = useTranslation();
   const { push } = useToasts();
   const { close } = useCaseActions(found.id);
   const flight = useSingleFlight();
-  const [resolution, setResolution] = useState<Resolution | ''>('');
+  const [resolution, setResolution] = useState<CaseResolution | ''>('');
   const [summary, setSummary] = useState('');
+  // Where the case was when somebody began to write how it ended. What others do in it from then
+  // on is on the page, and whoever writes may not have looked up (S55).
+  const [begunAt, setBegunAt] = useState<string>();
   const [missing, setMissing] = useState(false);
+  // One with alerts was not opened by mistake: it ends as they do.
+  const ways = found.alerts === 0 ? CASE_RESOLUTIONS : RESOLUTIONS;
   function submit(event: FormEvent) {
     event.preventDefault();
     const text = summary.trim();
@@ -129,7 +146,10 @@ function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
     if (resolution === '' || text === '') return;
     flight.run(async () => {
       // The form goes away with the case closed, and what is said must not go with it.
-      await close.mutateAsync({ resolution, summary: text });
+      await close.mutateAsync(
+        { resolution, summary: text, seen: begunAt ?? lastEntry },
+        { onError: () => setBegunAt(undefined) },
+      );
       push({ title: t('cases.work.closed', { number: found.number }) });
     });
   }
@@ -139,11 +159,11 @@ function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
         label={t('cases.work.resolution')}
         value={resolution}
         onChange={(event) =>
-          setResolution(RESOLUTIONS.find((value) => value === event.target.value) ?? '')
+          setResolution(ways.find((value) => value === event.target.value) ?? '')
         }
         options={[
-          { value: '', label: t('triage.chooseResolution') },
-          ...RESOLUTIONS.map((value) => ({ value, label: t(`resolutions.${value}`) })),
+          { value: '', label: t('cases.work.choose') },
+          ...ways.map((value) => ({ value, label: t(`resolutionsExplained.${value}`) })),
         ]}
       />
       <TextArea
@@ -152,7 +172,10 @@ function CloseForm({ found, openTasks }: { found: Case; openTasks: number }) {
         rows={4}
         maxLength={MAX_CASE_TEXT_LENGTH}
         value={summary}
-        onChange={(event) => setSummary(event.target.value)}
+        onChange={(event) => {
+          setBegunAt((before) => before ?? lastEntry);
+          setSummary(event.target.value);
+        }}
       />
       {missing ? (
         <FormError>{t('cases.work.missing')}</FormError>

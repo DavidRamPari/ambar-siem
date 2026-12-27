@@ -25,7 +25,6 @@ interface AlertRow {
   /** How many times its rule matched. */
   count: number;
   open: boolean;
-  total: string;
 }
 
 /**
@@ -52,48 +51,28 @@ export function commonValues(
   return values;
 }
 
-export interface Reach extends ExceptionReach {
-  /** The alerts it covers that are open. */
-  openIds: string[];
+/** The fields that the events of a correlation have in common. */
+type GroupBy = (ruleId: string) => readonly string[] | null;
+
+interface Known {
+  alert: AlertRow;
+  /** What the events that are kept of it say or, for a correlation, what they have in common. */
+  views: readonly EventView[];
+  /** There are none that were counted and are not kept. */
+  whole: boolean;
 }
 
-export async function exceptionReach(
+/** What is known of each alert, a few at a time. One of which nothing is left is not there. */
+async function* whatIsKnown(
   pool: Pool,
-  { ruleId, conditions }: ExceptionReachBody,
-  since: Date,
-  /** The fields that the events of a correlation have in common. */
-  groupBy: (ruleId: string) => readonly string[] | null,
-): Promise<Reach> {
-  const params = new SqlParams();
-  const where = [`last_seen >= ${params.add(since)}`, `rule_type <> 'system'`];
-  if (ruleId !== null) where.push(`lower(rule_id) = lower(${params.add(ruleId)})`);
-  const { rows: alerts } = await pool.query<AlertRow>(
-    `SELECT id, rule_id, rule_type, group_key, count, status <> 'closed' AS open,
-            count(*) OVER () AS total
-       FROM alerts ${whereClause(where)}
-      ORDER BY last_seen DESC, id DESC LIMIT ${params.add(MAX_REACH_ALERTS)}`,
-    params.values,
-  );
-
-  const holds = conditionsTest(conditions);
-  const reach: Reach = {
-    alerts: toCount(alerts[0]?.total),
-    looked: 0,
-    covered: 0,
-    open: 0,
-    openIds: [],
-  };
-  const look = ({ id, open }: AlertRow, views: readonly EventView[], whole = true): void => {
-    if (views.length === 0) return;
-    reach.looked += 1;
-    if (!whole || !views.every(holds)) return;
-    reach.covered += 1;
-    if (open) reach.openIds.push(id);
-  };
-
+  alerts: readonly AlertRow[],
+  groupBy: GroupBy,
+): AsyncGenerator<Known> {
   for (const alert of alerts.filter((row) => row.rule_type === 'correlation')) {
-    const values = commonValues(groupBy(alert.rule_id) ?? [], alert.group_key ?? '');
-    look(alert, values === null ? [] : [new EventView({ message: '', fields: values })]);
+    const fields = commonValues(groupBy(alert.rule_id) ?? [], alert.group_key ?? '');
+    if (fields !== null) {
+      yield { alert, views: [new EventView({ message: '', fields })], whole: true };
+    }
   }
   const single = alerts.filter((row) => row.rule_type !== 'correlation');
   for (let i = 0; i < single.length; i += AT_ONCE) {
@@ -104,11 +83,75 @@ export async function exceptionReach(
     );
     for (const alert of some) {
       const views = (events.get(alert.id) ?? []).map((event) => new EventView(event));
-      // An alert holds the events of its first hundred matches. One that counts more has
-      // matches that nobody can look at here: what they said is not known, so it is not covered.
-      look(alert, views, alert.count <= views.length);
+      // An alert holds the events of its first hundred matches. What the others said is not
+      // known here.
+      if (views.length > 0) yield { alert, views, whole: alert.count <= views.length };
     }
   }
-  reach.open = reach.openIds.length;
-  return reach;
+}
+
+const COLUMNS = `id, rule_id, rule_type, group_key, count, status <> 'closed' AS open`;
+
+export interface Reach extends ExceptionReach {
+  /** The open alerts that can be closed with it. */
+  openIds: string[];
+}
+
+export async function exceptionReach(
+  pool: Pool,
+  { ruleId, conditions, alertId }: ExceptionReachBody,
+  since: Date,
+  groupBy: GroupBy,
+): Promise<Reach> {
+  const params = new SqlParams();
+  const scope = [`rule_type <> 'system'`];
+  if (ruleId !== null) scope.push(`lower(rule_id) = lower(${params.add(ruleId)})`);
+  const inScope = [...params.values];
+  const { rows: alerts } = await pool.query<AlertRow & { total: string }>(
+    `SELECT ${COLUMNS}, count(*) OVER () AS total
+       FROM alerts ${whereClause([...scope, `matched_at >= ${params.add(since)}`])}
+      ORDER BY matched_at DESC, id DESC LIMIT ${params.add(MAX_REACH_ALERTS)}`,
+    params.values,
+  );
+
+  const holds = conditionsTest(conditions);
+  const partly = { alerts: 0, events: 0, kept: 0 };
+  let [looked, covered] = [0, 0];
+  const open = new Set<string>();
+  for await (const { alert, views, whole } of whatIsKnown(pool, alerts, groupBy)) {
+    looked += 1;
+    if (!views.every(holds)) continue;
+    if (whole) {
+      covered += 1;
+      if (alert.open) open.add(alert.id);
+    } else {
+      partly.alerts += 1;
+      partly.events += alert.count;
+      partly.kept += views.length;
+    }
+  }
+
+  // Whoever writes it from an alert has it in front of them, of whichever day and with as many
+  // events as it counts: it is enough that what is kept of it holds.
+  let own: boolean | null = null;
+  if (alertId !== undefined) {
+    const { rows } = await pool.query<AlertRow>(
+      `SELECT ${COLUMNS} FROM alerts
+       ${whereClause([...scope, `id = $${inScope.length + 1}`, `status <> 'closed'`])}`,
+      [...inScope, alertId],
+    );
+    for await (const { alert, views } of whatIsKnown(pool, rows, groupBy)) {
+      own = views.every(holds);
+      if (own) open.add(alert.id);
+    }
+  }
+  return {
+    alerts: toCount(alerts[0]?.total),
+    looked,
+    covered,
+    partly,
+    own,
+    open: open.size,
+    openIds: [...open],
+  };
 }

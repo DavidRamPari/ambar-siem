@@ -1,11 +1,14 @@
 import {
   MAX_ALERT_DETAIL_EVENTS,
   alertBulkBodySchema,
+  alertHistogramQuerySchema,
   alertPatchBodySchema,
   alertsQuerySchema,
   uuidParamsSchema,
   type AlertBulkResponse,
+  type AlertConditions,
   type AlertDetailResponse,
+  type AlertHistogram,
 } from '@centinela/shared';
 import { Router } from 'express';
 import { recordAudit } from '../auth/audit.js';
@@ -13,7 +16,7 @@ import { authOf, originOf } from '../auth/guard.js';
 import { allow } from '../auth/roles.js';
 import { addressFacts } from '../context/addresses.js';
 import { NO_COUNTRIES } from '../context/countries.js';
-import { getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
+import { alertHistogram, getAlert, listAlerts, triageAlert, triageAlerts } from '../db/alerts.js';
 import { caseOfAlert } from '../db/cases.js';
 import { findEntities, namesOf } from '../db/entities.js';
 import { eventsForAlert } from '../db/events-read.js';
@@ -39,21 +42,33 @@ export function createAlertsRouter({
 }: Pick<AppDeps, 'pool' | 'rules' | 'hub' | 'countries' | 'indicators'>) {
   const router = Router();
 
+  const conditionsOf = (query: AlertConditions) => ({
+    ...resolveTimeRange(query),
+    status: query.status,
+    level: query.level,
+    ruleId: query.ruleId,
+    technique: query.technique,
+    host: query.host,
+    ip: checkIp(query.ip),
+    user: query.user,
+  });
+
   router.get('/alerts', allow('viewer'), async (req, res) => {
     const query = validate(alertsQuerySchema, req.query, 'query');
     const page = await listAlerts(pool, {
-      ...resolveTimeRange(query),
-      status: query.status,
-      level: query.level,
-      ruleId: query.ruleId,
-      technique: query.technique,
-      host: query.host,
-      ip: checkIp(query.ip),
-      user: query.user,
-      after: parseCursor(query.cursor),
+      ...conditionsOf(query),
+      sort: query.sort,
+      after: parseCursor(query.cursor, query.sort),
       limit: query.limit,
     });
     res.json(page);
+  });
+
+  // Before the route of an id, which `histogram` is not.
+  router.get('/alerts/histogram', allow('viewer'), async (req, res) => {
+    const query = validate(alertHistogramQuerySchema, req.query, 'query');
+    const response: AlertHistogram = await alertHistogram(pool, conditionsOf(query), query);
+    res.json(response);
   });
 
   router.post('/alerts/bulk', allow('analyst'), async (req, res) => {

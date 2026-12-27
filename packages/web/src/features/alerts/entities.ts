@@ -24,3 +24,29 @@ export function userDomains(events: readonly NormalizedEvent[]): Map<string, str
 export function primaryEntity(alert: Pick<Alert, 'entities'>): string | undefined {
   return alert.entities.users[0] ?? alert.entities.ips[0];
 }
+
+/** What an address is in the events of an alert, when it is not where they came from (S54). */
+export type AddressRole = { kind: 'destination'; port: string | null } | { kind: 'command' };
+
+/** The fields with what somebody ran, where an alert finds addresses too. */
+const COMMANDS = ['CommandLine', 'ScriptBlockText'] as const;
+
+/** Where a machine of ours connected to says more than what a command names. */
+export function addressRole(
+  address: string,
+  events: readonly NormalizedEvent[],
+): AddressRole | undefined {
+  const to = events.find(
+    ({ fields, srcIp }) => fields['destination.ip'] === address && srcIp !== address,
+  );
+  if (to) {
+    const port = to.fields['destination.port'];
+    return { kind: 'destination', port: port === undefined ? null : String(port) };
+  }
+  const named = ({ fields }: NormalizedEvent) =>
+    COMMANDS.some((field) => {
+      const text = fields[field];
+      return typeof text === 'string' && text.includes(address);
+    });
+  return events.some(named) ? { kind: 'command' } : undefined;
+}

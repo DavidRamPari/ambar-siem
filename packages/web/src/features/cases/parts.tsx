@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LevelPips } from '../../components/ui/Badges';
-import { useFormat } from '../../lib/format';
+import { AlertWhen } from '../alerts/AlertWhen';
+import { useTitles } from '../rules/titles';
 import { personName } from './links';
 
 /** Open, with a dot, or closed: the word says it, never the colour alone. */
@@ -41,7 +42,7 @@ export const MARKED = 'grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2';
 /** One alert in a list of them: how bad it is, what it is, where, and when unless `aside`. */
 export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode }) {
   const { t } = useTranslation();
-  const format = useFormat();
+  const titles = useTitles();
   return (
     <span className={MARKED}>
       <span className="flex h-[1lh] items-center">
@@ -57,18 +58,12 @@ export function AlertLine({ alert, aside }: { alert: Alert; aside?: ReactNode })
               alert.level === 'critical' ? 'text-sev-critical' : 'text-fg',
             )}
           >
-            {alert.ruleTitle}
+            {titles.ofAlert(alert)}
           </Link>
         </span>
         <span className="flex flex-wrap items-center gap-x-3 text-small text-muted">
           {alert.host ? <span className="font-mono break-all">{alert.host}</span> : null}
-          {aside === undefined ? (
-            <time dateTime={alert.lastSeen} title={format.dateTime(alert.lastSeen)}>
-              {format.shortDateTime(alert.lastSeen)}
-            </time>
-          ) : (
-            aside
-          )}
+          {aside === undefined ? <AlertWhen alert={alert} /> : aside}
         </span>
       </span>
     </span>

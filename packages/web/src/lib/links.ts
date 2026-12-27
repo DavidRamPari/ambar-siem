@@ -28,3 +28,7 @@ export const SOURCE_URL = 'https://github.com/DavidRamPari/ambar-siem';
 /** What the guide says of the copies of the database (S45), in the language of the page. */
 export const copiesGuide = (language: string | undefined): string =>
   `${SOURCE_URL}/blob/main/docs/${language === 'es' ? 'INSTALL.es.md#copias' : 'INSTALL.md#copies'}`;
+
+/** What the guide says of changing a setting (S43, S54), in the language of the page. */
+export const settingsGuide = (language: string | undefined): string =>
+  `${SOURCE_URL}/blob/main/docs/${language === 'es' ? 'INSTALL.es.md#cuidarlo' : 'INSTALL.md#look-after-it'}`;

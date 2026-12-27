@@ -9,38 +9,83 @@
  * Suppression (folding a candidate into an open alert with the same key) is the sink's job.
  */
 import { THREAT_FIELDS, THREAT_INDICATOR_CATEGORY, type NormalizedEvent } from '@centinela/shared';
+import { networkOf } from '../context/addresses.js';
+import { normalizeIp } from '../parsers/common.js';
 import type { AlertCandidate } from '../pipeline/types.js';
 import type { CorrelationFiring, EventRef } from './correlation/state.js';
 import type { EventView } from './event-view.js';
 import type { CompiledSigmaRule } from './types.js';
 
-/** At most this many values per entity list. */
-const MAX_ENTITIES = 100;
-
 export const DEDUP_ENTITY_FIELDS = ['source.ip', 'user.name', 'Image'] as const;
+
+/** The fields with what somebody ran. */
+const COMMANDS = ['CommandLine', 'ScriptBlockText'] as const;
+/** As much of it as a rule looks at (ARCHITECTURE §5.6). */
+const MAX_COMMAND = 8192;
+/** Of one event. A command that names more has a list, and not whom it talks to. */
+const MAX_OUTSIDE = 5;
+/** Not part of a longer number, of a version such as `v1.2.3.4` nor of a name. */
+const FOUR_PARTS = /(?<![\w.-])(?:\d{1,3}\.){3}\d{1,3}(?![\w-]|\.\d)/g;
+
+const isOutside = (address: string): boolean => {
+  const network = networkOf(address);
+  return network === 'public' || network === 'documentation';
+};
+
+/**
+ * The addresses of others that an event goes to (S54): the one that a machine of ours connects to,
+ * and those that a command names. In a reverse shell the attacker is there, and `source.ip` is the
+ * machine that was attacked. Who comes from outside goes to an address of ours, so that one is not
+ * of others, whatever it looks like.
+ */
+export function outsideOf(event: Pick<NormalizedEvent, 'fields' | 'srcIp'>): string[] {
+  const found: string[] = [];
+  const add = (address: string | undefined) => {
+    if (address === undefined || address === event.srcIp || found.length >= MAX_OUTSIDE) return;
+    if (isOutside(address) && !found.includes(address)) found.push(address);
+  };
+  const to = event.fields['destination.ip'];
+  if (typeof to === 'string' && (event.srcIp === undefined || !isOutside(event.srcIp))) add(to);
+  for (const field of COMMANDS) {
+    const text = event.fields[field];
+    if (typeof text !== 'string') continue;
+    for (const [address] of text.slice(0, MAX_COMMAND).matchAll(FOUR_PARTS)) {
+      if (found.length >= MAX_OUTSIDE) break;
+      add(normalizeIp(address));
+    }
+  }
+  return found;
+}
 
 /**
  * `time` is the detection time (ARCHITECTURE §6.2) and `ts` its ISO form: the event's own
  * `ts` unless the pipeline clamped a timestamp from the future.
  */
 export function eventRef(event: NormalizedEvent, time: number, ts: string = event.ts): EventRef {
+  const outside = outsideOf(event);
   return {
     id: event.id,
     ts,
     time,
     host: event.host,
     ...(event.srcIp !== undefined && { ip: event.srcIp }),
+    ...(outside.length > 0 && { outside }),
     ...(event.user !== undefined && { user: event.user }),
   };
 }
 
 function pushUnique(list: string[], value: string | undefined): void {
-  if (value !== undefined && list.length < MAX_ENTITIES && !list.includes(value)) list.push(value);
+  if (value !== undefined && !list.includes(value)) list.push(value);
 }
 
+/**
+ * The addresses of others go first: they say who it was. An alert has as many events as names of a
+ * kind it holds, so the lists are short here, and it is the sink that chooses (S55).
+ */
 export function entitiesOf(events: readonly EventRef[]): AlertCandidate['entities'] {
   const entities: AlertCandidate['entities'] = { ips: [], users: [], hosts: [] };
   for (const event of events) {
+    for (const address of event.outside ?? []) pushUnique(entities.ips, address);
     pushUnique(entities.ips, event.ip);
     pushUnique(entities.users, event.user);
     pushUnique(entities.hosts, event.host);

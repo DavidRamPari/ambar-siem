@@ -245,7 +245,7 @@ level: low
     const { instructions, facts } = caseSummaryDraftSchema.parse(res.body);
     expect(instructions).toContain('Escribe en español');
     expect(facts).toMatch(/^Las horas son UTC\.\n\nCASO 1\n/);
-    expect(facts).toMatch(/1\. \[alto\] SSH brute force from a single source\n/);
+    expect(facts).toMatch(/1\. \[alto\] Fuerza bruta por SSH desde una dirección\n/);
     expect(facts).toMatch(/Qué significa: .*[áéíóúñ]/);
     expect(facts).toMatch(/PERSON-1 abrió el caso con 2 alertas/);
   });

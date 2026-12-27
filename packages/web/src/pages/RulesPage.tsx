@@ -22,6 +22,7 @@ import { readRuleFilters, ruleQueryParams } from '../features/rules/rule-filters
 import { originAfter, rulePlace } from '../features/rules/rule-path';
 import { useFormat } from '../lib/format';
 import { useDocumentTitle } from '../lib/document-title';
+import { useTitles } from '../features/rules/titles';
 
 /**
  * Rules (direction D): one toolbar of filters, then the table on the page; on a phone the
@@ -29,6 +30,7 @@ import { useDocumentTitle } from '../lib/document-title';
  */
 export default function RulesPage() {
   const { t } = useTranslation();
+  const titles = useTitles();
   useDocumentTitle(t('pages.rules.title'));
   const format = useFormat();
   const navigate = useNavigate();
@@ -49,7 +51,7 @@ export default function RulesPage() {
             tabIndex={-1}
             className="font-bold text-fg underline decoration-transparent underline-offset-3 hover:decoration-line-strong"
           >
-            {rule.title}
+            {titles.ofRule(rule)}
           </Link>
           <Truncate
             text={rulePlace(rule)}
@@ -171,7 +173,7 @@ export default function RulesPage() {
                   columns={columns}
                   rows={rules}
                   getRowId={(rule) => rule.id}
-                  rowLabel={(rule) => rule.title}
+                  rowLabel={titles.ofRule}
                   onOpen={(rule) => void navigate(`/rules/${rule.id}`)}
                   renderCard={(rule) => <RuleCard rule={rule} />}
                 />
@@ -214,6 +216,7 @@ function Techniques({ techniques }: { techniques: readonly string[] }) {
 /** A rule as a card on a phone (DFinalTelReglas): level and origin, title, techniques, alerts. */
 function RuleCard({ rule }: { rule: RuleListItem }) {
   const { t } = useTranslation();
+  const titles = useTitles();
   const format = useFormat();
   // Nearly every rule is on: a card says so only when it is not, or when it sees nothing.
   const state = !rule.supported
@@ -240,7 +243,7 @@ function RuleCard({ rule }: { rule: RuleListItem }) {
           {state ? originAfter(t, rule.origin) : t(`origins.${rule.origin}`)}
         </span>
       </span>
-      <span className="line-clamp-2 font-bold text-fg">{rule.title}</span>
+      <span className="line-clamp-2 font-bold text-fg">{titles.ofRule(rule)}</span>
       <span className="flex items-center gap-3">
         <Techniques techniques={rule.techniques} />
         <span className="ml-auto text-small whitespace-nowrap text-muted">

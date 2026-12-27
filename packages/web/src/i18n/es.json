@@ -543,7 +543,8 @@
         "indicators_import": "Archivo cargado en una lista de amenazas",
         "indicators_delete": "Lista de amenazas eliminada",
         "audit_accept": "Cambios del registro anotados",
-        "secret_change": "Clave del servidor cambiada"
+        "secret_change": "Clave del servidor cambiada",
+        "host_delete": "Host quitado"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -797,6 +798,7 @@
     "none": "Ninguno",
     "noneFeminine": "Ninguna",
     "more": "+{{value}} más",
+    "moreThan": "+{{value}} más, y hay otros",
     "breadcrumb": "Ruta de navegación",
     "errors": {
       "offline": {
@@ -888,7 +890,14 @@
   "resolutions": {
     "true_positive": "Verdadero positivo",
     "false_positive": "Falso positivo",
-    "benign": "Benigna"
+    "benign": "Benigna",
+    "mistake": "Abierto por error"
+  },
+  "resolutionsExplained": {
+    "true_positive": "Verdadero positivo: es un incidente real",
+    "false_positive": "Falso positivo: la regla se equivocó",
+    "benign": "Benigna: pasó, y está permitido",
+    "mistake": "Por error: ya había otro igual, o no hacía falta"
   },
   "sources": {
     "linux_auth": "auth.log de Linux",
@@ -980,7 +989,7 @@
     },
     "alerts": {
       "title": "Alertas",
-      "description": "La más reciente primero. Elige una para ver su resumen al lado."
+      "description": "Elige una para ver su resumen al lado."
     },
     "risk": {
       "title": "Riesgo",
@@ -1099,6 +1108,9 @@
     "seeHosts_other": "Ver los {{count}} hosts",
     "noHosts": "Ningún host envía eventos todavía.",
     "addHost": "Agregar un host",
+    "waitingRules_one": "Hay {{value}} regla sin logs que mirar.",
+    "waitingRules_other": "Hay {{value}} reglas sin logs que mirar.",
+    "whatToConnect": "Ver qué conectar",
     "noSources": "Ninguna fuente todavía",
     "silentSince": "Sin datos desde {{time}}",
     "steps": {
@@ -1120,6 +1132,12 @@
         "action": "Agregar un destino",
         "short": "Elegir dónde avisarte"
       },
+      "noticesTest": {
+        "title": "Comprueba que los avisos llegan",
+        "text": "Ya hay un destino, y todavía no le llegó nada. Envíale una prueba: si algo está mal, te dice qué.",
+        "action": "Enviar una prueba",
+        "short": "Probar que los avisos llegan"
+      },
       "secondFactor": {
         "title": "Protege tu cuenta con un segundo factor",
         "text": "Un código de tu teléfono además de la contraseña. Desde aquí se ve toda tu red, así que vale la pena.",
@@ -1135,7 +1153,8 @@
       "retention": {
         "title": "Decide cuántos días guardar",
         "text": "Sin un límite, el disco se llena. Se escribe en EVENT_RETENTION_DAYS, en el archivo .env del servidor.",
-        "short": "Poner un límite en EVENT_RETENTION_DAYS"
+        "short": "Decidir cuánto tiempo guardar los logs",
+        "action": "Ver cómo se hace"
       },
       "demo": "¿Quieres verlo lleno antes de conectar nada?",
       "demoLink": "Abre la demo, con datos inventados",
@@ -1155,8 +1174,16 @@
       "technique": "Técnica ATT&CK",
       "ruleId": "Id de la regla"
     },
+    "sort": {
+      "label": "Orden",
+      "recent": "Más recientes primero",
+      "severity": "Más graves primero"
+    },
     "table": {
-      "caption": "Alertas, de la más reciente a la más antigua",
+      "caption": {
+        "recent": "Alertas, de la más reciente a la más antigua",
+        "severity": "Alertas, de la más grave a la menos grave"
+      },
       "selectAll": "Seleccionar todas las alertas mostradas",
       "select": "Seleccionar la alerta {{title}}",
       "level": "Nivel",
@@ -1168,6 +1195,7 @@
       "lastSeen": "Última vez",
       "technique": "Técnica"
     },
+    "found": "Encontrada: {{time}}",
     "bulk": {
       "acknowledge": "Reconocer seleccionadas",
       "selected": "Seleccionadas: {{value}}",
@@ -1180,7 +1208,9 @@
     },
     "empty": {
       "title": "Sin alertas",
-      "description": "Ninguna alerta coincide con estos filtros en este periodo."
+      "description": "Ninguna alerta coincide con estos filtros en este periodo.",
+      "inEvents": "Buscar {{ip}} en los eventos",
+      "address": "Ninguna alerta la nombra en este periodo. Puede estar en los eventos aunque ninguna regla haya avisado."
     },
     "loading": "Cargando alertas…",
     "byHour": {
@@ -1193,6 +1223,7 @@
     },
     "panel": {
       "position": "Alerta {{position}} de {{total}}",
+      "gone": "Ya no está en esta lista",
       "previous": "Alerta anterior",
       "next": "Alerta siguiente",
       "close": "Cerrar el panel",
@@ -1200,6 +1231,7 @@
       "noDescription": "La regla no tiene descripción.",
       "host": "Host",
       "user": "Usuario",
+      "address": "Dirección",
       "when": "Cuándo",
       "count": "Veces",
       "attack": "ATT&CK",
@@ -1214,6 +1246,8 @@
       "event": "Último evento",
       "acknowledge": "Reconocer",
       "open": "Abrir la alerta completa",
+      "acknowledged": "Está reconocida: ahora sale con las que están en curso.",
+      "seeAcknowledged": "Ver las reconocidas",
       "failed": "No se pudo reconocer la alerta.",
       "keys": "↑ ↓ para moverte entre alertas, Escape para cerrar el panel. En la lista, Enter abre la alerta."
     }
@@ -1230,7 +1264,13 @@
     "entities": {
       "ips": "Direcciones IP",
       "users": "Usuarios",
-      "searchEvents": "Buscar eventos con este valor"
+      "notAll": "Hay más. Una alerta guarda {{value}} como mucho, y primero lo que conoce el inventario; el resto está en los eventos.",
+      "searchEvents": "Buscar eventos con este valor",
+      "roles": {
+        "destination": "el equipo se conectó a ella, puerto {{port}}",
+        "destinationAnywhere": "el equipo se conectó a ella",
+        "command": "está en un comando"
+      }
     },
     "attack": "MITRE ATT&CK",
     "noTechniques": "La regla no está mapeada a ninguna técnica.",
@@ -1325,6 +1365,7 @@
     "ruleId": "Id de la regla",
     "createdAt": "Creada",
     "whenRange": "{{from}} a {{to}}",
+    "foundApart": "Ámbar la encontró el {{time}}. Sus eventos dicen otra hora porque llegaron tarde, porque se buscó una lista de amenazas nueva en lo guardado o porque un reloj está mal.",
     "loading": "Cargando la alerta…",
     "monitor": {
       "title": "Monitor",
@@ -1399,7 +1440,8 @@
       "open": "No hay casos abiertos",
       "hint": "Abre uno desde una alerta que alguien tenga que investigar, con las demás que van con ella.",
       "closed": "Todavía no se ha cerrado ningún caso",
-      "found": "No hay ningún caso así"
+      "found": "No hay ningún caso así",
+      "openOnes": "Casos abiertos"
     },
     "pick": {
       "all_one": "Esta",
@@ -1431,10 +1473,11 @@
     },
     "ofAlert": {
       "title": "¿Necesita más que un vistazo?",
+      "realTitle": "Un incidente real necesita un caso",
       "in": "En el caso {{number}}",
       "none": "Un caso tiene a alguien a cargo y guarda lo que se hizo.",
-      "near_one": "Hay {{count}} alerta abierta más sobre lo mismo. Un caso las junta.",
-      "near_other": "Hay {{count}} alertas abiertas más sobre lo mismo. Un caso las junta.",
+      "near_one": "Hay {{count}} alerta más sobre lo mismo. Un caso las junta.",
+      "near_other": "Hay {{count}} alertas más sobre lo mismo. Un caso las junta.",
       "cases": "Casos abiertos sobre lo mismo",
       "add": "Agregarla",
       "addTo": "Agregarla al caso {{number}}",
@@ -1610,6 +1653,7 @@
       "title": "Qué hacer ahora",
       "take": "Me encargo yo",
       "resolution": "¿Cómo terminó?",
+      "choose": "Elige cómo terminó",
       "summary": "Qué pasó y qué se hizo",
       "summaryHint": "Para quien lo lea dentro de un mes.",
       "missing": "Di cómo terminó y qué pasó.",
@@ -1642,7 +1686,35 @@
       "asked-already": "Alguien ya pidió lo mismo, y espera aprobación.",
       "not-waiting": "Alguien ya decidió, o se le acabó el tiempo.",
       "own-request": "Lo que tú pides lo tiene que aprobar otra persona.",
-      "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora."
+      "other-facts": "Alguien hizo algo en el caso mientras leías. Esto es lo que se enviaría ahora.",
+      "has-alerts": "Un caso con alertas termina como ellas. Elige otra respuesta.",
+      "something-new": "Alguien hizo algo en el caso después de que empezaste a escribir. Míralo y vuelve a cerrarlo."
+    },
+    "bring": {
+      "title": "Traer alertas",
+      "look": "Buscar alertas",
+      "others": "Buscar otras",
+      "empty": "Este caso no tiene alertas",
+      "emptyHint": "Trae las que van con él. Si se abrió por error, ciérralo con esa respuesta.",
+      "more": "¿Van más alertas con él?",
+      "moreHint": "Ninguna otra alerta abierta nombra lo mismo que estas.",
+      "about": "Host, usuario o dirección",
+      "hint": "Abiertas y en ningún caso, las más graves primero.",
+      "none": "No hay alertas abiertas fuera de un caso.",
+      "notFound": "Ninguna alerta abierta fuera de un caso nombra «{{about}}».",
+      "done_one": "La alerta ya está en el caso",
+      "done_other": "Las {{count}} alertas ya están en el caso"
+    },
+    "into": {
+      "title": "Llevar a un caso",
+      "which": "¿A cuál?",
+      "new": "Uno nuevo",
+      "open": "Uno abierto",
+      "add": "Agregar",
+      "addTo": "Agregar al caso {{number}}",
+      "more": "Mostrar más casos",
+      "done_one": "La alerta ya está en el caso {{number}}",
+      "done_other": "Las {{count}} alertas ya están en el caso {{number}}"
     }
   },
   "reports": {
@@ -1652,12 +1724,12 @@
     "made": "Hecho con Ámbar el {{date}}, por {{by}}.",
     "zone": "Las horas son las de {{zone}}.",
     "ai": "Las explicaciones de las reglas están escritas con IA, a partir de cada regla.",
-    "ruleBy": "Regla de {{author}}.",
     "license": "Licencia:",
     "outcomes": {
       "true_positive": "incidente real",
       "false_positive": "falsa alarma",
-      "benign": "actividad legítima"
+      "benign": "actividad legítima",
+      "mistake": "caso abierto por error"
     },
     "case": {
       "kind": "Informe de incidente",
@@ -1705,7 +1777,17 @@
       "missing_one": "{{value}} evento de sus alertas ya no está en el servidor.",
       "missing_other": "{{value}} eventos de sus alertas ya no están en el servidor.",
       "matches_one": "coincidió {{value}} vez",
-      "matches_other": "coincidió {{value}} veces"
+      "matches_other": "coincidió {{value}} veces",
+      "ownHint": "Qué crees que pasó y qué estás haciendo. Sale arriba al imprimir y no se guarda en Ámbar; para que quede, escríbelo en el caso.",
+      "says": {
+        "where_one": "{{value}} alerta sobre {{hosts}}, el {{from}}.",
+        "where_other": "{{value}} alertas sobre {{hosts}}, desde el {{from}} hasta el {{to}}.",
+        "when_one": "{{value}} alerta, el {{from}}.",
+        "when_other": "{{value}} alertas, desde el {{from}} hasta el {{to}}.",
+        "more_one": "{{count}} más",
+        "more_other": "{{count}} más",
+        "worst": "Lo más grave, de nivel {{level}}: {{title}}."
+      }
     },
     "week": {
       "kind": "Resumen semanal",
@@ -1736,7 +1818,7 @@
         "opened_one": "Se abrió {{value}} caso.",
         "opened_other": "Se abrieron {{value}} casos.",
         "openedAfter_one": "Se abrió {{value}} caso, {{span}} después de su primera alerta.",
-        "openedAfter_other": "Se abrieron {{value}} casos, la mitad en {{span}} o menos desde su primera alerta.",
+        "openedAfter_other": "Se abrieron {{value}} casos. En la mitad, alguien se hizo cargo en {{span}} o menos desde la primera alerta.",
         "closed_one": "Se cerró {{value}} caso.",
         "closed_other": "Se cerraron {{value}} casos.",
         "nothingLeft": "Hoy no queda nada pendiente.",
@@ -1749,8 +1831,6 @@
       },
       "alerts": "Alertas",
       "level": "Nivel",
-      "this": "Esta semana",
-      "before": "La anterior",
       "total": "Total",
       "byDay": "Alertas de cada día",
       "day_one": "{{day}}: {{value}} alerta",
@@ -1760,7 +1840,7 @@
       "severe": "Alto o crítico",
       "rest": "Los demás niveles",
       "today": "Cómo están hoy",
-      "open": "Sin cerrar",
+      "open": "Todavía sin decir",
       "cases": "Casos",
       "noCases": "No hubo ningún caso abierto.",
       "ownedBy": "a cargo de {{name}}",
@@ -1774,7 +1854,7 @@
       "moreRules_one": "Hay {{count}} regla más que avisó, de nivel igual o menor.",
       "moreRules_other": "Hay {{count}} reglas más que avisaron, de nivel igual o menor.",
       "pending": "Qué queda por hacer",
-      "asOf": "Al {{date}}",
+      "asOf": "De todas las semanas, al {{date}}",
       "unseen_one": "{{value}} alerta que nadie ha revisado",
       "unseen_other": "{{value}} alertas que nadie ha revisado",
       "openCases_one": "{{value}} caso abierto",
@@ -1792,8 +1872,8 @@
       "events_one": "De la semana hay {{value}} evento.",
       "events_other": "De la semana hay {{value}} eventos.",
       "eventsGone": "Parte de los eventos de la semana ya no está en el servidor, así que no se dice cuántos fueron.",
-      "inForce_one": "Hoy hay {{value}} excepción en vigor: con ella, una regla no avisa de algo que ya se conoce.",
-      "inForce_other": "Hoy hay {{value}} excepciones en vigor: con ellas, una regla no avisa de algo que ya se conoce.",
+      "inForce_one": "Hoy hay {{value}} excepción en vigor: por ella, Ámbar no avisa de algo que ya se conoce.",
+      "inForce_other": "Hoy hay {{value}} excepciones en vigor: por ellas, Ámbar no avisa de cosas que ya se conocen.",
       "ofLevel": {
         "critical_one": "{{value}} crítica",
         "critical_other": "{{value}} críticas",
@@ -1808,30 +1888,47 @@
       },
       "exceptions": {
         "title": "Excepciones nuevas",
-        "hint": "Con una excepción, una regla deja de avisar de algo que alguien ya conoce. Estas se agregaron en la semana.",
+        "hint": "Con una excepción, Ámbar deja de avisar de algo que alguien ya conoce. Estas se agregaron en la semana.",
         "everyRule": "Todas las reglas",
         "by": "La agregó {{by}}, hasta el {{date}}.",
         "more_one": "Hay {{count}} más.",
         "more_other": "Hay {{count}} más."
-      }
-    }
+      },
+      "ownHint": "Dos líneas bastan. Sale arriba al imprimir y no se guarda en Ámbar.",
+      "current": "Ver esta semana"
+    },
+    "rulesBy": "Quién escribió las reglas",
+    "writtenBy": "de {{author}}",
+    "own": "Algo tuyo para quien lo lea (opcional)"
   },
   "triage": {
     "note": "Nota",
     "acknowledge": "Reconocer",
-    "resolution": "Resolución",
-    "chooseResolution": "Elige una resolución",
+    "resolution": "Qué es",
+    "chooseResolution": "Todavía no se sabe",
     "close": "Cerrar alerta",
+    "save": "Guardar",
     "reopen": "Reabrir alerta",
     "updated": "Alerta actualizada",
+    "done": {
+      "acknowledged": "Reconocida. Ahora está en «Reconocidas», con las que están en curso.",
+      "closed": "Alerta cerrada",
+      "reopened": "Alerta abierta otra vez",
+      "saved": "Guardado"
+    },
     "failed": "No se pudo actualizar la alerta.",
     "guidance": {
-      "new": "Nadie ha revisado esta alerta todavía. Reconócela cuando empieces a trabajar en ella y ciérrala con una resolución cuando termines.",
-      "acknowledged": "Alguien está trabajando en esta alerta. Ciérrala con una resolución cuando termines.",
+      "new": "Nadie ha revisado esta alerta todavía. Reconócela cuando empieces a trabajar en ella. Si ya sabes qué es, elígelo: se guarda con ella.",
+      "acknowledged": "Alguien está trabajando en esta alerta. Di qué es en cuanto lo sepas, y ciérrala cuando no quede nada por hacer.",
       "closed": "Cerrada como {{resolution}}. Reábrela si necesita otra revisión."
     },
-    "noteHint": "Opcional. Se guarda con tu siguiente acción.",
+    "noteHint": {
+      "new": "Opcional. Se guarda al reconocer la alerta o al cerrarla.",
+      "acknowledged": "Opcional. Se guarda con cualquiera de los dos botones.",
+      "closed": "Opcional. También se puede cambiar después de cerrarla."
+    },
     "saving": "Guardando…",
+    "unsaved": "Todavía sin guardar.",
     "rolledBack": "El cambio no se guardó: la alerta vuelve a su estado anterior ({{status}}). {{action}}",
     "steps": "En qué punto está la alerta"
   },
@@ -1844,9 +1941,9 @@
     "sections": {
       "whatItDetects": "Qué detecta",
       "whyItMatters": "Por qué importa",
-      "triageSteps": "Pasos de clasificación",
+      "triageSteps": "Para averiguar qué pasó",
       "falsePositives": "Falsos positivos",
-      "responseSteps": "Pasos de respuesta",
+      "responseSteps": "Para ponerle fin",
       "severityRationale": "Por qué este nivel"
     },
     "attribution": {
@@ -1957,10 +2054,14 @@
     },
     "drawer": {
       "title": "Detalle del evento",
+      "says": "Qué dice",
+      "inEvents": "Verlo en Eventos, donde se busca por cualquiera de sus valores",
       "normalized": "Campos normalizados",
       "ingestedAt": "Ingerido el",
       "category": "Categoría",
       "srcPort": "Puerto de origen",
+      "dstIp": "IP de destino",
+      "dstPort": "Puerto de destino",
       "logsources": "Fuentes de log",
       "id": "Id del evento",
       "raw": "Mensaje original",
@@ -1992,6 +2093,7 @@
     "legendRules": "Reglas con logs por técnica",
     "empty": "No hay datos de ATT&CK.",
     "showAll": "Mostrar todas las técnicas",
+    "blindOnly": "Solo lo que hoy no verías",
     "hiddenTactics_one": "Se oculta {{value}} táctica sin actividad. Muestra todas las técnicas para verla.",
     "hiddenTactics_other": "Se ocultan {{value}} tácticas sin actividad. Muestra todas las técnicas para verlas.",
     "activeAlerts": "{{value}} de {{total}} técnicas con alertas",
@@ -2009,6 +2111,8 @@
     "loading": "Cargando la matriz ATT&CK…",
     "openAlerts": "Toca una técnica para ver sus alertas.",
     "openRules": "Cada celda cuenta las reglas que hoy tienen logs que mirar. Toca una técnica para verlas.",
+    "dashed": "Con borde punteado, las que tienen reglas y hoy ningún log que mirar.",
+    "noneBlind": "Todas las técnicas que tienen reglas tienen logs que mirar",
     "connect": {
       "title": "Qué conectar",
       "ready": "{{value}} de {{total}} reglas tienen logs que mirar",
@@ -2379,6 +2483,7 @@
       "user": "Usuario",
       "ip": "IP de origen",
       "program": "Programa",
+      "writer": "Programa que lo escribió",
       "command": "Comando",
       "parent": "Programa que lo abrió",
       "parentCommand": "Comando del que lo abrió",
@@ -2415,9 +2520,12 @@
       "reason": "Motivo",
       "reasonHint": "Quien la encuentre dentro de unos meses tiene que entender por qué está.",
       "days": "Durante",
-      "everyRule": "Para todas las reglas, no solo para esta",
+      "everyRule": "Para todas las reglas, no solo para esta (tres meses como máximo)",
       "closeOpen_one": "Cerrar como falso positivo la alerta abierta que coincide",
       "closeOpen_other": "Cerrar como falsos positivos las {{value}} alertas abiertas que coinciden",
+      "closeOwn": "Cerrar esta alerta como falso positivo",
+      "closeOwnAnd_one": "Cerrar como falsos positivos esta alerta y otra abierta que coincide",
+      "closeOwnAnd_other": "Cerrar como falsos positivos esta alerta y otras {{value}} abiertas que coinciden",
       "missingWhat": "Marca al menos una cosa y completa su valor.",
       "missingReason": "Escribe el motivo.",
       "cancel": "Cancelar",
@@ -2440,6 +2548,11 @@
       "some_other": "{{covered}} de las {{looked}} alertas de esta regla no habrían salido.",
       "someOfAll_one": "La única alerta que hubo no habría salido.",
       "someOfAll_other": "{{covered}} de las {{looked}} alertas de todas las reglas no habrían salido.",
+      "partly_one": "Una alerta junta {{events}} eventos y guarda {{kept}}: los que guarda coinciden, y los demás no se pueden mirar.",
+      "partly_other": "{{value}} alertas juntan {{events}} eventos y guardan {{kept}}: los que guardan coinciden, y los demás no se pueden mirar.",
+      "partlyToo_one": "Otra junta {{events}} eventos y guarda {{kept}}: los que guarda coinciden, y los demás no se pueden mirar.",
+      "partlyToo_other": "Otras {{value}} juntan {{events}} eventos y guardan {{kept}}: los que guardan coinciden, y los demás no se pueden mirar.",
+      "notOwn": "La alerta desde la que la escribes no es de esas: volvería a salir.",
       "all": "Son todas. Si esta regla nunca te sirve, es más claro deshabilitarla.",
       "weak": "Un atacante puede escribir lo mismo. Combínalo con algo más, como el host, el usuario o la IP de origen."
     },
@@ -2828,7 +2941,7 @@
         "windows": "Windows"
       },
       "sources": "Qué recolectar",
-      "sourcesHint": "El diario de systemd trae lo mismo que auth.log, y los eventos de Sysmon para Linux donde está instalado. Elige uno de los dos: un host que enviara ambos tendría cada inicio de sesión guardado y contado dos veces. Un sistema que no escribe /var/log/auth.log necesita el diario.",
+      "sourcesHint": "Elige uno de los dos, el diario de systemd o auth.log. El diario está en casi cualquier Linux de hoy y trae lo mismo, más los eventos de Sysmon para Linux donde está instalado. auth.log es para una máquina sin systemd. Con ambos, cada inicio de sesión quedaría guardado y contado dos veces.",
       "sourcesInvalid": "Elige al menos uno.",
       "channels": "Logs de Windows",
       "channelNames": {
@@ -2849,10 +2962,13 @@
       "steps": {
         "describe": "Sistema, fuentes y nombre",
         "install": "Instalar y comprobar"
-      }
+      },
+      "recommended": "{{source}}, recomendado",
+      "onlyHere": "Con esta dirección solo sirve si {{host}} es esta misma máquina. Desde otra, usa el nombre o la dirección con que se llega a Ámbar, con https.",
+      "thisHost": "el host"
     },
     "ready": {
-      "title": "{{host}} está listo para enviar",
+      "title": "Falta instalarlo en {{host}}",
       "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de cerrar este panel. Puedes revocar el token en Seguridad.",
       "config": "Configuración de Fluent Bit para {{host}}",
       "download": "Descargar fluent-bit.yaml",
@@ -2861,20 +2977,20 @@
       "installLink": "Página de instalación de Fluent Bit",
       "verifyLinux": "Instálalo desde el repositorio de paquetes de tu distribución y, antes de confiar en el repositorio, revisa que su llave de firma tenga la huella que muestra la página.",
       "verifyWindows": "Descarga el instalador y compara lo que imprime Get-FileHash con el SHA256 que la página indica para ese archivo.",
-      "folder": "Crea la carpeta donde Fluent Bit guarda su posición en cada log y su búfer:",
-      "protect": "Guarda el archivo como fluent-bit.yaml y deja que solo los administradores puedan leerlo:",
-      "check": "Revisa el archivo y luego ejecuta Fluent Bit con él:",
-      "runLinux": "Ejecútalo como root, o apunta a este archivo el servicio que instala su paquete.",
-      "runWindows": "Ejecútalo como administrador o como servicio: leer el registro de seguridad lo necesita.",
-      "arrive": "El host aparece en la lista de hosts cuando llegan sus primeros eventos.",
-      "arriveRefused": "Si la tabla cuenta líneas rechazadas y ningún evento, la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y revoca este token en Seguridad.",
+      "check": "Revisa que Fluent Bit lo entienda:",
+      "arrive": "Esperando sus primeros eventos. Este panel lo dice cuando lleguen.",
+      "arriveRefused": "Llegan líneas y Ámbar las rechaza: la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y quita esta.",
       "scoped": "Token creado solo para este host.",
       "installTitle": "Instala Fluent Bit desde su página oficial",
       "installNote": "Ámbar nunca descarga ni ejecuta un instalador por ti.",
       "saveTitle": "Guarda la configuración",
       "authorityTitle": "Deja ahí el certificado de este servidor",
       "authorityText": "Lo firmó esta instalación y no una autoridad que las máquinas conozcan. Sin él, Fluent Bit no confía en el servidor y no envía nada.",
-      "downloadAuthority": "Descargar {{file}}"
+      "downloadAuthority": "Descargar {{file}}",
+      "place": "Déjalo donde solo los administradores puedan leerlo:",
+      "service": "Déjalo encendido, también cuando la máquina se reinicie:",
+      "copyCommands": "Copiar los comandos",
+      "arrived": "Ya llegan los eventos de {{host}}."
     },
     "eventsInDay": "{{value}} en 24 h",
     "find": "Buscar un host",
@@ -2883,6 +2999,16 @@
       "ok": "Enviando",
       "silent": "Sin señal más de lo permitido",
       "waiting": "Esperando su primer evento"
+    },
+    "again": {
+      "title": "Instalar {{host}}",
+      "description": "Se hace otra configuración, con otro token. Los que se hicieron antes para este host y nunca usó dejan de servir.",
+      "steps": "Ver los pasos",
+      "stepsOf": "Ver los pasos para instalar {{host}}",
+      "notYet": "Todavía no envía nada",
+      "hint": "Todavía no envía nada. Puede faltar instalarlo, o la máquina usa otro nombre en sus logs.",
+      "remove": "Quitar",
+      "removed": "{{host}} ya no está en la lista"
     }
   },
   "connectors": {
@@ -3086,11 +3212,63 @@
       "networkConnection_other": "{{count}} conexiones de red",
       "fileCreate_one": "Archivo creado",
       "fileCreate_other": "{{count}} archivos creados",
+      "otherAccount_one": "Uso de la contraseña de otra cuenta",
+      "otherAccount_other": "{{count}} usos de la contraseña de otra cuenta",
+      "userDeleted_one": "Cuenta borrada",
+      "userDeleted_other": "{{count}} cuentas borradas",
+      "userDisabled_one": "Cuenta desactivada",
+      "userDisabled_other": "{{count}} cuentas desactivadas",
+      "userLocked_one": "Cuenta bloqueada por fallar la contraseña",
+      "userLocked_other": "{{count}} cuentas bloqueadas por fallar la contraseña",
+      "removedFromGroup_one": "Cuenta quitada de un grupo",
+      "removedFromGroup_other": "{{count}} cuentas quitadas de grupos",
+      "roleAdded_one": "Rol de administrador dado a una cuenta",
+      "roleAdded_other": "{{count}} roles de administrador dados",
+      "mfaRemoved_one": "Segundo factor quitado a una cuenta",
+      "mfaRemoved_other": "{{count}} veces se quitó el segundo factor a una cuenta",
+      "inboxRule_one": "Regla de bandeja de entrada creada o cambiada",
+      "inboxRule_other": "{{count}} reglas de bandeja de entrada creadas o cambiadas",
+      "mailboxChanged_one": "Buzón cambiado",
+      "mailboxChanged_other": "{{count}} cambios en buzones",
+      "processAccess_one": "Un programa abrió la memoria de otro",
+      "processAccess_other": "{{count}} veces un programa abrió la memoria de otro",
+      "remoteThread_one": "Un programa metió código en otro",
+      "remoteThread_other": "{{count}} veces un programa metió código en otro",
+      "imageLoad_one": "Un programa cargó una biblioteca",
+      "imageLoad_other": "{{count}} bibliotecas cargadas por programas",
+      "driverLoad_one": "Controlador cargado",
+      "driverLoad_other": "{{count}} controladores cargados",
+      "scriptBlock_one": "PowerShell ejecutó código",
+      "scriptBlock_other": "{{count}} bloques de código ejecutados por PowerShell",
+      "firewallTraffic_one": "Conexión vista por el firewall",
+      "firewallTraffic_other": "{{count}} conexiones vistas por el firewall",
+      "dnsQuery_one": "Consulta de un nombre de Internet",
+      "dnsQuery_other": "{{count}} consultas de nombres de Internet",
+      "fileDelete_one": "Archivo borrado",
+      "fileDelete_other": "{{count}} archivos borrados",
+      "registryChange_one": "Registro de Windows cambiado",
+      "registryChange_other": "{{count}} cambios en el registro de Windows",
+      "serviceInstalled_one": "Servicio instalado",
+      "serviceInstalled_other": "{{count}} servicios instalados",
+      "taskCreated_one": "Tarea programada creada o cambiada",
+      "taskCreated_other": "{{count}} tareas programadas creadas o cambiadas",
+      "logCleared_one": "Registro de seguridad borrado",
+      "logCleared_other": "{{count}} veces se borró el registro de seguridad",
+      "auditPolicy_one": "Cambio en lo que Windows registra",
+      "auditPolicy_other": "{{count}} cambios en lo que Windows registra",
       "other_one": "Evento ({{action}})",
       "other_other": "{{count}} eventos ({{action}})"
     },
     "forUsers_one": "para {{count}} usuario",
-    "forUsers_other": "para {{count}} usuarios"
+    "forUsers_other": "para {{count}} usuarios",
+    "said": {
+      "started": "{{by}} inició {{program}}",
+      "startedAlone": "Se inició {{program}}",
+      "connected": "{{by}} se conectó a {{address}}, puerto {{port}}",
+      "connectedAnywhere": "{{by}} se conectó a {{address}}",
+      "created": "{{by}} creó el archivo {{file}}",
+      "asked": "{{by}} preguntó por {{name}}"
+    }
   },
   "tabTitles": {
     "alert": "Alerta",
@@ -3266,13 +3444,14 @@
     },
     "state": {
       "on": "Activo",
+      "untried": "Sin probar",
       "paused": "En pausa",
       "failing": "No está saliendo"
     },
     "now": {
       "nothing": "Todavía no hubo nada que avisar.",
       "none": "Todavía no salió ningún mensaje.",
-      "try": "Envía una prueba para ver que llega.",
+      "try": "Envía una prueba: hasta que una llegue, no se sabe si funciona.",
       "last": "El último mensaje salió {{when}}.",
       "waiting_one": "Hay {{value}} cosa por avisar.",
       "waiting_other": "Hay {{value}} cosas por avisar.",

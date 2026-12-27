@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { DEV_ADMIN_PASSWORD_HASH, DEV_ADMIN_USERNAME } from '../../src/config.js';
 import { runMigrations } from '../../src/db/migrate.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestApp } from '../helpers/app.js';
@@ -90,7 +91,9 @@ describe.each(versions)('from %s', (version) => {
       env: {
         ...UPGRADE_ENV,
         ...RETENTION,
-        ADMIN_USERNAME: 'admin',
+        // The account of the installation, with its password: another one would end its keys.
+        ADMIN_USERNAME: DEV_ADMIN_USERNAME,
+        ADMIN_PASSWORD_HASH: DEV_ADMIN_PASSWORD_HASH,
         EVENT_ARCHIVE_DIR: archive,
       },
       pipeline: { checkpoint },
@@ -108,6 +111,10 @@ describe.each(versions)('from %s', (version) => {
     }
     await asAdministrator(newDatabase(name));
     pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    // The end of the pool does not wait for PostgreSQL to close each connection, and dropping the
+    // database cuts the ones that are left. Nobody waits for that error, and without somebody who
+    // hears it the whole run ends in failure with every test passed.
+    pool.on('error', () => undefined);
     // The file sets where names are looked for, so its connection is not used again.
     const client = await pool.connect();
     await client.query(await file(DATABASE_FILE)).finally(() => client.release(true));

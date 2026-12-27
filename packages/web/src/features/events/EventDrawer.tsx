@@ -17,9 +17,11 @@ import { LoadingRegion, Skeleton, SkeletonText } from '../../components/ui/Skele
 import { lineWidth } from '../../components/ui/skeleton-widths';
 import { ErrorState } from '../../components/ui/States';
 import { useFormat } from '../../lib/format';
+import { hideAgain } from '../../lib/hidden-characters';
 import { OutcomeLabel } from './OutcomeLabel';
 import { displayUser } from '../alerts/entities';
 import { Can } from '../auth/access';
+import { wholeGist } from './gist';
 import { ValueButtons } from './ValueButtons';
 
 /** The search on the page, which the values of the event can narrow. */
@@ -29,20 +31,25 @@ interface Narrow {
 }
 
 /**
- * Event detail: normalized fields, the rule-matching field view and the raw message. Each
- * value can be copied, kept in the search or left out of it.
+ * Event detail: what it says in one line, whole; its normalized fields, the raw message and the
+ * rule-matching field view. Each value can be copied and, where there is a search, kept in it or
+ * left out. Over an alert there is none, and it links to where there is (S54).
  */
 export function EventDrawer({
   id,
+  narrow,
   onClose,
-  ...narrow
-}: Narrow & { id: string; onClose: () => void }) {
+}: {
+  id: string;
+  narrow?: Narrow;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const event = useEvent(id);
   return (
     <Drawer title={t('events.drawer.title')} onClose={onClose}>
       {event.data !== undefined ? (
-        <EventDetail event={event.data} {...narrow} />
+        <EventDetail event={event.data} narrow={narrow} />
       ) : event.isError ? (
         <ErrorState error={event.error} onRetry={() => event.refetch()} />
       ) : (
@@ -52,15 +59,42 @@ export function EventDrawer({
   );
 }
 
-function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) {
+function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow | undefined }) {
   const { t } = useTranslation();
   const buttons = (field: string, value: string | number | undefined) =>
-    value === undefined ? null : <ValueButtons field={field} value={value} {...narrow} />;
+    value === undefined || narrow === undefined ? null : (
+      <ValueButtons field={field} value={value} {...narrow} />
+    );
   const format = useFormat();
   const fields = Object.entries(event.fields).sort(([a], [b]) => a.localeCompare(b));
   const parentLogged = event.fields[PARENT_COMMAND_LINE_LOGGED];
+  const { 'destination.ip': address, 'destination.port': port } = event.fields;
+  const to = typeof address === 'string' ? address : undefined;
+  const toPort = typeof port === 'number' ? port : undefined;
+  const says = wholeGist(event);
+  const alreadySaid = says === event.message.trim();
   return (
     <div className="flex flex-col gap-7">
+      <section>
+        <h3 className={SECTION_TITLE}>
+          {t(alreadySaid ? 'events.drawer.raw' : 'events.drawer.says')}
+        </h3>
+        <CodeBlock
+          text={says}
+          label={t(alreadySaid ? 'events.drawer.raw' : 'events.drawer.says')}
+          className="bg-code"
+        />
+        {narrow === undefined ? (
+          <p className="mt-2 text-small">
+            <Link
+              to={`/events?event=${event.id}`}
+              className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+            >
+              {t('events.drawer.inEvents')}
+            </Link>
+          </p>
+        ) : null}
+      </section>
       <section>
         <h3 className={SECTION_TITLE}>{t('events.drawer.normalized')}</h3>
         <DescriptionList
@@ -128,6 +162,26 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
                   </WithButtons>
                 ),
             },
+            ...(to === undefined
+              ? []
+              : [
+                  {
+                    term: t('events.drawer.dstIp'),
+                    value: <Copyable value={to} buttons={buttons('destination.ip', to)} />,
+                  },
+                ]),
+            ...(toPort === undefined
+              ? []
+              : [
+                  {
+                    term: t('events.drawer.dstPort'),
+                    value: (
+                      <WithButtons buttons={buttons('destination.port', toPort)}>
+                        {toPort}
+                      </WithButtons>
+                    ),
+                  },
+                ]),
             {
               term: t('events.drawer.logsources'),
               value: (
@@ -148,13 +202,15 @@ function EventDetail({ event, ...narrow }: Narrow & { event: NormalizedEvent }) 
           ]}
         />
       </section>
-      <section>
-        <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
-        <CodeBlock text={event.message} label={t('events.drawer.raw')} className="bg-code" />
-        <p className="mt-1.5 text-small text-muted">
-          {t('events.drawer.length', { value: format.number(event.message.length) })}
-        </p>
-      </section>
+      {alreadySaid ? null : (
+        <section>
+          <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
+          <CodeBlock text={event.message} label={t('events.drawer.raw')} className="bg-code" />
+          <p className="mt-1.5 text-small text-muted">
+            {t('events.drawer.length', { value: format.number(hideAgain(event.message).length) })}
+          </p>
+        </section>
+      )}
       <section>
         <h3 className={clsx(SECTION_TITLE, 'mb-1')}>{t('events.drawer.fields')}</h3>
         <p className="mb-3 text-muted">
@@ -189,7 +245,7 @@ function FieldsTable({
   narrow,
 }: {
   fields: Array<[string, NormalizedEvent['fields'][string]]>;
-  narrow: Narrow;
+  narrow: Narrow | undefined;
 }) {
   const { t } = useTranslation();
   return (
@@ -221,7 +277,7 @@ function FieldsTable({
                 <>
                   <span className="mr-1">{String(value)}</span>
                   <span className="-my-1.5 inline-flex items-center gap-1 align-middle">
-                    <ValueButtons field={key} value={value} {...narrow} />
+                    {narrow ? <ValueButtons field={key} value={value} {...narrow} /> : null}
                     <CopyButton
                       value={String(value)}
                       label={t('events.drawer.copyField', { field: key })}
@@ -307,12 +363,12 @@ function EventSkeleton() {
   return (
     <LoadingRegion label={t('events.drawer.loading')} className="flex flex-col gap-7">
       <section>
-        <h3 className={SECTION_TITLE}>{t('events.drawer.normalized')}</h3>
-        <DescriptionList items={rows} />
+        <h3 className={SECTION_TITLE}>{t('events.drawer.says')}</h3>
+        <Skeleton className="h-16 rounded-control" />
       </section>
       <section>
-        <h3 className={SECTION_TITLE}>{t('events.drawer.raw')}</h3>
-        <Skeleton className="h-16 rounded-control" />
+        <h3 className={SECTION_TITLE}>{t('events.drawer.normalized')}</h3>
+        <DescriptionList items={rows} />
       </section>
     </LoadingRegion>
   );

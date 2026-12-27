@@ -46,6 +46,23 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S27 | Threat indicators | S20, S28, S30 | done (PR #68) |
 | S51 | A demo on the web | S28 | done (PR #69) |
 | S52 | The response guides that were missing | S31 | done (PR #70) |
+| S32 | Accounts, roles and a second factor | S6 | done (PRs #72 and #77) |
+| S33 | Cases | S28, S32 | done (PRs #73 and #77) |
+| S34 | Notifications | S33 | done (PRs #74 and #77) |
+| S35 | Reports | S33 | done (PR #75) |
+| S36 | Tasks and actions | S33, S34 | done (PRs #76 and #77) |
+| S46 | How Ámbar itself is | S14 | done (PR #79) |
+| S43 | An installation in one command | S32 | done (PR #80) |
+| S45 | Copies that somebody tried to bring back | S43 | done (PR #81) |
+| S44 | From one version to the next | S43, S45 | done (PR #82) |
+| S47 | How it is used, by people and by programs | S43 | done (PR #83) |
+| S41 | Hardening | S32 | done (PRs #84, #85 and #86) |
+| S40 | Passkeys, sessions and the provider of the organization | S32 | done (PRs #87 and #88) |
+| S48 | How many hosts, for how long | S46 | done (PR #90) |
+| S37 | A summary that an AI writes | S33, S36 | done (PR #91) |
+| S53 | The numbers of a month | S48 | done (PR #92) |
+| S54 | What the first use found | S33, S34, S35 | done (PR #95) |
+| S55 | When an alert counts, and what a page shows | S27, S28, S33 | done (PR #98) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1479,3 +1496,57 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - The Overview of thirty days takes less than a second where it took four.
 - Storing events is no slower.
 - No gate drops.
+
+## S54 — What the first use found
+
+**Depends on.** Everything that has a page, S33 for the cases and S34 for the notifications ([decisions/S54.md](decisions/S54.md)).
+
+**Owns.** Migration 033; `packages/shared/src/own-titles.ts` and `in-short.ts`; `packages/server/src/db/demo.ts`; `BringAlertsDrawer.tsx` and `ToCaseDrawer.tsx` in the dashboard; and `docs/decisions/S54.md`. It changes something in nearly every page.
+
+**Goal.** Somebody who never saw a SIEM knows what to look at first, what happened and what to do, and the dashboard says nothing that is not so.
+
+**Build.**
+
+1. What somebody decides about an alert is kept when they decide it, and an attack is offered a case.
+2. The address of whoever attacks, in the alert, in its filter, in the risk, in the case and in the reports, also when it is our machine that connects.
+3. What happened in a sentence with the names of the events, titles in Spanish for the rules of Ámbar, and what each rule alerts of under its title.
+4. Nothing is said to be on, ready or done until it is seen to work: a destination, a host, a step.
+5. Cases that can be filled from both sides, and one that was opened by mistake.
+6. The report of the week that says something, and what an exception does not know.
+7. What the review of the documents left in the code: the demo that begins again, a burst of Windows, the helps of the command line and the Compose file.
+
+**Acceptance.**
+
+- Each stumble of the first use has a test that fails with the version of before, or a decision that says why it stays.
+- In the worst attack of the demo, the filter of Alerts finds the address of whoever is behind it, and the case and its report name it.
+- The same events give the same alerts as before, with more names.
+- A host that was added before goes on working.
+- No gate drops.
+
+**Not in S54.** The test with people who have not seen it, which is better done after this.
+
+## S55 — When an alert counts, and what a page shows
+
+**Depends on.** S27, S28 and S33, whose review left this for later ([decisions/cases-review.md](decisions/cases-review.md#left-open), [decisions/S55.md](decisions/S55.md)).
+
+**Owns.** Migration 035; `packages/server/src/db/alert-time.ts` and `alert-names.ts`; `packages/web/src/lib/hidden-characters.ts` and `features/alerts/AlertWhen.tsx`; and `docs/decisions/S55.md`.
+
+**Goal.** Nothing that Ámbar found is missing from where somebody looks for it, and nothing that a page shows is something else than what it looks like.
+
+**Build.**
+
+1. When the rule of an alert matched for the last time, by the clock of the server, and the lists and the risk by it.
+2. A case that stays open while something in it was not read.
+3. The mark of an event is the one that says most of all that the lists have, also when a list came later.
+4. The characters that are not seen, written out in every page.
+5. The accounts that exist before the invented ones in an alert of many names.
+
+**Acceptance.**
+
+- An alert whose events say last month is at the top of the last day, says both times and gives its points.
+- An upgrade moves no alert, and the same events give the same alerts.
+- What is written out in a page is sent as it was.
+- With more than a hundred names in an alert, a known one is among them, whatever its place.
+- No gate drops.
+
+**Not in S55.** The three things of that review about lines that do not arrive.

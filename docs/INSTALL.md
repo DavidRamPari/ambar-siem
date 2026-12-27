@@ -24,7 +24,7 @@ cd /opt/ambar
 sudo ./deploy/ambar install
 ```
 
-This installer is new and in no version yet, so what you clone is `main`. It has been tried from nothing to the first alert, but not with the images of Docker Hub nor with a certificate of Let's Encrypt ([S43-13](decisions/S43.md)). If something is not as this page says, [tell us](https://github.com/DavidRamPari/ambar-siem/issues).
+This installer is new: version 0.4 is the first one that has it. It has been tried from nothing to the first alert, but not with the images of Docker Hub nor with a certificate of Let's Encrypt ([S43-13](decisions/S43.md)). If something is not as this page says, [tell us](https://github.com/DavidRamPari/ambar-siem/issues).
 
 It speaks Spanish when the machine is in Spanish. If you want the other language, `AMBAR_LANGUAGE` says which:
 
@@ -215,7 +215,7 @@ Begin with `sudo ./deploy/ambar check`. It says what is wrong, and where to look
 | An empty page, or an error of the certificate, with another name | It answers only to the name that you gave it. Change `AMBAR_HOST` and run `apply` |
 | The link says that its code is not the one | Copy the whole link again, from `sudo ./deploy/ambar check` |
 | The copy is not good | `sudo ./deploy/ambar compose logs backup` has the reason. The most common ones are a disk that is not mounted and one that is full |
-| A machine does not appear | In that machine, `curl --cacert /var/lib/fluent-bit/centinela/centinela-ca.crt https://siem.company.lan/api/health` has to answer `ok`, without `--cacert` when it was not the installation that signed the certificate. If it does, look at the log of Fluent Bit |
+| A machine does not appear | In that machine, `sudo curl --cacert /var/lib/fluent-bit/ambar/ambar-ca.crt https://siem.company.lan/api/health` has to answer `ok`, without `--cacert` when it was not the installation that signed the certificate. If it does, look at the log of Fluent Bit |
 | Events with another hour | The clock or the time zone of that machine. The page Health says which one |
 
 For anything else, `sudo ./deploy/ambar compose logs server` and [an issue](https://github.com/DavidRamPari/ambar-siem/issues). Read what you paste before you send it: the log can have names and addresses of your network. A security problem goes [in private](SECURITY.md#reporting-a-vulnerability).

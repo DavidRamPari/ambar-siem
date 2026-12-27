@@ -42,12 +42,15 @@ describe('PlaybookPanel', () => {
       within(happened).getByText('Summary written with AI from the rule.'),
     ).toBeInTheDocument();
     expect(within(card).queryByText(summary)).not.toBeInTheDocument();
+    // Why it matters goes with it, and not two screens below (S54).
+    const why = { name: 'Why it matters' };
+    expect(within(happened).getByRole('heading', why)).toBeInTheDocument();
+    expect(within(card).queryByRole('heading', why)).not.toBeInTheDocument();
     for (const heading of [
       'What it detects',
-      'Why it matters',
-      'Triage steps',
+      'To find out what happened',
       'False positives',
-      'Response steps',
+      'To put an end to it',
       'Why this level',
     ]) {
       expect(within(card).getByRole('heading', { name: heading })).toBeInTheDocument();
@@ -71,7 +74,7 @@ describe('PlaybookPanel', () => {
       'Generada con IA. Revísala antes de usarla.',
     );
     expect(
-      within(card).getByRole('heading', { name: 'Pasos de clasificación' }),
+      within(card).getByRole('heading', { name: 'Para averiguar qué pasó' }),
     ).toBeInTheDocument();
     const happened = await sectionOf('Qué pasó');
     expect(within(happened).getByText(/Confirma si la actividad era esperada/)).toBeInTheDocument();
@@ -82,7 +85,9 @@ describe('PlaybookPanel', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(await sectionOf('Playbook')).getByRole('heading', { name: 'Triage steps' }),
+      within(await sectionOf('Playbook')).getByRole('heading', {
+        name: 'To find out what happened',
+      }),
     ).toBeInTheDocument();
   });
 

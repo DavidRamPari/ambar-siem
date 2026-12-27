@@ -6,12 +6,13 @@
  * or below in the list. It shows what the list and the alert's page already know; acting
  * on it is the same "Acknowledge" as the triage panel.
  */
-import type { Alert } from '@centinela/shared';
+import { foundApart, type Alert } from '@centinela/shared';
 import {
   CheckCheck,
   ChevronDown,
   ChevronUp,
   Clock,
+  Globe,
   Monitor,
   User,
   Activity,
@@ -32,15 +33,17 @@ import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { isLanguage } from '../../i18n';
 import { useCan } from '../auth/hooks';
+import { entityPath } from '../entities/links';
 import { eventExcerpt } from '../events/gist';
 import { AlertSummary } from './AlertSummary';
 import { OnThisHost } from './OnThisHost';
 import { Reasons } from './WhyPanel';
+import { useTitles } from '../rules/titles';
 
 interface AlertSidePanelProps {
   alert: Alert;
-  /** 1-based place of the alert in the list, and the list's length. */
-  position: number;
+  /** 1-based place of the alert in the list, null once it left it, and the list's length. */
+  position: number | null;
   total: number;
   onPrevious: (() => void) | undefined;
   onNext: (() => void) | undefined;
@@ -48,7 +51,7 @@ interface AlertSidePanelProps {
 }
 
 export function AlertSidePanel({
-  alert,
+  alert: listed,
   position,
   total,
   onPrevious,
@@ -56,10 +59,14 @@ export function AlertSidePanel({
   onClose,
 }: AlertSidePanelProps) {
   const { t, i18n } = useTranslation();
+  const titles = useTitles();
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'en';
   const format = useFormat();
   const heading = useRef<HTMLHeadingElement>(null);
-  const detail = useAlert(alert.id);
+  const detail = useAlert(listed.id);
+  // One that left the list is as its own page has it.
+  const alert = (position === null && detail.data?.alert) || listed;
+  const found = foundApart(alert);
   const index = useAttackIndex();
 
   // Focus enters the panel when it opens and when it moves to another alert.
@@ -94,6 +101,8 @@ export function AlertSidePanel({
   const lastEvent = detail.data?.events.at(-1);
   const why = detail.data?.why;
   const user = alert.entities.users[0];
+  // Those of others go first (ARCHITECTURE §7).
+  const address = alert.entities.ips[0];
   const technique = alert.techniques[0];
   const techniqueName = technique ? index.data?.technique(technique)?.name : undefined;
   const tactics = alert.tactics.map((tactic) => index.data?.tactic(tactic)?.name ?? tactic);
@@ -106,10 +115,12 @@ export function AlertSidePanel({
     >
       <div className="flex items-center justify-between gap-2 px-5 pt-4">
         <p className="text-small text-muted">
-          {t('alerts.panel.position', {
-            position: format.number(position),
-            total: format.number(total),
-          })}
+          {position === null
+            ? t('alerts.panel.gone')
+            : t('alerts.panel.position', {
+                position: format.number(position),
+                total: format.number(total),
+              })}
         </p>
         <div className="flex items-center">
           <IconButton label={t('alerts.panel.previous')} onClick={onPrevious}>
@@ -133,7 +144,7 @@ export function AlertSidePanel({
           // a ring around it read as a selected box.
           className="mt-1 text-[1.286rem] leading-7 font-bold text-fg focus-visible:outline-none"
         >
-          {alert.ruleTitle}
+          {titles.ofAlert(alert)}
         </h2>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <SeverityBadge level={alert.level} />
@@ -146,13 +157,18 @@ export function AlertSidePanel({
           {detail.data === undefined && detail.isPending ? (
             <SkeletonLines lines={2} className="mt-1.5" />
           ) : (
-            <AlertSummary alert={alert} description={description} className="mt-1" />
+            <AlertSummary
+              alert={alert}
+              events={detail.data?.events ?? []}
+              description={description}
+              className="mt-1"
+            />
           )}
           <dl className="mt-3 grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
             <Fact icon={Monitor} term={t('alerts.panel.host')}>
               {alert.host ? (
                 <Link
-                  to={`/hosts`}
+                  to={entityPath('host', alert.host)}
                   className="font-mono text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
                 >
                   {alert.host}
@@ -164,10 +180,27 @@ export function AlertSidePanel({
             <Fact icon={User} term={t('alerts.panel.user')}>
               {user ? <span className="font-mono">{user}</span> : <None />}
             </Fact>
+            <Fact icon={Globe} term={t('alerts.panel.address')}>
+              {address ? (
+                <Link
+                  to={entityPath('address', address)}
+                  className="font-mono [overflow-wrap:anywhere] text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+                >
+                  {address}
+                </Link>
+              ) : (
+                <None feminine />
+              )}
+            </Fact>
             <Fact icon={Clock} term={t('alerts.panel.when')}>
               <time dateTime={alert.lastSeen} className="font-mono">
                 {format.dateTime(alert.lastSeen)}
               </time>
+              {found ? (
+                <time dateTime={found} className="block text-muted">
+                  {t('alerts.found', { time: format.dateTime(found) })}
+                </time>
+              ) : null}
             </Fact>
             <Fact icon={Activity} term={t('alerts.panel.count')}>
               {format.number(alert.count)}
@@ -219,7 +252,7 @@ export function AlertSidePanel({
         ) : null}
       </div>
 
-      <PanelActions alert={alert} />
+      <PanelActions alert={alert} position={position} />
     </aside>
   );
 }
@@ -271,7 +304,7 @@ function Fact({
   );
 }
 
-function PanelActions({ alert }: { alert: Alert }) {
+function PanelActions({ alert, position }: Pick<AlertSidePanelProps, 'alert' | 'position'>) {
   const { t } = useTranslation();
   const update = useUpdateAlert(alert.id);
   const flight = useSingleFlight();
@@ -290,7 +323,7 @@ function PanelActions({ alert }: { alert: Alert }) {
                 update.mutateAsync(
                   { status: 'acknowledged' },
                   {
-                    onSuccess: () => push({ title: t('triage.updated') }),
+                    onSuccess: () => push({ title: t('triage.done.acknowledged') }),
                     onError: (error) =>
                       push({
                         tone: 'error',
@@ -312,6 +345,17 @@ function PanelActions({ alert }: { alert: Alert }) {
           {t('alerts.panel.open')}
         </Link>
       </div>
+      {position === null && alert.status === 'acknowledged' ? (
+        <p className="text-small text-fg">
+          {t('alerts.panel.acknowledged')}{' '}
+          <Link
+            to="/alerts?status=acknowledged"
+            className="text-link underline decoration-transparent underline-offset-3 hover:decoration-link"
+          >
+            {t('alerts.panel.seeAcknowledged')}
+          </Link>
+        </p>
+      ) : null}
       <p className="text-caption text-muted">{t('alerts.panel.keys')}</p>
     </div>
   );

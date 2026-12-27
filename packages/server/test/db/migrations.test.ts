@@ -5,6 +5,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ArchiveFile } from '../../src/archive/files.js';
 import { recordAudit } from '../../src/auth/audit.js';
+import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import { recentSenders } from '../../src/db/arrivals.js';
 import { getCase, openCase } from '../../src/db/cases.js';
 import { noteFiles, readArchivedDays, readDayFiles } from '../../src/db/event-archives.js';
@@ -20,6 +21,7 @@ import { withTransaction } from '../../src/db/sql.js';
 import { createStreamRegistry } from '../../src/db/streams.js';
 import { createRecords } from '../../src/records/index.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { testCandidate, testEvent } from '../helpers/seed.js';
 import { confusingEvents, corpus } from './event-corpus.js';
 
 describe('migrations', () => {
@@ -130,6 +132,7 @@ describe('migrations', () => {
         'entities',
         'first_seen',
         'last_seen',
+        'matched_at',
         'count',
         'author',
         'rule_url',
@@ -1351,5 +1354,105 @@ describe('migration 028: the chain of what was done (S41)', () => {
     });
     await records.watchOnce();
     expect(records.last()).toMatchObject({ entries: 1, total: 0 });
+  });
+});
+
+describe('migration 033: what the first use asked for (S54)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('knows which destinations worked, and lets a case end as opened by mistake', async () => {
+    await downPast(db, '033_first-use');
+    const at = '2026-12-24T10:00:00.000Z';
+    const add = (name: string, sent: string | null, failing: string | null) =>
+      db.pool.query(
+        `INSERT INTO destinations (id, kind, name, settings, credentials, host, language, rules,
+                                   last_sent_at, failing_since, error_code, error_at, created_at,
+                                   updated_at)
+         VALUES ($1, 'slack', $2, '{}', $3, 'hooks.slack.com', 'en', '{}', $4, $5::timestamptz,
+                 CASE WHEN $5 IS NOT NULL THEN 'gone' END, $5, now(), now())`,
+        [randomUUID(), name, Buffer.alloc(40), sent, failing],
+      );
+    await add('works', at, null);
+    await add('fails', at, at);
+    await add('new', null, null);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['033_first-use']);
+    const { rows } = await db.pool.query(
+      `SELECT name FROM destinations WHERE worked_at IS NOT NULL`,
+    );
+    expect(rows).toEqual([{ name: 'works' }]);
+
+    const end = (resolution: string) =>
+      db.pool.query(
+        `INSERT INTO cases (id, number, title, opened_at, opened_by, updated_at, closed_at,
+                            closed_by, resolution, summary)
+         VALUES ($1, 1, 'Twice', now(), 'ana', now(), now(), 'ana', $2, 'It was opened twice')`,
+        [randomUUID(), resolution],
+      );
+    await expect(end('who knows')).rejects.toMatchObject({ code: '23514' });
+    await end('mistake');
+    await downPast(db, '033_first-use');
+    const before = await db.pool.query('SELECT resolution FROM cases');
+    expect(before.rows).toEqual([{ resolution: 'benign' }]);
+  });
+});
+
+describe('migration 034: the streams of the demo', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('gives the events back to the stream of the command line when it is undone', async () => {
+    const [cli, demo, other] = [randomUUID(), randomUUID(), randomUUID()];
+    const add = (id: string, kind: string, host: string) =>
+      db.pool.query(
+        `INSERT INTO ingest_streams (id, kind, source, host) VALUES ($1, $2, 'linux_auth', $3)`,
+        [id, kind, host],
+      );
+    await add(cli, 'cli', 'web-01');
+    await add(demo, 'demo', 'web-01');
+    await add(other, 'token', 'db-01');
+    const store = createEventStore(db.pool);
+    for (const streamId of [cli, demo, other]) {
+      await store.insertMany([testEvent()], { streamId });
+    }
+    await downPast(db, '034_demo-streams');
+    const { rows } = await db.pool.query<{ kind: string; events: number }>(
+      `SELECT s.kind, count(*)::int AS events
+         FROM events e JOIN ingest_streams s ON s.id = e.stream_id GROUP BY s.kind ORDER BY 1`,
+    );
+    expect(rows).toEqual([
+      { kind: 'cli', events: 2 },
+      { kind: 'token', events: 1 },
+    ]);
+    await expect(add(randomUUID(), 'demo', 'web-01')).rejects.toMatchObject({ code: '23514' });
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['034_demo-streams']);
+  });
+});
+
+describe('migration 035: when an alert was matched (S55)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('leaves the alerts that there are where they were', async () => {
+    const at = async () => {
+      const { rows } = await db.pool.query<{ last_seen: Date; matched_at: Date }>(
+        'SELECT last_seen, matched_at FROM alerts',
+      );
+      return rows.map((row) => [row.last_seen.toISOString(), row.matched_at.toISOString()]);
+    };
+    await createPgAlertSink(db.pool).upsert([testCandidate({ firstSeen: '2026-10-21T03:00:00Z' })]);
+    expect(await at()).not.toEqual([['2026-10-21T03:00:00.000Z', '2026-10-21T03:00:00.000Z']]);
+    await downPast(db, '035_matched-at');
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['035_matched-at']);
+    expect(await at()).toEqual([['2026-10-21T03:00:00.000Z', '2026-10-21T03:00:00.000Z']]);
   });
 });

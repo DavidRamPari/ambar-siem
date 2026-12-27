@@ -95,8 +95,8 @@ export const archivedEventFromRow = (row: EventRow & { stream_id: string | null 
 /** Columns of `alerts` for `alertFromRow`; `a` is the table alias. */
 export const ALERT_COLUMNS = `a.id, a.rule_id, a.rule_title, a.rule_type, a.level, a.status,
   a.resolution, a.note, a.dedup_key, a.group_key, a.host, a.techniques, a.tactics, a.entities,
-  a.first_seen, a.last_seen, a.count, a.author, a.rule_url, a.license, a.created_at,
-  a.updated_at`;
+  a.first_seen, a.last_seen, a.matched_at, a.count, a.author, a.rule_url, a.license,
+  a.created_at, a.updated_at`;
 
 export interface AlertRow {
   id: string;
@@ -115,6 +115,7 @@ export interface AlertRow {
   entities: unknown;
   first_seen: Date;
   last_seen: Date;
+  matched_at: Date;
   count: number;
   author: string | null;
   rule_url: string | null;
@@ -141,6 +142,7 @@ export function alertFromRow(row: AlertRow): Alert {
     entities: row.entities,
     firstSeen: row.first_seen.toISOString(),
     lastSeen: row.last_seen.toISOString(),
+    matchedAt: row.matched_at.toISOString(),
     count: row.count,
     author: row.author,
     ruleUrl: row.rule_url,
@@ -169,6 +171,7 @@ export function alertToRecord(alert: Alert): Record<string, unknown> {
     entities: alert.entities,
     first_seen: alert.firstSeen,
     last_seen: alert.lastSeen,
+    matched_at: alert.matchedAt,
     count: alert.count,
     author: alert.author,
     rule_url: alert.ruleUrl,

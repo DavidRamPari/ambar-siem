@@ -99,7 +99,8 @@ function HowItGoes({ destination }: { destination: Destination }) {
   const change = useChangeDestination(destination.id);
   const test = useTestDestination(destination.id);
   const flight = useSingleFlight();
-  const { kind, enabled, failingSince, error, nextAttemptAt, lastSentAt, waiting } = destination;
+  const { kind, enabled, proven, failingSince, error, nextAttemptAt, lastSentAt, waiting } =
+    destination;
 
   const sentences = [
     lastSentAt !== null
@@ -110,7 +111,7 @@ function HowItGoes({ destination }: { destination: Destination }) {
     ...(waiting > 0
       ? [t('notifications.now.waiting', { count: waiting, value: format.number(waiting) })]
       : []),
-    ...(lastSentAt === null && can && test.data === undefined ? [t('notifications.now.try')] : []),
+    ...(!proven && can && test.data === undefined ? [t('notifications.now.try')] : []),
   ];
   return (
     <section className="flex flex-col gap-3">
@@ -119,9 +120,12 @@ function HowItGoes({ destination }: { destination: Destination }) {
       </p>
       {enabled && failingSince !== null && error !== null ? (
         <div className="flex flex-col gap-1 border-l-2 border-warn py-1 pl-3">
-          <p className="text-fg">
-            <WhyNot destination={destination} error={error} />
-          </p>
+          {/* A test that did not go out says why below, and it is the last thing that is known. */}
+          {test.data?.error ? null : (
+            <p className="text-fg">
+              <WhyNot destination={destination} error={error} />
+            </p>
+          )}
           <p className="text-small text-muted">
             {t('notifications.now.failing', { since: format.shortDateTime(failingSince) })}{' '}
             {nextAttemptAt === null
@@ -135,6 +139,8 @@ function HowItGoes({ destination }: { destination: Destination }) {
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
+            // What there is to do with one that nobody knows whether it works.
+            variant={enabled && !proven ? 'primary' : undefined}
             loading={test.isPending}
             disabled={flight.busy}
             onClick={() => flight.run(() => test.mutateAsync())}

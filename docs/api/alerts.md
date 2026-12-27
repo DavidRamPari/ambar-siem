@@ -19,10 +19,33 @@ For whoever can look, also with a key.
 | `host` (optional) | text (256 characters at most) | Those that name this machine. |
 | `ip` (optional) | text (256 characters at most) | Those that name this address. |
 | `user` (optional) | text (256 characters at most) | Those that name this user. |
+| `sort` | `recent` or `severity` | Which ones come first. A cursor goes on in the order in which it was given. `"recent"` when it is not said. |
 | `cursor` (optional) | text (256 characters at most) | Where the answer before ended, its `nextCursor`; without it, the first ones. |
 | `limit` (optional) | number from 1 to 200 | The most that one answer has. |
 
 Answers `200`: [AlertsPage](#alertspage).
+
+### `GET /api/alerts/histogram`
+
+How many alerts are like that, and when.
+
+For whoever can look, also with a key.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `from` (optional) | time |  |
+| `to` (optional) | time |  |
+| `status` (optional) | text | Any of these, with commas between them: `new`, `acknowledged`, `closed`. |
+| `level` (optional) | text | Any of these, with commas between them: `informational`, `low`, `medium`, `high`, `critical`. |
+| `ruleId` (optional) | text (256 characters at most) | Those of one rule. |
+| `technique` (optional) | text | The id of a technique of ATT&CK, exactly: `T1110.001`. |
+| `host` (optional) | text (256 characters at most) | Those that name this machine. |
+| `ip` (optional) | text (256 characters at most) | Those that name this address. |
+| `user` (optional) | text (256 characters at most) | Those that name this user. |
+| `bucket` | `5m`, `1h` or `1d` | The width of each step of time. `"1h"` when it is not said. |
+| `utcOffset` | number | Minutes that the reader's clock is ahead of UTC: a day begins at their midnight. `0` when it is not said. |
+
+Answers `200`: [AlertHistogram](#alerthistogram).
 
 ### `GET /api/alerts/{id}`
 
@@ -183,6 +206,7 @@ Answers `200`: [Noise](#noise).
 | `entities` | [Entities](#entities) | The addresses, users and hosts that its events name. |
 | `firstSeen` | time | When its first event happened, and the last one. |
 | `lastSeen` | time |  |
+| `matchedAt` | time | When its rule matched for the last time, by the clock of the server. It is long after `lastSeen` when its events arrived late or when what was stored was compared with a new list of threats, and before it when a clock is wrong. The lists go by it. |
 | `count` | number | How many times the rule matched. |
 | `author` | text or `null` | Who wrote the rule, where it is and with which licence: whoever shows the alert says it. |
 | `ruleUrl` | text or `null` |  |
@@ -217,6 +241,15 @@ Answers `200`: [Noise](#noise).
 | `countries` | [CountrySource](#countrysource) or `null` | Where the countries of `about` come from; null when none has one. |
 | `threats` | list of [KnownThreat](#knownthreat) | What its addresses, names and files are in the lists of threat indicators, now. |
 | `inCase` | [CaseLink](#caselink) or `null` | The case that it is in; null when it is in none. |
+
+### AlertHistogram
+
+| Field | What it is | |
+| --- | --- | --- |
+| `alerts` | number |  |
+| `overTime` | list of object | Only the times that have any. |
+| `overTime[].t` | time |  |
+| `overTime[].count` | number |  |
 
 ### AlertPatchBody
 
@@ -279,6 +312,7 @@ Where the countries come from. Whoever shows one has to say it.
 | `ips` | list of IPv4 address or IPv6 address |  |
 | `users` | list of text |  |
 | `hosts` | list of text |  |
+| `more` (optional) | list of `ips`, `users` or `hosts` | The kinds of which its events name more than the hundred that an alert holds. The ones that the inventory knows are kept before the others. |
 
 ### Entity
 
@@ -295,7 +329,7 @@ Where the countries come from. Whoever shows one has to say it.
 | `isNew` | `true` or `false` | Known for less than a week, by an inventory that is older than that. |
 | `points` | number |  |
 | `risk` | `informational`, `low`, `medium`, `high`, `critical` or `null` |  |
-| `openAlerts` | number | Its open alerts of the last 30 days, and when the last one was seen. |
+| `openAlerts` | number | Its open alerts of the last 30 days, and when the last one matched. |
 | `lastAlertAt` | time or `null` |  |
 | `topRule` | text or `null` | Of what rule is the alert that adds most. |
 | `address` | [AddressFacts](#addressfacts) or `null` | Of an address. |
@@ -309,6 +343,7 @@ Where the countries come from. Whoever shows one has to say it.
 | `reason` | text (500 characters at most) |  |
 | `days` | number from 1 to 365 | How long it is in force, from now. |
 | `closeOpen` | `true` or `false` | Closes the alerts that are open and it would have left out, as false alarms. `false` when it is not said. |
+| `alertId` (optional) | UUID | The alert that it is written from, which goes with them if what is kept of it holds. |
 
 ### ExceptionCondition
 
@@ -347,7 +382,12 @@ Where the countries come from. Whoever shows one has to say it.
 | `alerts` | number | The alerts of the rule, or of every one, in those days. |
 | `looked` | number | Those it was tried on: the newest whose events are still there. |
 | `covered` | number | Those there would not have been. |
-| `open` | number | Of these, the ones that nobody closed yet. |
+| `partly` | object | The ones that count more events than they keep, when all those that they keep hold. What the others said is not known, so they are not among the covered ones. |
+| `partly.alerts` | number |  |
+| `partly.events` | number |  |
+| `partly.kept` | number |  |
+| `own` | `true`, `false` or `null` | Whether what is kept of the alert that it is written from holds. Null without one, when it is closed and when nothing of it is left. |
+| `open` | number | The open ones that can be closed with it: the covered ones, and its own if that holds. |
 
 ### ExceptionReachBody
 
@@ -355,6 +395,7 @@ Where the countries come from. Whoever shows one has to say it.
 | --- | --- | --- |
 | `ruleId` | UUID or `null` | What it is for: the alerts of one rule, or of every one when it is null. |
 | `conditions` | list of [ExceptionCondition](#exceptioncondition) (10 at most) | All of them have to be so. |
+| `alertId` (optional) | UUID | The alert that it is written from. |
 
 ### KnownThreat
 

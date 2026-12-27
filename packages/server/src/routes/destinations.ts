@@ -4,6 +4,7 @@
  * What can be used to send, an address with a secret in it, a token or a password, is only
  * ever written: no answer, log line or row of the audit log has it.
  */
+import { isDeepStrictEqual } from 'node:util';
 import {
   MAX_DESTINATIONS,
   destinationCreateBodySchema,
@@ -200,7 +201,9 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
           ? hostOf({ ...body, settings: after.settings } as CreateBody)
           : shown.host;
       const now = new Date();
-      await updateDestination(client, id, { ...after, credentials, host }, now);
+      const moved =
+        body.credentials !== undefined || !isDeepStrictEqual(after.settings, shown.settings);
+      await updateDestination(client, id, { ...after, credentials, host }, { now, moved });
       if (summaryChanged(shown.rules, after.rules)) {
         await noteSummary(client, id, lastSummary(after.rules, now));
       }

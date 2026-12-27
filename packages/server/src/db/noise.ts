@@ -35,14 +35,14 @@ export async function readNoise(
   now: Date,
 ): Promise<{ alerts: number; rules: StoredNoise[] }> {
   const { rows } = await pool.query<RuleRow>(
-    `SELECT rule_id, (array_agg(rule_title ORDER BY last_seen DESC, id DESC))[1] AS rule_title,
+    `SELECT rule_id, (array_agg(rule_title ORDER BY matched_at DESC, id DESC))[1] AS rule_title,
             max(rule_type) AS rule_type, count(*) AS alerts, sum(count) AS matches,
             count(*) FILTER (WHERE status = 'closed') AS closed,
             count(*) FILTER (
               WHERE status = 'closed' AND resolution IN ('false_positive', 'benign')
             ) AS harmless
        FROM alerts
-      WHERE last_seen >= $1 AND rule_type <> 'system'
+      WHERE matched_at >= $1 AND rule_type <> 'system'
       GROUP BY rule_id
      HAVING count(*) > 1
       ORDER BY count(*) DESC, sum(count) DESC, rule_id
@@ -50,7 +50,7 @@ export async function readNoise(
     [since, MAX_NOISE_RULES],
   );
   const { rows: all } = await pool.query<{ n: string }>(
-    `SELECT count(*) AS n FROM alerts WHERE last_seen >= $1 AND rule_type <> 'system'`,
+    `SELECT count(*) AS n FROM alerts WHERE matched_at >= $1 AND rule_type <> 'system'`,
     [since],
   );
   const ids = rows.map((row) => row.rule_id);
@@ -66,7 +66,7 @@ export async function readNoise(
         UNION ALL
         SELECT 'ip', value FROM jsonb_array_elements_text(a.entities -> 'ips')
       ) AS entity
-      WHERE a.last_seen >= $1 AND a.rule_id = ANY($2::text[])
+      WHERE a.matched_at >= $1 AND a.rule_id = ANY($2::text[])
       GROUP BY a.rule_id, entity.what, entity.value
       ORDER BY a.rule_id, entity.what, count(*) DESC, entity.value`,
     [since, ids],

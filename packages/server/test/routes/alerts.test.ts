@@ -1,6 +1,7 @@
 import {
   alertBulkResponseSchema,
   alertDetailResponseSchema,
+  alertHistogramSchema,
   alertSchema,
   alertsPageSchema,
   problemSchema,
@@ -53,7 +54,7 @@ describe('alerts API', () => {
     db = await createTestDatabase();
     ({ app, deps } = createTestApp({ pool: db.pool }));
     await createEventStore(db.pool).insertMany([...timeline, scan]);
-    const sink = createPgAlertSink(db.pool);
+    const sink = createPgAlertSink(db.pool, { asItHappened: true });
     const seed = {
       bruteforce: testCandidate({
         rule: RULES.bruteforce,
@@ -95,6 +96,11 @@ describe('alerts API', () => {
     return alertsPageSchema.parse(res.body);
   }
 
+  async function histogram(query: string) {
+    const res = await request(app).get(`/api/alerts/histogram?${query}`).expect(200);
+    return alertHistogramSchema.parse(res.body);
+  }
+
   async function names(query: string) {
     const page = await list(query);
     return page.items.map((a) => Object.keys(alerts).find((name) => alerts[name]?.id === a.id));
@@ -126,8 +132,28 @@ describe('alerts API', () => {
         `from=${ago(40 * HOUR, T0)}&level=medium`,
         ['sudo', 'recon', 'old'],
       ],
-    ])('filters by %s', async (_name, query, expected) => {
-      expect(await names(query)).toEqual(expected);
+    ])(
+      'filters by %s, and counts the same ones over time (S54)',
+      async (_name, query, expected) => {
+        expect(await names(query)).toEqual(expected);
+        const { alerts: found, overTime } = await histogram(`${query}&bucket=1h`);
+        expect(found).toBe(expected.length);
+        const hours = expected.map((name) => {
+          const ms = Date.parse(alerts[name]?.lastSeen ?? '');
+          return new Date(ms - (ms % HOUR)).toISOString();
+        });
+        expect(overTime.flatMap(({ t, count }) => Array.from({ length: count }, () => t))).toEqual(
+          hours.sort(),
+        );
+      },
+    );
+
+    it('counts over the steps of whoever reads, and refuses what the list does (S54)', async () => {
+      const { overTime } = await histogram('bucket=1d&utcOffset=-300');
+      for (const { t } of overTime) expect(t).toMatch(/T05:00:00\.000Z$/);
+      for (const query of ['ip=not-an-ip', 'status=open', 'bucket=2h']) {
+        expectProblem(await request(app).get(`/api/alerts/histogram?${query}`), 400);
+      }
     });
 
     it('paginates with a keyset cursor', async () => {
@@ -138,7 +164,30 @@ describe('alerts API', () => {
       expect(second.nextCursor).toBeNull();
     });
 
+    it('gives the most severe first when it is asked to, and goes on from there (S54)', async () => {
+      const all = ['removed', 'bruteforce', 'sudo', 'recon'];
+      expect(await names('sort=severity')).toEqual(all);
+      const paged: string[] = [];
+      for (let cursor = ''; ;) {
+        const page = await list(`sort=severity&limit=1${cursor}`);
+        paged.push(...page.items.map((a) => a.id));
+        if (page.nextCursor === null) break;
+        cursor = `&cursor=${page.nextCursor}`;
+      }
+      expect(paged).toEqual(all.map((name) => id(name)));
+      // A place in one order says nothing of the other.
+      const severe = await list('sort=severity&limit=1');
+      const recent = await list('limit=1');
+      for (const query of [
+        `cursor=${severe.nextCursor}`,
+        `sort=severity&cursor=${recent.nextCursor}`,
+      ]) {
+        expectProblem(await request(app).get(`/api/alerts?${query}`), 400);
+      }
+    });
+
     it.each([
+      ['an unknown order', 'sort=host'],
       ['an unknown status', 'status=open'],
       ['an empty level list', 'level=,'],
       ['a malformed technique', 'technique=t1110'],
@@ -147,6 +196,10 @@ describe('alerts API', () => {
       [
         'a forged cursor',
         `cursor=${Buffer.from('2026-10-25T00:00:00Z|nope').toString('base64url')}`,
+      ],
+      [
+        'a cursor with a level that there is not',
+        `sort=severity&cursor=${Buffer.from(`2026-10-25T00:00:00Z|${uuidv7()}|9`).toString('base64url')}`,
       ],
     ])('answers 400 for %s', async (_name, query) => {
       expectProblem(await request(app).get(`/api/alerts?${query}`), 400);
@@ -300,6 +353,29 @@ describe('alerts API', () => {
       expect(publish).toHaveBeenLastCalledWith({ type: 'alert.updated', alert: cleared });
     });
 
+    it('keeps what somebody says that it is while they work on it (S54)', async () => {
+      const acknowledged = { status: 'acknowledged' };
+      const ack = await patch('sudo', { ...acknowledged, resolution: 'true_positive' }).expect(200);
+      expect(ack.body).toMatchObject({ ...acknowledged, resolution: 'true_positive' });
+      // Who does not speak of it does not take it away, one by one or together.
+      const noted = await patch('sudo', { ...acknowledged, note: 'Asked the owner' }).expect(200);
+      expect(noted.body).toMatchObject({ resolution: 'true_positive', note: 'Asked the owner' });
+      const ids = [id('sudo')];
+      const bulk = await request(app)
+        .post('/api/alerts/bulk')
+        .send({ ids, ...acknowledged });
+      expect(bulk.body).toEqual({ updated: 1 });
+      const read = await request(app)
+        .get(`/api/alerts/${id('sudo')}`)
+        .expect(200);
+      expect(alertDetailResponseSchema.parse(read.body).alert.resolution).toBe('true_positive');
+      // They can change their mind, also without another answer yet.
+      const undecided = await patch('sudo', { ...acknowledged, resolution: null }).expect(200);
+      expect(alertSchema.parse(undecided.body).resolution).toBeNull();
+      await patch('sudo', { status: 'closed', resolution: 'benign' }).expect(200);
+      await patch('sudo', { status: 'new', note: null }).expect(200);
+    });
+
     it('closes straight from new', async () => {
       const res = await patch('old', { status: 'closed', resolution: 'benign' }).expect(200);
       expect(res.body).toMatchObject({ status: 'closed', resolution: 'benign' });
@@ -325,7 +401,7 @@ describe('alerts API', () => {
 
     it.each([
       ['closing without a resolution', { status: 'closed' }],
-      ['a resolution when not closing', { status: 'acknowledged', resolution: 'benign' }],
+      ['what a new alert is, when nobody looks at it', { status: 'new', resolution: 'benign' }],
       ['an unknown status', { status: 'resolved' }],
       ['an unknown key', { status: 'new', assignee: 'me' }],
       ['a note over 4,000 characters', { status: 'new', note: 'x'.repeat(4001) }],

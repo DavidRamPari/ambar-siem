@@ -245,7 +245,7 @@ describe('one submit at a time', () => {
       button.click();
     });
     await waitFor(() => expect(alert.status).toBe('acknowledged'));
-    expect(await screen.findByText('Alert updated')).toBeInTheDocument();
+    expect(await screen.findByText(/^Acknowledged\. It is in/)).toBeInTheDocument();
     expect(patches.count).toBe(1);
   });
 });

@@ -44,7 +44,7 @@ const NEW = `interval '7 days'`;
 const pointsOfLevel = LEVELS.map((level) => `WHEN '${level}' THEN ${RISK_POINTS[level]}`).join(' ');
 const shareOfAge = RISK_AGES.map(
   ({ days, share }) =>
-    `WHEN a.last_seen >= $2::timestamptz - interval '${days} days' THEN ${share}`,
+    `WHEN a.matched_at >= $2::timestamptz - interval '${days} days' THEN ${share}`,
 ).join(' ');
 const timesImportance = IMPORTANCES.map(
   (importance) => `WHEN '${importance}' THEN ${RISK_IMPORTANCE[importance]}`,
@@ -57,11 +57,11 @@ const timesImportance = IMPORTANCES.map(
  */
 const risk = (only: '' | 'JOIN asked USING (kind, key)') => `
 open AS (
-  SELECT a.id, a.rule_id, a.rule_title, a.level, a.last_seen, a.host, a.entities,
+  SELECT a.id, a.rule_id, a.rule_title, a.level, a.matched_at, a.host, a.entities,
          (CASE a.level ${pointsOfLevel} END * CASE ${shareOfAge} ELSE 0 END)::integer AS points
     FROM alerts a
    WHERE a.tenant_id = $1 AND a.status <> 'closed'
-     AND a.last_seen >= $2::timestamptz - interval '${RISK_DAYS} days'
+     AND a.matched_at >= $2::timestamptz - interval '${RISK_DAYS} days'
 ), names AS (
   SELECT 'host' AS kind, o.host AS name, o.id FROM open o WHERE o.host IS NOT NULL
   UNION ALL
@@ -82,14 +82,14 @@ open AS (
   SELECT DISTINCT ON (n.kind, n.key, o.rule_id)
          n.kind, n.key, n.name, o.rule_id, o.rule_title, o.level, o.points,
          count(*) OVER same_rule AS alerts,
-         max(o.last_seen) OVER same_rule AS last_seen
+         max(o.matched_at) OVER same_rule AS matched_at
     FROM named n JOIN open o ON o.id = n.id
   WINDOW same_rule AS (PARTITION BY n.kind, n.key, o.rule_id)
-   ORDER BY n.kind, n.key, o.rule_id, o.points DESC, o.last_seen DESC, o.id
+   ORDER BY n.kind, n.key, o.rule_id, o.points DESC, o.matched_at DESC, o.id
 ), total AS (
   SELECT kind, key, min(name) AS name, sum(points)::integer AS points,
-         sum(alerts)::integer AS alerts, max(last_seen) AS last_seen,
-         (array_agg(rule_title ORDER BY points DESC, last_seen DESC, rule_id))[1] AS top_rule
+         sum(alerts)::integer AS alerts, max(matched_at) AS matched_at,
+         (array_agg(rule_title ORDER BY points DESC, matched_at DESC, rule_id))[1] AS top_rule
     FROM best GROUP BY kind, key
 ), inventory AS (
   SELECT e.*,
@@ -104,7 +104,7 @@ const COLUMNS = `
   coalesce(e.name, t.name) AS name, coalesce(e.importance, 'normal') AS importance,
   e.owner, e.note, e.stated_at IS NOT NULL AS stated, e.known_since, e.last_seen,
   coalesce(e.is_new, false) AS is_new, coalesce(t.alerts, 0) AS alerts,
-  t.last_seen AS last_alert, t.top_rule,
+  t.matched_at AS last_alert, t.top_rule,
   round(coalesce(t.points, 0) * CASE coalesce(e.importance, 'normal') ${timesImportance} END)
     ::integer AS points`;
 
@@ -152,14 +152,14 @@ SELECT a.kind, a.asked, ${COLUMNS}
 
 const REASONS = `
 WITH ${ASKED}, ${risk(ONLY_ASKED)}
-SELECT rule_id, rule_title, level, alerts, last_seen, points
-  FROM best ORDER BY points DESC, last_seen DESC, rule_id`;
+SELECT rule_id, rule_title, level, alerts, matched_at, points
+  FROM best ORDER BY points DESC, matched_at DESC, rule_id`;
 
 /** The alerts that are counted. */
 const ALERTS = `
 WITH ${ASKED}, ${risk(ONLY_ASKED)}
 SELECT ${ALERT_COLUMNS} FROM alerts a JOIN named n ON n.id = a.id
- ORDER BY a.last_seen DESC, a.id DESC LIMIT $5`;
+ ORDER BY a.matched_at DESC, a.id DESC LIMIT $5`;
 
 /** The host that brought so many names that no more are taken from it (`entity-directory.ts`). */
 const FULL = `
@@ -271,7 +271,7 @@ interface ReasonRow {
   rule_title: string;
   level: Level;
   alerts: string;
-  last_seen: Date;
+  matched_at: Date;
   points: number;
 }
 
@@ -287,7 +287,7 @@ export async function riskReasons(
     ruleTitle: row.rule_title,
     level: row.level,
     alerts: toCount(row.alerts),
-    lastSeen: row.last_seen.toISOString(),
+    lastSeen: row.matched_at.toISOString(),
     points: row.points,
   }));
 }
