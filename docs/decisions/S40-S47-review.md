@@ -30,5 +30,5 @@ Severity: low. `GET /attack` takes `from` and `to`, and neither the page nor the
 
 ## Left open
 
-- **The log of nginx has the address with which a provider sends the browser back.** Its code is good once, and only for whoever has the secret of the client and the cookie of that browser.
+- **The log of nginx has the address with which a provider sends the browser back.** Its code is good once, and only for whoever has the secret of the client and the cookie of that browser. **Resolved** in [S61](S61.md).
 - **Whoever can write in the folder of the copies decides what Ámbar has when one comes back**, accounts included (THREAT_MODEL.md, S45).

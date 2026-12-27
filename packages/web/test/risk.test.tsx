@@ -181,7 +181,8 @@ describe('the page of one', () => {
     await waitFor(() =>
       expect(numberIn(within(total).getAllByRole('cell').at(-1)!)).toBe(before * 2),
     );
-    expect(save).toBeDisabled();
+    // It has the focus still, so it only says that there is nothing to save (S61).
+    expect(save).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('says what went wrong when it is not kept', async () => {

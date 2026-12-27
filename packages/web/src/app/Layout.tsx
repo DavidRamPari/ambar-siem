@@ -1,8 +1,8 @@
 import { clsx } from 'clsx';
 import { Search } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, ScrollRestoration, useMatch } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from 'react-router';
 import { Lockup } from '../components/brand/Wordmark';
 import { Mark } from '../components/brand/Mark';
 import { LoadingState } from '../components/ui/States';
@@ -43,6 +43,15 @@ function Shell() {
   // back is at the top (S50b-09).
   const phone = usePhone();
   const actionsAtFoot = useMatch('/alerts/:id') !== null && phone;
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(pathname);
+  useEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    // What had the focus went with the page before, and the keyboard goes on from this one.
+    if (document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+  }, [pathname]);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)] print:block print:min-h-0">
@@ -83,8 +92,10 @@ function Shell() {
       </div>
 
       <main
+        ref={main}
         id="main"
-        className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8 print:p-0"
+        tabIndex={-1}
+        className="min-w-0 px-4 pt-5 pb-28 sm:px-6 lg:px-7 lg:pt-6 lg:pb-16 xl:px-8 focus-visible:outline-none print:p-0"
       >
         <div className="mx-auto max-w-[1480px]">
           {IS_DEMO ? <DemoNotice /> : null}

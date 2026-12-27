@@ -1,12 +1,20 @@
 /** Lists of threats (S27): the page, bringing a file, and what an alert says of its addresses. */
-import type { IndicatorList, KnownThreat } from '@centinela/shared';
+import {
+  MAX_LIST_NAME_LENGTH,
+  MAX_SEARCH_LENGTH,
+  parseSearch,
+  type IndicatorList,
+  type KnownThreat,
+} from '@centinela/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { bodyOf, EMPTY_DRAFT, isPast } from '../src/features/threats/drafts';
+import { eventsOfList } from '../src/features/threats/found';
 import { mockThreats } from '../src/features/threats/mocks';
+import { matchesSearch } from '../src/mocks/event-search';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 import { server } from './setup';
@@ -210,6 +218,33 @@ describe('a list that is there', () => {
     await waitFor(() => expect(requests.at(-1)?.text).toBe(text));
   });
 
+  it('says which lines go in without their date (S61)', async () => {
+    server.use(
+      http.post('/api/indicators/lists/:id/file', () =>
+        HttpResponse.json({
+          found: { address: 2, domain: 0, file: 0 },
+          added: 2,
+          removed: 0,
+          problems: [
+            { code: 'bad-date', lines: 2, examples: [{ line: 2, value: '31/12/2026' }] },
+            { code: 'unknown', lines: 1, examples: [{ line: 9, value: '?' }] },
+          ],
+          applied: false,
+        }),
+      ),
+    );
+    const { user, dialog } = await openList();
+    await user.click(dialog.getByLabelText('Paste it here'));
+    await user.paste('ip,expires');
+    await user.click(dialog.getByRole('button', { name: 'See what it has' }));
+    const undated = (await dialog.findByText('Some lines go in without their date:'))
+      .nextElementSibling!;
+    expect(undated).toHaveTextContent(/^2 lines: its date is not written like.*31\/12\/2026$/);
+    const out = dialog.getByText('Some lines cannot be used and stay out:').nextElementSibling!;
+    expect(out.children).toHaveLength(1);
+    expect(out).toHaveTextContent(/not an address, a name or a hash/);
+  });
+
   it('changes nothing with a file that has nothing, and says why', async () => {
     const { user, dialog } = await openList();
     await user.click(dialog.getByLabelText('Paste it here'));
@@ -228,17 +263,68 @@ describe('a list that is there', () => {
 
   it('is searched by how an entry begins, and what a list says is text', async () => {
     const { user, dialog, container } = await openList();
-    expect(await dialog.findByText('203.0.113.0/24')).toBeVisible();
-    expect(dialog.getByText(/Botnet Sirena <b>vieja<\/b>/)).toBeVisible();
+    const inside = within(dialog.getByRole('region', { name: 'What it has' }));
+    expect(await inside.findByText('203.0.113.0/24')).toBeVisible();
+    expect(inside.getByText(/Botnet Sirena <b>vieja<\/b>/)).toBeVisible();
     expect(container.querySelector('b')).toBeNull();
-    await user.type(dialog.getByRole('searchbox', { name: /^Look for one/ }), 'PAGOS');
-    await waitFor(() => expect(dialog.queryByText('203.0.113.0/24')).toBeNull());
-    expect(dialog.getByText('pagos-seguros.example')).toBeVisible();
+    await user.type(inside.getByRole('searchbox', { name: /^Look for one/ }), 'PAGOS');
+    await waitFor(() => expect(inside.queryByText('203.0.113.0/24')).toBeNull());
+    expect(inside.getByText('pagos-seguros.example')).toBeVisible();
   });
 
   it('says what to do with one that finds too much', async () => {
     const { dialog } = await openList('De un foro');
     expect(dialog.getByText(/^10,000 events have had.*Take it out of the file, or/)).toBeVisible();
+    // Which one it is, with its events one click away (S61).
+    const most = within(await dialog.findByRole('region', { name: 'What it finds most' }));
+    expect(await most.findByRole('listitem')).toHaveTextContent('192.0.2.1010,000 events');
+    expect(most.getByRole('link', { name: '192.0.2.10' })).toHaveAttribute(
+      'href',
+      '/events?q=threat.indicator.value%3A192.0.2.10&range=30d',
+    );
+  });
+
+  it('says how many more there are than those that find most, and nothing when nothing is left', async () => {
+    const answer = (values: Array<{ value: string; events: number }>, different: number) =>
+      http.get('/api/events/values', () =>
+        HttpResponse.json({
+          events: 212,
+          complete: false,
+          fields: [{ field: 'threat.indicator.value', events: 212, different, values }],
+        }),
+      );
+    server.use(answer([{ value: '203.0.113.0/24', events: 200 }], 9));
+    const { dialog, unmount } = await openList();
+    expect(await dialog.findByText('And 8 more entries.')).toBeVisible();
+    expect(dialog.getByText(/^In the last 30 days\. .*212/)).toBeVisible();
+    expect(dialog.getByRole('link', { name: '203.0.113.0/24' })).toHaveAttribute(
+      'href',
+      // Between quotes: without them it would be a search for the addresses of the network.
+      '/events?q=threat.indicator.value%3A%22203.0.113.0%2F24%22&range=30d',
+    );
+    unmount();
+    server.use(answer([], 0));
+    const again = await openList();
+    await waitFor(() =>
+      expect(again.dialog.queryByRole('region', { name: 'What it finds most' })).toBeNull(),
+    );
+  });
+
+  it('is looked for in the events by its whole name, alone or among others', () => {
+    const event = mockDb().events[0]!;
+    const finds = (list: string, said: string) => {
+      const parsed = parseSearch(eventsOfList(list));
+      if (!parsed.ok) throw new Error(parsed.error.code);
+      return matchesSearch(parsed.search, { ...event, fields: { 'threat.feed.name': said } });
+    };
+    const name = 'Un "foro", y más*';
+    for (const said of [name, `${name}, Otra`, `Una, ${name}`, `Una, ${name}, Otra`]) {
+      expect(finds(name, said), said).toBe(true);
+    }
+    for (const said of ['Otra', `x${name}`, `${name}x`, `Una, x${name}, Otra`]) {
+      expect(finds(name, said), said).toBe(false);
+    }
+    expect(eventsOfList('"'.repeat(MAX_LIST_NAME_LENGTH)).length).toBeLessThan(MAX_SEARCH_LENGTH);
   });
 
   it('is deleted only when it is said twice', async () => {
@@ -255,7 +341,7 @@ describe('a list that is there', () => {
 
   it('has no accessibility problems', async () => {
     const { dialog } = await openList();
-    await dialog.findByText('203.0.113.0/24');
+    expect(await dialog.findAllByText('203.0.113.0/24')).toHaveLength(2);
     const { violations } = await axe.run(document.body, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
       rules: { 'color-contrast': { enabled: false } },

@@ -142,13 +142,15 @@ export const INDICATOR_PROBLEMS = [
   'unknown',
   /** Its date has passed. */
   'expired',
+  /** Its date cannot be read. This one goes in, without an end of its own. */
+  'bad-date',
 ] as const;
 export const indicatorProblemCodeSchema = z.enum(INDICATOR_PROBLEMS);
 export type IndicatorProblemCode = z.infer<typeof indicatorProblemCodeSchema>;
 
 export const MAX_INDICATOR_EXAMPLES = 5;
 
-/** Lines of one kind that cannot be used: how many, and the first of them. */
+/** Lines that cannot be used, or not all of them, for one reason: how many, and the first ones. */
 export const indicatorProblemSchema = z.object({
   code: indicatorProblemCodeSchema,
   lines: count,

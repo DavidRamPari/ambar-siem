@@ -118,7 +118,6 @@ export function createHandlers(getDb: () => MockDb) {
     ...createHostsHandlers(),
     ...createHealthHandlers(getDb),
     ...createEntitiesHandlers(getDb),
-    ...createThreatsHandlers(),
     // Before the rule of an id: `new` is not one.
     ...createOwnRulesHandlers(getDb),
     ...createHuntHandlers(getDb),
@@ -131,6 +130,8 @@ export function createHandlers(getDb: () => MockDb) {
       HttpResponse.json<HealthResponse>({ status: 'ok', db: 'ok', version: '0.1.0-mock' }),
     ),
 
+    // What a list found is asked of the events, and only it knows.
+    ...createThreatsHandlers(),
     ...createEventsHandlers(getDb),
 
     http.get('/api/alerts', ({ request }) => {

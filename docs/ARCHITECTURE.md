@@ -1031,6 +1031,10 @@ An event with `threat.indicator.value` also has the logsource `{ category: threa
 
 **Looking back** (`look-back.ts`). What is new in the lists is looked for in what was stored before, from today to the past. For each day PostgreSQL gives the different values of the fields above, the filter says which may be new indicators, and only the events with those are read. What is found is written in the stored event, and the same rules raise the alert, in an engine of its own with their levels and their exceptions. An event has one mark, so one that already says something of a list is only looked at again for what says more, in the order above: the hash of its file takes the place of its address, as it would have when it arrived (S55). A list that is in 10,000 events of the past is left, the page says so, and the others go on. Correlations do not see these events: their time is over.
 
+**What a list finds most** (S61). A list that finds too much nearly always does it for one or two of its entries. Its page counts them with the search of events (§8.7): the five values of `threat.indicator.value` that are in most events of the last 30 days whose `threat.feed.name` names the list, each one with its events a click away.
+
+**What is not read of a file.** Of each reason the answer says how many lines there are and the first five. All of them stay out but one: a line whose date nobody can read (`bad-date`) goes in without an end of its own, because an entry that stays too long is better than one that is not looked for. The link that a list gives for an entry is kept only when it goes where it seems, so not with a user before its host.
+
 ## 6. Correlation engine
 
 Format: the Sigma correlation rules specification 2.1.0. Example:
@@ -2364,7 +2368,7 @@ A token is created with `POST /api/tokens` `{ label, sources?, hosts? }`: each s
 - URL search params are the source of truth for filters, so every view is shareable.
 - Visual direction (S7b, `docs/decisions/S7b.md`): a true black base (dark theme by default, light alternative) with neutral greys for structure and off-white text; colour only in small areas that carry meaning: yellow for primary actions, selection and focus, red for danger only, a calm blue for links and information; severities run red, orange, amber, muted blue and grey, and charts and heat maps use one calm sequential scale. Base text 14 px with tabular numbers in Atkinson Hyperlegible Next; Atkinson Hyperlegible Mono only for raw logs, ids and code. Both fonts are self-hosted, so the dashboard makes no request to another origin.
 - Severity must be readable without color: badges carry the text label and a five-pip level meter.
-- Accessibility: visible focus, keyboard navigation in tables (arrow keys, Enter opens), drawers trap focus and close with Escape, charts have text alternatives.
+- Accessibility: visible focus, keyboard navigation in tables (arrow keys, Enter opens), drawers trap focus and close with Escape, charts have text alternatives. The focus is never lost with what somebody did (S61): a button keeps it while it works and after, a form that goes away leaves it in what takes its place, and a page that opens takes it when what opened it is gone.
 - i18n: `en` and `es` (neutral Latin American Spanish), formatted dates and numbers per locale, technique names stay in English (official ATT&CK names).
 - Characters that are not seen, or that turn around the order of the others, are written out as `‹U+202E›` where an answer of the server comes in (`src/lib/hidden-characters.ts`, S55), so no page can forget it. A request has the characters again: a filter, a link or an exception for such a name is about that name. The joiners of the scripts that need them and of the emoji stay as they are, and so do the files that are downloaded.
 

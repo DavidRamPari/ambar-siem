@@ -261,11 +261,11 @@ Answers `200`: [IndicatorPage](#indicatorpage).
 
 ### IndicatorProblem
 
-Lines of one kind that cannot be used: how many, and the first of them.
+Lines that cannot be used, or not all of them, for one reason: how many, and the first ones.
 
 | Field | What it is | |
 | --- | --- | --- |
-| `code` | `url`, `not-public`, `wide`, `one-word`, `empty-file`, `unknown` or `expired` |  |
+| `code` | `url`, `not-public`, `wide`, `one-word`, `empty-file`, `unknown`, `expired` or `bad-date` |  |
 | `lines` | number |  |
 | `examples` | list of object (5 at most) |  |
 | `examples[].line` | number |  |

@@ -165,6 +165,8 @@ function Plan({ plan }: { plan: IndicatorFileResult }) {
   const format = useFormat();
   const { found, added, removed, problems } = plan;
   const total = found.address + found.domain + found.file;
+  const out = problems.filter(({ code }) => code !== 'bad-date');
+  const undated = problems.filter(({ code }) => code === 'bad-date');
   return (
     <div className="flex flex-col gap-2">
       {total === 0 ? (
@@ -180,19 +182,25 @@ function Plan({ plan }: { plan: IndicatorFileResult }) {
               })}
         </p>
       )}
-      {problems.length > 0 ? (
-        <>
-          <p className="text-muted">{t('threats.bring.left')}</p>
-          <ul className="flex flex-col gap-1.5">
-            {problems.map((problem) => (
-              <li key={problem.code} className="border-t border-line pt-1.5">
-                <ProblemText problem={problem} />
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <Problems intro={t('threats.bring.left')} problems={out} />
+      <Problems intro={t('threats.bring.undated')} problems={undated} />
     </div>
+  );
+}
+
+function Problems({ intro, problems }: { intro: string; problems: readonly IndicatorProblem[] }) {
+  if (problems.length === 0) return null;
+  return (
+    <>
+      <p className="text-muted">{intro}</p>
+      <ul className="flex flex-col gap-1.5">
+        {problems.map((problem) => (
+          <li key={problem.code} className="border-t border-line pt-1.5">
+            <ProblemText problem={problem} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

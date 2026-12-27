@@ -113,7 +113,7 @@ Para escribir una, empieza por un evento: ábrelo y elige **Nueva regla con este
 
 Una regla también se puede pasar por lo que está guardado, hasta 400 días atrás. Así se sabe si algo que aprendes hoy ya pasó aquí antes.
 
-Las **Listas de amenazas** son direcciones, nombres y archivos que otros vieron en ataques. Ámbar no trae ninguna: tú traes las que te den confianza. Lo nuevo de una lista también se busca en lo que ya estaba guardado.
+Las **Listas de amenazas** son direcciones, nombres y archivos que otros vieron en ataques. Ámbar no trae ninguna: tú traes las que te den confianza. Lo nuevo de una lista también se busca en lo que ya estaba guardado. La página de una lista dice qué entradas suyas encuentra más: si hay demasiadas alertas, mira ahí primero si hay algo que tú mismo usas.
 
 ## Decir qué importa
 

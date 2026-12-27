@@ -3,10 +3,15 @@
  * the one thing to do here), secondary (blue outline), quiet (text only) and danger
  * (destructive, red). Every kind has hover, pressed, focus-visible, disabled and loading
  * states; loading keeps the colours, swaps the icon for a spinner and sets `aria-busy`.
+ *
+ * A browser takes the focus away from what is `disabled`, and whoever uses the keyboard was left
+ * on nothing after each thing they did. So one that is working is not, nor is one that has the
+ * focus when there is nothing more to do with it, as "Save" once it has saved: until it is left
+ * it only says that it cannot be used, and does nothing (S61).
  */
 import { clsx } from 'clsx';
 import { LoaderCircle, type LucideIcon } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
@@ -48,15 +53,34 @@ export function Button({
   disabled = false,
   className,
   type = 'button',
+  onClick,
+  onFocus,
+  onBlur,
   children,
   ...props
 }: ButtonProps) {
+  const [focused, setFocused] = useState(false);
   const inactive = disabled && !loading;
+  // Enter in a field of a form is a click on its button too, so a form is not sent twice.
+  const click = (event: MouseEvent<HTMLButtonElement>) => {
+    if (loading || disabled) event.preventDefault();
+    else onClick?.(event);
+  };
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      disabled={inactive && !focused}
+      aria-disabled={loading || (inactive && focused) || undefined}
       aria-busy={loading || undefined}
+      onClick={click}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
       className={clsx(
         SHAPE,
         SIZES[size],

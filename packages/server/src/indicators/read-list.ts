@@ -96,23 +96,32 @@ function noteOf(text: string | undefined): string | null {
   return note.length > MAX_INDICATOR_NOTE ? `${note.slice(0, MAX_INDICATOR_NOTE - 1)}…` : note;
 }
 
-/** A link is shown to whoever looks at the alert, so it can only be one of the web. */
+/**
+ * A link is shown to whoever looks at the alert, so it can only be one of the web, and one whose
+ * site is where it seems: `https://ambar.example@evil.example/` goes to the second.
+ */
 function linkOf(text: string | undefined): string | null {
   const link = (text ?? '').trim();
   if (link === '' || link.length > MAX_LINK || !/^https?:\/\//i.test(link)) return null;
   const parsed = URL.parse(link);
-  return parsed === null || !isStorable(parsed.href) ? null : parsed.href;
+  if (parsed === null || parsed.username !== '' || parsed.password !== '') return null;
+  return isStorable(parsed.href) ? parsed.href : null;
 }
 
-function dateOf(text: string | undefined): Date | null {
+/** What a list writes where there is no date. */
+const NO_DATE = /^(?:|-+|0|never|none|null|nil|n\/?a|nunca|no|sin fecha)$/i;
+
+/** When an entry ends; null when the list says that it does not, undefined when nobody knows. */
+function dateOf(text: string | undefined): Date | null | undefined {
   const written = (text ?? '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}/.test(written)) return null;
+  if (NO_DATE.test(written)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}/.test(written)) return undefined;
   // Without a zone it is taken as UTC, which is how the lists write it.
   const zoned = /(?:z|[+-]\d{2}:?\d{2})$/i.test(written.slice(10));
   const ms = Date.parse(
     zoned ? written : `${written.replace(' ', 'T')}${written.length > 10 ? 'Z' : ''}`,
   );
-  return Number.isNaN(ms) ? null : new Date(ms);
+  return Number.isNaN(ms) ? undefined : new Date(ms);
 }
 
 const cut = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
@@ -148,29 +157,37 @@ export class ListReader {
     if (said === undefined) return [];
     const note = noteOf(said.note);
     const link = linkOf(said.link);
-    const expiresAt = dateOf(said.expires);
-    return said.values.flatMap((written): ListEntry[] => {
+    const date = dateOf(said.expires);
+    const expiresAt = date ?? null;
+    const entries = said.values.flatMap((written): ListEntry[] => {
       const read = readIndicator(written);
       if ('problem' in read) return this.#leaveOut(read.problem, written);
       if (expiresAt !== null && expiresAt <= this.now) return this.#leaveOut('expired', written);
       this.#begun = true;
       return [{ ...read, note, link, expiresAt }];
     });
+    // It goes in all the same: one that stays too long is better than one that is not looked for.
+    if (date === undefined && entries.length > 0) this.#note('bad-date', said.expires ?? '');
+    return entries;
   }
 
-  /** What could not be used, the most common first. */
+  /** What could not be used, or not all of it, the most common first. */
   problems(): IndicatorProblem[] {
     return [...this.#problems.values()].sort((a, b) => b.lines - a.lines);
   }
 
   #leaveOut(code: IndicatorProblemCode, written: string): [] {
+    this.#note(code, written);
+    return [];
+  }
+
+  #note(code: IndicatorProblemCode, written: string): void {
     const problem = this.#problems.get(code) ?? { code, lines: 0, examples: [] };
     problem.lines += 1;
     if (problem.examples.length < MAX_INDICATOR_EXAMPLES) {
       problem.examples.push({ line: this.#line, value: cut(written.trim()) });
     }
     this.#problems.set(code, problem);
-    return [];
   }
 
   /** Whether the line is a row of titles, one of which is of what the list has. */

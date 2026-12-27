@@ -1,8 +1,13 @@
-/** Links built from data (rule references, rule URLs): only http(s) URLs become hrefs. */
+/**
+ * Links built from data (rule references, rule URLs, what a threat list gives): only http(s) URLs
+ * become hrefs, and only when their site is where it seems. `https://ambar.example@evil.example/`
+ * goes to the second name, and whoever reads it sees the first.
+ */
 export function safeHref(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const parsed = new URL(url);
+    if (parsed.username !== '' || parsed.password !== '') return undefined;
     return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : undefined;
   } catch {
     return undefined;

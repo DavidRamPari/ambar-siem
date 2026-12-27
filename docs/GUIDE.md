@@ -113,7 +113,7 @@ To write one, begin with an event: open it, and **New rule from this event**. Th
 
 A rule can also be run over what is stored, up to 400 days back. It is how to know whether something that you learn today happened here before.
 
-**Threat lists** are addresses, names and files that others saw in attacks. Ámbar has none of its own: you bring the ones that you trust. What is new in a list is looked for in what is stored too.
+**Threat lists** are addresses, names and files that others saw in attacks. Ámbar has none of its own: you bring the ones that you trust. What is new in a list is looked for in what is stored too. The page of a list says which of its entries it finds most: when there are too many alerts, look there first for something that you use yourself.
 
 ## Say what matters
 
