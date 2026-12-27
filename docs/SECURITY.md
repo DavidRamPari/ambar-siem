@@ -226,6 +226,14 @@ The collector (`packages/collector`, S16) is the only part of Centinela that lis
 - **What the collector logs.** One JSON line per event to stderr, with counts and errors; never a message's text, since senders choose it, and never a certificate's subject. Watch `rejectedByServer` (messages the server rejected, with its reasons in the line of each delivery) and `refusedCertificate`: both should stay at zero once the configuration is right.
 - **A message the database cannot store.** When PostgreSQL refuses one event for what it is, the server stores the rest of the request, rejects that line with `refused by the database: ...` and logs the error with the index or constraint that refused it; before, the whole request failed and the collector sent it again without end ([decisions/S16-review.md](decisions/S16-review.md), S16-R09). Such a line is a bug to report: a parser lets through what it should cut.
 
+**The one of an installation** (S65). `./deploy/ambar syslog on` starts a collector that nobody configures: it takes messages from the devices that an administrator added in **Hosts**, and from no other address. It is easier, and it gives up what a certificate would bring:
+
+- **It has no TLS.** What a firewall sends goes in clear: who signs in, from where and what they visit. Whoever can listen to that network reads it. Keep the devices and this machine in a network that only administrators get into, or use a collector with a configuration, which takes TLS and ties each sender to its certificate.
+- **Over UDP anybody in that network can send a message with the address of a device,** and over TCP somebody who can put themselves in the way. It is stored as one of that device: a false alert, or noise to hide something in. The event says how it came (`syslog.transport`) and from which address (`syslog.peer`). It cannot be of another host, whatever name it gives, and what it uses up is the limit of that device and not of the others.
+- **Its token** is `SYSLOG_TOKEN`, in `deploy/.env`. With it somebody could write events of the devices that there are, as `syslog` or `fortigate`, and read their names and addresses. Nothing else opens with it.
+- **Adding, changing and taking out a device** is in the audit log, with its address. Whoever takes one out stops the alerts that it would give, so look there when a firewall goes quiet.
+- **The port is open to the network.** Docker opens it before the rules of `ufw` are read. A connection from an address that is of no device is closed before a byte is read, and what is known of it is its address.
+
 ## Connectors (Microsoft 365)
 
 A connector (S17, experimental) makes Centinela itself call a service on the Internet: it reads Microsoft 365's unified audit log through the Office 365 Management Activity API, with an application the organization registers in its own tenant. It is the only part of Centinela that holds a credential for another system.

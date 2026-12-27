@@ -262,7 +262,7 @@ The ingest router and CLI (S1) and every test call `createPipeline()`, so S1 and
 - Hosts (S16-R08): all senders share the collector's token, so its scope cannot keep them apart. Each sender has `hosts`, exact names or prefixes ending in `*`, at most 32; without the key, only its own `host`; any name must be written as `['*']`. The collector writes the list into every envelope and the server's parsers reject a message that names a host outside it (§4.5). A sender controls only the text of its message, which is one JSON string of the envelope: it cannot add or change a key.
 - Certificates (`certificates.ts`, S16-R08): a sender's `certificate_names` say which client certificates are its own. A certificate carries a name when the name equals one of its subject alternative names of type DNS, without regard to ASCII case, or of type IP for an address, or its subject's common name when it has no DNS name there (RFC 6125); a wildcard in a certificate stands for nothing. The comparison is OpenSSL's (`X509Certificate.checkHost` and `checkIP`); the collector never parses a certificate's text. On a listener with a client CA a connection is kept only when its verified certificate carries one of its sender's names; a sender that states none is refused there, and `['*']` takes any certificate of the CA. A sender that states names is refused on every listener where it can show no certificate: plain TCP, UDP, TLS without a client CA.
 - Checks, in order: the address is in the listener's networks, a sender matches it, the sender's certificate names allow this listener and, after the handshake, this certificate, the connection limits hold, each frame ends within its deadline, each message starts with a priority (`<0>` to `<191>`), the address is within its rate. What fails is dropped and counted, never forwarded; a refused certificate is also logged with its fingerprint, at most once a minute per sender.
-- Envelope: each message becomes one NDJSON object, `{message, product?, transport, peer, received, hosts}` (§4.5).
+- Envelope: each message becomes one NDJSON object, `{message, product?, transport, peer, received, hosts, host?}` (§4.5).
 - Spool (`spool.ts`): per sender, append-only segment files and a cursor. A batch is committed when the server answers `200` to `ack=stored`, so delivery is at least once: a crash between that answer and the commit sends the batch again. Past `spool.max_bytes` the oldest segment is deleted and its unsent messages are counted.
 - Forwarder (`forwarder.ts`): one loop per sender, gzip NDJSON. `429` and `503` are waited out with `Retry-After`; network errors and other `5xx` are retried with a backoff from one to thirty seconds; `400`, `401`, `403`, `413` and `415` keep the batch and try again every minute, so fixing the configuration loses nothing. The status decides: a `200` commits the batch even when the connection breaks before its summary arrives (S16-R05). Messages the server rejects in a `200` (a host outside the sender's list or the token's, a line it cannot read, an event the database refuses) are counted in `rejectedByServer`, logged with the server's reasons and not sent again.
 - Configuration: one YAML file validated with zod before anything listens (`collector.example.yml` explains every key, `collector.compose.yml` is the one `docker compose --profile collector` uses). The token comes from `COLLECTOR_TOKEN` or the file `server.token_file` names, never from the YAML.
@@ -277,9 +277,19 @@ The keys of one entry of `senders`:
 | `product` | none | The Sigma product of a `syslog` sender (`linux`); not for `fortigate` |
 | `host` | required | The request's host, and so the stream's; the host of a message that names none |
 | `hosts` | `[host]` | The hosts its messages may name: exact names or prefixes ending in `*`, without regard to ASCII case, never a regex; at most 32 of at most 256 characters. `['*']` allows any name the token allows |
+| `single_host` | `false` | The sender is `host` and no other, whatever name its messages give (S65); it goes without `hosts` |
 | `certificate_names` | none | The names its client certificate may carry, at most 16: DNS names, common names of letters, digits, `.`, `_` and `-`, or addresses without a zone. With it, the sender is accepted only on a listener with `client_ca_file`. `['*']` takes any certificate of that CA |
 | `timezone` | `UTC` | IANA zone for timestamps without an offset |
 | `messages_per_second` | `limits.messages_per_second` | The rate of each address of this sender |
+
+**The one of an installation** (S65, `managed.ts`). Nobody writes a file for it. `./deploy/ambar syslog on` starts it with `--managed` and a token of its own (`SYSLOG_TOKEN`), and which devices there are is said in the dashboard (§8.25).
+
+- It asks the server every fifteen seconds (`POST /api/collector/devices`, §9), listens over TCP and over UDP in one port, and only to the addresses of the devices. With none it listens to nobody. When the list changes the listeners start again; what waits for the server stays, but for what waited of a device that was taken out.
+- **An address is one host.** What comes from a device is of that host whatever name its messages give (`single_host`): a switch often writes its address there, or nothing, and whoever adds it should not have to know. What the message says stays in its fields. Two devices cannot have one address, and a machine that passes on what others send needs a collector with its own configuration, where each message can keep the name that it has.
+- Its token opens two doors: that question, and `POST /api/ingest` for the devices that there are, with `syslog` and `fortigate` for a source. Each device has its own limits there (requests, places and room of the day), so that one that writes without end does not use what is of the others.
+- **While the server does not answer** it goes on with the devices that it knew, which it keeps next to its spool, and begins with them if it is started then. What they send waits on its disk, 1 GiB at most; then the oldest goes.
+- **Who else sends.** With each question it tells the last twenty addresses that sent something in the last hour and are of no device, and the dashboard shows them to whoever waits for the first events of one: a firewall has many addresses and sends from the one that is nearest. Nothing of what they sent is kept, and they are what somebody wrote in a datagram, so they are only shown.
+- There is no TLS: it would need a certificate in each device. Whoever wants it writes a configuration ([SECURITY.md](SECURITY.md)).
 
 ### 2.5 Hosts and their shipper (S14)
 
@@ -667,9 +677,11 @@ The SigmaHQ regression samples are not JSON lines: each file is pretty-printed J
 
 `hosts` is the list of hosts the sender's messages may name (§2.4, S16-R08). When a message names a host, in its header here or in `devname` for FortiGate (§4.6), and no pattern matches it, the message is rejected with `host not allowed for this sender`: it is never stored under another name. Patterns are compared like a token's hosts (§9): an exact name or a prefix, without regard to ASCII case, as text. A message that names no host takes the request's host, which is not checked against the list: the collector chose it. A line that is not an envelope, and an envelope without `hosts` (a shipper's own, an older collector's), are held to the token's scope alone, which is checked after this in every case. The envelope is read once: a message that is itself the JSON text of an envelope stays the text of an event.
 
+`host` is a host name of at most 255 characters, for a sender that is one host whatever its messages say (`single_host`, §2.4, S65). The event is of that host, and the name that the message gives stays in `log.syslog.hostname`, or in `devname` and `observer.name` for FortiGate. The token's scope is checked after this too.
+
 Headers (`header.ts`): `<PRI>` (0 to 191; beyond it the line is rejected), then RFC 5424 (`VERSION TIMESTAMP HOSTNAME APP-NAME PROCID MSGID STRUCTURED-DATA MSG`, with `-` for a missing part, the structured data kept as written, a BOM before the message removed, and a MSGID longer than 32 characters cut there, between two characters, S16-R11) or RFC 3164 (`Mmm dd hh:mm:ss HOSTNAME TAG[PID]: MSG`, also with the RFC 3339 timestamp rsyslog writes in the same place, and without HOSTNAME when a tag follows the timestamp). A line without `<PRI>` is read with the RFC 3164 shapes, as a file line. A header Centinela does not know (a device's own format) leaves the whole text as the message. Timestamps without a year or an offset follow §4.1, with the receive time from the envelope, else `IngestContext.receivedAt`; a header without a timestamp gives the receive time, and a timestamp that is not a date rejects the line.
 
-The event's `host` is the header's HOSTNAME, or the request's when the header names none; a HOSTNAME its sender may not name rejects the message and is never replaced (above); `process.name` and `process.pid` come from the tag, or from APP-NAME and PROCID. For the product `linux` the message is classified like an auth.log line (§4.1), so an SSH brute force sent over syslog gives the same events, logsources and alerts as the same lines read from the file (`test/e2e/collector.test.ts`); for any other product, or none, `action` is `other`. The program maps to the service SigmaHQ uses (`sshd-session` → `sshd`, `CRON` and `crontab` (S15) → `cron`, `freshclam` → `clamav`, `guacd` → `guacamole`), and for `linux` the facility decides between `auth` (4 and 10, what `/var/log/auth.log` holds) and `syslog`; a file line has no facility, so an auth message the classifier recognizes counts as `auth`. `message` is the syslog message as received, so keyword rules search it. `db/logsources.ts` rebuilds the logsources from `syslog.product`, `process.name`, `log.syslog.facility.code` and `action`.
+The event's `host` is the one of the envelope, else the header's HOSTNAME, else the request's; a HOSTNAME its sender may not name rejects the message and is never replaced (above); `process.name` and `process.pid` come from the tag, or from APP-NAME and PROCID. For the product `linux` the message is classified like an auth.log line (§4.1), so an SSH brute force sent over syslog gives the same events, logsources and alerts as the same lines read from the file (`test/e2e/collector.test.ts`); for any other product, or none, `action` is `other`. The program maps to the service SigmaHQ uses (`sshd-session` → `sshd`, `CRON` and `crontab` (S15) → `cron`, `freshclam` → `clamav`, `guacd` → `guacamole`), and for `linux` the facility decides between `auth` (4 and 10, what `/var/log/auth.log` holds) and `syslog`; a file line has no facility, so an auth message the classifier recognizes counts as `auth`. `message` is the syslog message as received, so keyword rules search it. `db/logsources.ts` rebuilds the logsources from `syslog.product`, `process.name`, `log.syslog.facility.code` and `action`.
 
 ### 4.6 FortiGate (S16)
 
@@ -677,7 +689,7 @@ The event's `host` is the header's HOSTNAME, or the request's when the header na
 
 Pairs (`pairs.ts`): quoted values, with `\"` and `\\` escaped, or unquoted ones up to the next space, read in one pass. Keys outside `^[A-Za-z][A-Za-z0-9_-]{0,63}$` are skipped, the first value of a key wins, and at most 256 pairs are read. Every pair is a field under its FortiOS name, which is what SigmaHQ's FortiGate rules test (`action`, `cfgpath`).
 
-Time: `eventtime` (epoch seconds, milliseconds, microseconds or nanoseconds, by its number of digits; ignored outside 2000 to 2100), else `date` and `time` with `tz` (`-0500`), else the wall time in `IngestContext.timezone`, else the header's, else the receive time. Host: `devname`, else the header's, else the request's; a `devname` or header host outside the `hosts` of the envelope rejects the message (§4.5).
+Time: `eventtime` (epoch seconds, milliseconds, microseconds or nanoseconds, by its number of digits; ignored outside 2000 to 2100), else `date` and `time` with `tz` (`-0500`), else the wall time in `IngestContext.timezone`, else the header's, else the receive time. Host: the one of the envelope, else `devname`, else the header's, else the request's; a `devname` or header host outside the `hosts` of the envelope rejects the message (§4.5).
 
 | Log | action | category | outcome |
 | --- | --- | --- | --- |
@@ -1244,7 +1256,7 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
 
-Eight more are about Ámbar itself (S46, S45, S41), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+Eleven more are about Ámbar itself (S46, S45, S41, S58, S65), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
 
 | Monitor | Level | When |
 | --- | --- | --- |
@@ -1253,6 +1265,7 @@ Eight more are about Ámbar itself (S46, S45, S41), and look at the signs of §7
 | `centinela-disk-low` | high | little room is left in the disk, for ten minutes |
 | `centinela-token-spent` | high | a token brought all that it can in a day (S41, §7.7), at once |
 | `centinela-ingest-busy` | medium | those who send are told to wait, for an hour |
+| `centinela-collector-away` | high | nobody takes what the devices send by syslog, for eight minutes (S65) |
 | `centinela-lines-unread` | medium | more than half of what a host sends of a log cannot be read, for half an hour. Its dedup key has the log and the host, and the alert is of that host |
 | `centinela-host-late` | medium | the events of a host say an hour that is not the one at which they come, for an hour. Its dedup key is like the one before |
 | `centinela-copies-failing` | medium | the last copy of the database is not good, or there is none for a day and a half, for an hour (S45) |
@@ -1382,11 +1395,11 @@ The program answers `2xx` when it did it, and the case says then that it was don
 
 ### 7.7 How Ámbar itself is (S46)
 
-Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and ten of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
+Whoever looks at a dashboard without alerts has to know whether there is no attack or nobody looking. The page of Health answers that, and so do the metrics and eleven of the monitors (`packages/shared/src/status.ts`, `packages/server/src/health/`, [decisions/S46.md](decisions/S46.md)).
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
-**What can be wrong**, in the order in which it is said. While one of the first eight lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
+**What can be wrong**, in the order in which it is said. While one of the first nine lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
 
 | Code | What it is |
 | --- | --- |
@@ -1397,6 +1410,7 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 | `disk_low` | less than 5% of the disk is left, or less than 1 GB, or less than three times `DISK_RESERVE_GB`, or it will fill in less than a week |
 | `token_spent` | tokens that brought `INGEST_TOKEN_GB_PER_DAY` today, by their label (S41) |
 | `ingest_busy` | in half of the last ten minutes, somebody who sends with a valid token was told to wait (`429` or `503`) |
+| `collector_away` | there are devices that send syslog (§8.25), and the collector of the installation has not asked the server which ones for three minutes, or since it started (S65, `health/collector.ts`) |
 | `lines_unread` | more than half of the lines that a host sent of a log in the last hour, and twenty at least, are not events. With the reason of the last one |
 | `certificate_ending` | the certificate of the dashboard has less than a sixth of its time left, or three weeks, or it ended (S58, `health/certificate.ts`) |
 | `hosts_silent` | hosts past their limit (§8.3) |
@@ -2196,6 +2210,26 @@ No rule sees a line that is refused and no search finds it, and the one who is t
 
 The page of a host has them, for every account, as every account can read the events. The alert of a host whose lines cannot be read, and the list of Health, open it. A page says each reason in the language of whoever reads: `refusalOf` gives the key of its words, and a test reads the answers in the code of the parsers, so a new one needs its words in both languages.
 
+### 8.25 The devices that send syslog (S65, migration 037)
+
+```sql
+CREATE TABLE devices (
+  tenant_id  uuid REFERENCES tenants (id),
+  name       text,                            -- the host that it is, in every event of it
+  address    inet NOT NULL,                   -- the one that it sends from
+  kind       text NOT NULL CHECK (kind IN ('fortigate', 'linux', 'other')),
+  timezone   text NOT NULL,                   -- for the messages that do not say theirs
+  created_at timestamptz, created_by text,
+  PRIMARY KEY (tenant_id, name),
+  UNIQUE (tenant_id, address)
+);
+CREATE UNIQUE INDEX devices_name_key ON devices (tenant_id, lower(name));
+```
+
+A firewall, a switch or any machine on which nothing of Ámbar's can be installed. `kind` says which parser reads what it sends: that of a FortiGate (§4.6), that of syslog with the messages of a Linux (§4.5), or plain syslog. There are 200 at most.
+
+Adding one also declares its host (§8.3), so its page waits for it and says when it stops sending. Taking one out leaves what it sent. A host that sent nothing goes with it, and one that did has no limit of silence any more, so that nobody is told of what somebody decided.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. A text with a null character, or with half of another one, is a `400` wherever it comes, since PostgreSQL keeps neither. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -2208,6 +2242,7 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/status` | how Ámbar itself is (S46, §7.7) | — | `Status`: `{ at, version, startedAt, problems, steps, ingest, detection, database, disk, copy, memory, hours, days }`; `problems` have a `code` and what each one needs to be said, with 20 hosts at most and how many more there are; `steps`, `{ host, notices, noticesAdded, retention, people }`, are the first steps that are done (S43); `notices` when something got to a destination, and `noticesAdded` when there is one (S54); `copy`, `{ at, events, bytes }`, is the last good copy of the database (S45), or null; `hours` are the last 24 in pieces of ten minutes, and `days` the size of the database at the end of each of the last 30 |
 | `GET /api/metrics` | the same for Prometheus (S46, §7.7) | `Authorization: Bearer <METRICS_TOKEN>`; `401` without it, `404` when the server has none | text, version 0.0.4 of its format |
 | `POST /api/ingest` | ingest lines from agents and scripts | query `source`, `host`, `tz`, `ack` (`evaluated`, the default, or `stored`; §6.2); body `text/plain` lines or `application/x-ndjson`, optionally `Content-Encoding: gzip`; `Authorization: Bearer <token>`. `403` outside the token's scope, or when the token already delivers for 1,000 source and host pairs (§8.1); `429` and `503` with `Retry-After` (below) | `IngestSummary` |
+| `POST /api/collector/devices` | what the syslog collector of the installation asks (S65, §2.4) | `Authorization: Bearer <SYSLOG_TOKEN>`, `401` without it or when the server has none; body `{ refused: [{ address, lastSeenAt }] }`, who else sent something, 20 at most | `{ items: [{ name, address, kind, timezone }] }` |
 | `POST /api/ingest/upload` | file upload from the dashboard | query `source`, `host`, `tz`; body `text/plain` (≤ 5 MB). No token: requires the dashboard session and the CSRF header (S6), in every environment. Always answers with final counts | `IngestSummary` |
 | `GET /api/events` | search events | `from`, `to`, `q` (the search language, §8.7), `source`, `host`, `user`, `ip`, `action`, `outcome`, `cursor`, `limit` | page of `NormalizedEvent` |
 | `GET /api/events/histogram` | how many events a search finds, and when (S20) | the conditions of `/api/events`; `bucket`, `utcOffset` | `{ events, overTime: [{ t, count }] }`, only the times that have any |
@@ -2319,6 +2354,10 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | `GET /api/hosts/:name/unread` | what a host sent that nobody could read (S59, §8.24) | — ; no items for a host that Centinela does not know | `{ items: [{ source, reason, lines, firstAt, lastAt, samples: [{ at, text, cut }] }] }`, the last ones first, 50 at most |
 | `DELETE /api/hosts/:name` | take out a host that was added and never sent anything, and revoke the tokens made for it that nobody used (S54) | `404` for a host Centinela does not know, `409` for one that sent something | `204` |
 | `POST /api/hosts` | add a host with Fluent Bit (S14, §2.5) | body `{ name, system: 'linux' or 'windows', sources (those of the system; on Linux the auth log or the journal, not both, S14b), channels? (Windows: `security`, `system`, `powershell`, `defender`, `sysmon`), serverUrl, again?: true (the tokens made for it before and never used are revoked, S54) }`; `503` with `authority` in the `path` of its errors when the file of `HTTPS_CA_FILE` cannot be read | `201 { host: HostSummary, token: IngestToken, secret, config: { filename, text }, authority: { filename, text, fingerprint } or null }` (secret shown once, inside the configuration too; `authority` is the certificate that the host needs to know this server, S43) |
+| `GET /api/devices` | the devices that send syslog (S65, §8.25) | — | `{ items: Device[], collector: { on, working, lastSeenAt, port, refused: [{ address, lastSeenAt }] } }`, by name; `on` is whether the installation has a collector, `working` whether it asked in the last minute, `lastSeenAt` when it did, since this server started, and `refused` who else sends |
+| `POST /api/devices` | take syslog from one more | body `{ name, address, kind: 'fortigate', 'linux' or 'other', timezone }`; `409` with `name` or `address` in the `path` of its errors when another device has it, and past 200 | `201 Device` |
+| `PATCH /api/devices/:name` | it sends from another address, or is something else | body `{ address?, kind?, timezone? }`; `404`; `409` as above | `Device` |
+| `DELETE /api/devices/:name` | take no more from it; what it sent stays | `404` | `204` |
 | `GET /api/entities` | who the alerts are about, with their points of risk (S28, §7.2) | `kind` (`host`, the default, `user` or `address`), `q` (part of the name, the owner or the note), `show` (`risk`, the default, or `all`: the inventory too), `offset`, `limit` (50, at most 200) | `EntityList`: `{ items: Entity[], total, atRisk: { host, user, address }, full, countries }`, those with more points first |
 | `GET /api/entities/:kind/:name` | one of them, also when nothing is known of it | — | `EntityDetail`: `{ entity, reasons, alerts, countries, threats }`; `reasons` are the parts of the sum, `alerts` the newest 100 that are counted, and `threats` the lists that have the address (§5.13) |
 | `PATCH /api/entities/:kind/:name` | what the organization says of it | body `{ importance?, owner?, note? }`; `400` for an account that every machine has, `409` past 20,000 names | `Entity` |
@@ -2353,9 +2392,9 @@ The reference has every field of every endpoint, with who can use it: [api/](api
 | --- | --- | --- |
 | `viewer` | sees what the analysts work with, and changes nothing | every `GET` that is not below |
 | `analyst` | works with alerts and rules, and takes events in and out | `PATCH /api/alerts/:id`, `POST /api/alerts/bulk`, `POST /api/cases`, `PATCH /api/cases/:id`, `POST /api/cases/:id/alerts`, `POST /api/cases/:id/alerts/remove`, `POST /api/cases/:id/comments`, `POST /api/cases/:id/close`, `POST /api/cases/:id/reopen`, `GET /api/cases/:id/summary`, `POST /api/cases/:id/summary`, `GET /api/cases/:id/evidence`, `POST /api/cases/:id/tasks`, `PATCH /api/cases/:id/tasks/:taskId`, `POST /api/cases/:id/runs`, `POST /api/cases/:id/runs/:runId/approve`, `POST /api/cases/:id/runs/:runId/reject`, `POST /api/searches`, `DELETE /api/searches/:id`, `GET /api/events/export`, `POST /api/ingest/upload`, `POST /api/archive/restore`, `POST /api/archive/release`, `GET /api/rules/new`, `POST /api/rules/check`, `POST /api/rules/try`, `POST /api/rules`, `PATCH /api/rules/:id`, `PUT /api/rules/:id`, `DELETE /api/rules/:id`, `POST /api/rules/:id/hunt`, `POST /api/rules/:id/hunt/stop`, `POST /api/exceptions`, `POST /api/exceptions/reach`, `PATCH /api/exceptions/:id`, `POST /api/exceptions/:id/end`, `PATCH /api/entities/:kind/:name`, `GET /api/inventory`, `POST /api/inventory`, `POST /api/indicators/lists`, `PATCH /api/indicators/lists/:id`, `DELETE /api/indicators/lists/:id`, `POST /api/indicators/lists/:id/file` |
-| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/keys`, `POST /api/keys/:id/revoke`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `DELETE /api/hosts/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
+| `admin` | decides who enters and what is connected, and reads the audit log | `GET /api/accounts`, `POST /api/accounts`, `PATCH /api/accounts/:id`, `POST /api/accounts/:id/password`, `POST /api/accounts/:id/second-factor/off`, `GET /api/keys`, `POST /api/keys/:id/revoke`, `GET /api/tokens`, `POST /api/tokens`, `POST /api/tokens/:id/revoke`, `GET /api/audit`, `GET /api/audit/check`, `POST /api/audit/check`, `POST /api/audit/accept`, `POST /api/hosts`, `PATCH /api/hosts/:name`, `DELETE /api/hosts/:name`, `POST /api/devices`, `PATCH /api/devices/:name`, `DELETE /api/devices/:name`, `POST /api/connectors`, `PATCH /api/connectors/:id`, `DELETE /api/connectors/:id`, `POST /api/connectors/:id/test`, `POST /api/destinations`, `PATCH /api/destinations/:id`, `DELETE /api/destinations/:id`, `POST /api/destinations/:id/test`, `POST /api/actions`, `PATCH /api/actions/:id`, `DELETE /api/actions/:id`, `POST /api/actions/:id/test` |
 
-`GET /api/health`, `/api/auth/login` with what is under it, and `/api/auth/setup` need no session, `POST /api/ingest` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
+`GET /api/health`, `/api/auth/login` with what is under it, and `/api/auth/setup` need no session, `POST /api/ingest`, `POST /api/collector/devices` and `GET /api/metrics` need a token of their own, and the other `/api/auth/` endpoints are for one's own account, whatever its role.
 
 Cases (S33, §7.3): the `409` of a change says why in the `path` of its errors, for the dashboard to put it in words: `in-other-case` (with the numbers of those cases in `message`), `too-many-alerts`, `closed`, `not-closed` or `owner` (an account that cannot have a case); of its tasks and actions (S36), `too-many-tasks`, `action-off`, `action-changed`, `asked-already`, `not-waiting` or `own-request`; and of its summary (S37), `other-facts`. When one of the alerts cannot be brought, none is. Each change is written in one transaction with its row in the audit log: `case.open`, `case.update`, `case.comment` (that somebody wrote, and how much, not what), `case.close` (with the alerts that it closed and the requests for an action that it said no to) and `case.reopen`, with the number of the case; `case.task`; `case.summary`, with the service, the model, whether it had what people wrote and the SHA-256 of what was sent; and of an action `action.ask`, `action.approve` and `action.reject`, with the run, its target and who asked for it, and `action.run`, of nobody, with what came of it.
 
@@ -2367,9 +2406,11 @@ Connectors (S17, §2.6): every route is behind the dashboard session, and change
 
 `POST /api/hosts` checks the server address before it stores anything (`400` with the error on `serverUrl`), then in one transaction declares the host, creates a token labelled `host <name>` scoped to the sources chosen and to the host's name alone, lower-cased (`web-01`, never `web-01.*`: a wider scope let one host's token write for another host whose name extends it, S14-R08), and records `host.create` and `token.create` in the audit log. Adding a host that exists gives it another token; the old one stays until it is revoked. `PATCH` records `host.update`; the alert detail answers `{ alert, rule, monitor, events }`, with `monitor` (`MonitorMeta`, §7.1) for a `system` alert and `rule` null.
 
+Devices (S65, §8.25): each change is written in one transaction with its row in the audit log, `device.create`, `device.update` and `device.delete`, with the address and what the device is. The collector follows it in fifteen seconds at most.
+
 **While the database cannot be used** (S46): any request that needs it is answered `503` with `Retry-After: 10`, whatever the reason: it is starting, its disk is full, it has no connection left or nobody can reach it (`db/away.ts`). A shipper keeps its events with a `503`, and there are some that drop what was answered with a `500`. That one is left for what nobody expected. Its `errors` name the path `database`, and with that the dashboard says that it is the database, also in the sign-in page, where the other `503` is a server that is busy checking passwords.
 
-Since S6 every endpoint except `GET /api/health`, `POST /api/ingest` and `GET /api/metrics` (bearer tokens), `/api/auth/login` with what is under it, and `/api/auth/setup` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
+Since S6 every endpoint except `GET /api/health`, `POST /api/ingest`, `POST /api/collector/devices` and `GET /api/metrics` (bearer tokens), `/api/auth/login` with what is under it, and `/api/auth/setup` requires the dashboard session (`401` without it); state-changing requests also need the `X-CSRF-Token` header (`403` without it). See `docs/SECURITY.md`.
 
 **`POST /api/ingest` in detail (S11).** One request carries one source and one host. The checks run in this order, and every one before the body answers without reading it:
 
@@ -2546,6 +2587,8 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `DATABASE_URL` | `postgres://centinela:centinela@localhost:5432/centinela` | |
 | `LOG_LEVEL` | `info` | pino level |
 | `INGEST_TOKEN` | `dev-ingest-token-change-me` | required, at least 32 characters, in production |
+| `SYSLOG_TOKEN` | none | S65; what the syslog collector of the installation shows to the server (§2.4), at least 32 characters in production and never the `INGEST_TOKEN`. Unset, there is no such collector. `./deploy/ambar syslog on` writes it |
+| `SYSLOG_PORT` | `514` | S65; where the devices send, over TCP and UDP, which the dashboard tells whoever adds one |
 | `RULES_DIR` | `./rules` | |
 | `CONTENT_DIR` | `./content` | S7 |
 | `TRUST_PROXY` | `false` | set when behind a reverse proxy (rate limiting, lockout and audit by client IP): a hop count (1–32) or a comma-separated list of proxy addresses, subnets or `loopback`/`linklocal`/`uniquelocal`; `true` is refused (S6) |

@@ -155,6 +155,13 @@ More arrives than it can take, and those who send are told to wait.
 | `code` | `ingest_busy` |  |
 | `refused` | number |  |
 
+Nobody takes what the devices send by syslog: the collector does not ask any more.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `collector_away` |  |
+| `since` | time |  |
+
 | Field | What it is | |
 | --- | --- | --- |
 | `code` | `lines_unread` |  |

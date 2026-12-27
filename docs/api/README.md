@@ -182,6 +182,11 @@ Where events come from, and who is told.
 | [`PATCH /api/hosts/{name}`](what-is-connected.md#patch-apihostsname) | After how long without sending it raises an alert, and a note | administrators |
 | [`DELETE /api/hosts/{name}`](what-is-connected.md#delete-apihostsname) | Take out one that was added and never sent anything, with its keys | administrators |
 | [`GET /api/hosts/{name}/unread`](what-is-connected.md#get-apihostsnameunread) | What it sent that could not be read, by the reason, with some of the lines | whoever can look |
+| [`GET /api/devices`](what-is-connected.md#get-apidevices) | The devices that send syslog, and whether the collector of the installation works | whoever can look |
+| [`POST /api/devices`](what-is-connected.md#post-apidevices) | Take syslog from one more device: a firewall, a switch | administrators |
+| [`PATCH /api/devices/{name}`](what-is-connected.md#patch-apidevicesname) | Change what a device is, or the address that it sends from | administrators |
+| [`DELETE /api/devices/{name}`](what-is-connected.md#delete-apidevicesname) | Take no more syslog from a device. What it sent stays | administrators |
+| [`POST /api/collector/devices`](what-is-connected.md#post-apicollectordevices) | What the syslog collector asks every few seconds, with `SYSLOG_TOKEN`: from whom to take messages. It says who else sent some | a program, with its token |
 | [`GET /api/connectors`](what-is-connected.md#get-apiconnectors) | The connectors, which read from a service by themselves | whoever can look |
 | [`POST /api/connectors`](what-is-connected.md#post-apiconnectors) | Add a connector | administrators |
 | [`PATCH /api/connectors/{id}`](what-is-connected.md#patch-apiconnectorsid) | Change a connector, or turn it on or off | administrators |
