@@ -1,0 +1,167 @@
+{
+  "rule": {
+    "id": "0ec61b13-b726-41cf-8b6b-32ee90788d8e",
+    "title": "Administrator sign-in on a FortiGate from the Internet",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/fortigate/fortigate_admin_login_from_internet.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1133",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien entró como administrador en un FortiGate desde una dirección de Internet. Puede ser quien lo administra desde fuera, o alguien que lo tomó.",
+      "what_it_detects": "El mensaje Admin login successful (logid 0100032001) con una source.ip que no es de una red privada, ni la del propio equipo, ni de las que usan las VPN (100.64.0.0/10). En Ámbar: event.action = admin_login y event.outcome = success.",
+      "why_it_matters": "Quien administra el firewall puede abrir la red, crear cuentas de VPN y llevarse la configuración con las contraseñas protegidas. Así entraron los ataques de 2024 a 2026 contra FortiGate: con una contraseña robada, o con fallas que se saltan el inicio de sesión como CVE-2024-55591 y CVE-2025-59718 (MITRE ATT&CK T1133 y T1078).",
+      "triage_steps": [
+        "Pregunte a quien administra el firewall si fue él, y desde dónde. Hágalo por teléfono o en persona, no por un correo que otro pueda leer.",
+        "Anote source.ip, user.name, method y profile. En los ataques conocidos method es jsconsole o sso, y la dirección es de un proveedor de alojamiento, o una que no puede ser, como 1.1.1.1 u 8.8.8.8.",
+        "Busque lo que hizo después el mismo user.name: config_download (se llevó la configuración) y config_change con cfgpath system.admin, user.local, user.group, vpn.ssl.settings o firewall.policy.",
+        "Compare la hora con las de sus entradas anteriores, y busque la misma source.ip en la VPN.",
+        "Mire la versión de FortiOS en el FortiGate y si está entre las afectadas por los avisos de Fortinet."
+      ],
+      "false_positives": [
+        "Un proveedor que administra el firewall desde su oficina. Haga una excepción con su dirección, y no con toda la regla.",
+        "Un administrador que entró desde su casa o desde el teléfono."
+      ],
+      "response_steps": [
+        "Si nadie lo reconoce, guarde primero lo que hace falta para saber qué pasó: la configuración actual y los registros del FortiGate, que en los modelos sin disco se pierden al reiniciarlo.",
+        "Quite de Internet la administración (HTTPS y SSH en la interfaz de fuera) o limítela con trusted hosts en todos los administradores: basta uno sin ellos para que la página responda a cualquiera.",
+        "Cierre las sesiones de administrador, borre las cuentas que nadie creó y cambie las contraseñas de las demás.",
+        "Compare la configuración con una copia anterior: administradores, usuarios y grupos de la VPN, reglas, y scripts y automatizaciones.",
+        "Si se llevó la configuración, cambie todo lo que hay en ella: contraseñas de la VPN, claves de los túneles, y la cuenta con la que el FortiGate pregunta al directorio.",
+        "Actualice FortiOS. Si no usa el inicio de sesión con FortiCloud, desactívelo."
+      ],
+      "severity_rationale": "Nivel alto: un firewall que se administra desde dentro no escribe este mensaje nunca, y quien lo toma lo deja antes que ningún otro. No es crítico porque hay quien lo administra desde fuera."
+    },
+    "en": {
+      "summary": "Somebody got into a FortiGate as an administrator from an address of the Internet. It can be whoever manages it from outside, or somebody who took it over.",
+      "what_it_detects": "The message Admin login successful (logid 0100032001) with a source.ip that is not of a private network, nor the one of the machine itself, nor of the ones that VPNs use (100.64.0.0/10). In Ámbar: event.action = admin_login and event.outcome = success.",
+      "why_it_matters": "Whoever manages the firewall can open the network, make accounts of the VPN and take the configuration with the protected passwords. That is how the attacks of 2024 to 2026 against FortiGate got in: with a stolen password, or with flaws that skip the sign-in such as CVE-2024-55591 and CVE-2025-59718 (MITRE ATT&CK T1133 and T1078).",
+      "triage_steps": [
+        "Ask whoever manages the firewall whether it was them, and from where. Do it by telephone or in person, and not by a mail that somebody else can read.",
+        "Write down source.ip, user.name, method and profile. In the known attacks method is jsconsole or sso, and the address is of a hosting provider, or one that cannot be, such as 1.1.1.1 or 8.8.8.8.",
+        "Look for what the same user.name did afterwards: config_download (they took the configuration) and config_change with cfgpath system.admin, user.local, user.group, vpn.ssl.settings or firewall.policy.",
+        "Compare the time with the ones of the times that they got in before, and look for the same source.ip in the VPN.",
+        "See the version of FortiOS on the FortiGate, and whether it is one of those affected by the notices of Fortinet."
+      ],
+      "false_positives": [
+        "A provider that manages the firewall from its own office. Make an exception with its address, and not with the whole rule.",
+        "An administrator who got in from home or from the telephone."
+      ],
+      "response_steps": [
+        "If nobody recognizes it, save first what is needed to know what happened: the current configuration and the logs of the FortiGate, which in the models without a disk are lost when it restarts.",
+        "Take the administration off the Internet (HTTPS and SSH on the outside interface), or limit it with trusted hosts in every administrator: one without them is enough for the page to answer anybody.",
+        "End the sessions of administrators, delete the accounts that nobody made and change the passwords of the others.",
+        "Compare the configuration with an earlier copy: administrators, users and groups of the VPN, policies, and scripts and automations.",
+        "If they took the configuration, change everything that is in it: passwords of the VPN, keys of the tunnels, and the account with which the FortiGate asks the directory.",
+        "Update FortiOS. If the sign-in with FortiCloud is not used, turn it off."
+      ],
+      "severity_rationale": "High level: a firewall that is managed from inside never writes this message, and whoever takes it over leaves it before any other. It is not critical because some people do manage it from outside."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "With an account of FortiCloud, as in the attacks of December 2025",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032001",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "203.0.113.77",
+          "action": "login",
+          "status": "success",
+          "method": "sso",
+          "profile": "super_admin"
+        }
+      },
+      {
+        "description": "By the console of the page",
+        "event": {
+          "@timestamp": "2026-12-26T14:06:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032001",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "198.51.100.23",
+          "action": "login",
+          "status": "success",
+          "method": "jsconsole",
+          "profile": "super_admin"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "From the network of the office",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032001",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "action": "login",
+          "status": "success",
+          "method": "https"
+        }
+      },
+      {
+        "description": "With a cable, which has no address",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032001",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "action": "login",
+          "status": "success",
+          "method": "console"
+        }
+      },
+      {
+        "description": "Somebody from the Internet who does not get in",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032002",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "203.0.113.77",
+          "action": "login",
+          "status": "failed",
+          "method": "https"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

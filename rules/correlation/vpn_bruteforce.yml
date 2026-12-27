@@ -1,0 +1,27 @@
+title: VPN brute force against one account
+id: 218a779f-8da9-421e-8367-d6e759f2b34d
+name: centinela-vpn-bruteforce
+status: experimental
+description: Ten or more failed sign-ins of one account in the VPN of one firewall within thirty minutes, from any number of addresses. It is counted by account because a FortiGate already slows down each address.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+author: DavidRamPari
+date: 2026-12-26
+correlation:
+    type: event_count
+    rules:
+        - centinela-fortigate-vpn-login-failure
+    group-by:
+        - user.name
+        - host.name
+    timespan: 30m
+    condition:
+        gte: 10
+    generate: false
+level: high
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+falsepositives:
+    - A VPN client that connects by itself and goes on with a password that was changed
+    - A user who forgot a new password

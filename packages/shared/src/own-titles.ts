@@ -45,6 +45,14 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
     'Inicio de sesión correcto en el dominio de Windows (Kerberos)',
   '7319e9c6-51aa-4b0e-8b88-ff38bc528b7f':
     'Inicio de sesión fallido en el dominio de Windows (NTLM)',
+  '84c7f69e-f884-4006-9092-9fb3817ed2bd': 'Inicio de sesión fallido en la VPN de un FortiGate',
+  '70a8f6ad-7ff9-480c-9f2c-3f3ac5892332': 'Entrada en la VPN de un FortiGate',
+  '20c6e212-7d9b-43da-9b84-1284cb2f3f8b':
+    'Inicio de sesión fallido de un administrador en un FortiGate',
+  '4ad33a16-9f4c-43c7-88e2-74fae16e5087': 'Entrada de un administrador en un FortiGate',
+  '0ec61b13-b726-41cf-8b6b-32ee90788d8e':
+    'Entrada de un administrador en un FortiGate desde Internet',
+  'eb6cb574-897a-4f31-a267-a9db932254d3': 'Configuración de un FortiGate descargada',
   // rules/correlation
   'cb90ae8a-dbb1-486d-8bee-b125b86ba27b':
     'Muchos inicios de sesión fallidos en una cuenta de Microsoft 365',
@@ -66,6 +74,17 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   '5de94235-dad6-4a5f-af4f-b99a4628c0e0': 'Fuerza bruta por Kerberos contra una cuenta',
   '80887b71-8022-4b4f-8203-a3ea29da4ec9':
     'Entrada en el dominio de Windows después de una fuerza bruta por Kerberos',
+  'd8938ce0-deba-426b-81d9-501edcdad456': 'Muchas cuentas de la VPN probadas desde una dirección',
+  '32fa5d1b-8d3f-4ad2-a134-e2f5b2b9abc6': 'Entrada en la VPN después de probar muchas cuentas',
+  '4a284492-091a-4af2-97f0-674d0ff12423':
+    'Muchas cuentas de la VPN probadas desde muchas direcciones',
+  '218a779f-8da9-421e-8367-d6e759f2b34d': 'Fuerza bruta contra una cuenta de la VPN',
+  'e07fa165-2a48-47dc-92d9-2322d88c6886':
+    'Entrada en la VPN después de una fuerza bruta contra la cuenta',
+  '477451c4-21d3-4c91-a067-07341bcb1ee7':
+    'Fuerza bruta contra la administración de un firewall desde una dirección',
+  '457dc74a-8fdf-4053-9d7a-8f597c0ea86a':
+    'Entrada de un administrador en un firewall después de una fuerza bruta',
   // The monitors (ARCHITECTURE §7.1)
   'centinela-archive-stuck': 'El archivo de eventos no funciona',
   'centinela-host-silent': 'Un host dejó de enviar eventos',

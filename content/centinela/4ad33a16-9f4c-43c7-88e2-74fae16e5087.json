@@ -1,0 +1,117 @@
+{
+  "rule": {
+    "id": "4ad33a16-9f4c-43c7-88e2-74fae16e5087",
+    "title": "Administrator sign-in on a FortiGate",
+    "level": "informational",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/fortigate/fortigate_admin_login_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Un administrador entró en un FortiGate. Es un bloque base para la correlación que mira si entró quien estaba probando contraseñas, y no genera alertas por sí solo.",
+      "what_it_detects": "El mensaje Admin login successful (logid 0100032001) del registro de eventos de un FortiGate. En Ámbar tiene event.action = admin_login y event.outcome = success. En method dice por dónde: https, ssh, console, jsconsole (la consola de la página) o sso (una cuenta de FortiCloud o de otro proveedor).",
+      "why_it_matters": "Es lo que hace quien administra el firewall, y también lo primero que deja quien lo toma (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Anote user.name, source.ip, method y profile, que dice cuánto puede hacer.",
+        "Busque los config_change y los config_download del mismo administrador en la hora siguiente.",
+        "Pregunte a quien lo administra si fue él."
+      ],
+      "false_positives": [
+        "Todo el que administra el firewall."
+      ],
+      "response_steps": [
+        "Por sí solo no hay nada que hacer.",
+        "Si nadie lo reconoce, siga la guía de la entrada desde Internet: guarde la configuración y los registros, cierre la sesión y revise las cuentas."
+      ],
+      "severity_rationale": "Nivel informativo: es la actividad normal de quien administra el firewall."
+    },
+    "en": {
+      "summary": "An administrator got into a FortiGate. It is a building block for the correlation that looks at whether whoever was trying passwords got in, and it does not alert on its own.",
+      "what_it_detects": "The message Admin login successful (logid 0100032001) of the event log of a FortiGate. In Ámbar it has event.action = admin_login and event.outcome = success. method says which way: https, ssh, console, jsconsole (the console of the page) or sso (an account of FortiCloud or of another provider).",
+      "why_it_matters": "It is what whoever manages the firewall does, and also the first thing that is left by whoever takes it over (MITRE ATT&CK T1078).",
+      "triage_steps": [
+        "Write down user.name, source.ip, method and profile, which says how much they can do.",
+        "Look for the config_change and the config_download of the same administrator in the hour after.",
+        "Ask whoever manages it whether it was them."
+      ],
+      "false_positives": [
+        "Everybody who manages the firewall."
+      ],
+      "response_steps": [
+        "On its own there is nothing to do.",
+        "If nobody recognizes it, follow the guide of the sign-in from the Internet: save the configuration and the logs, end the session and review the accounts."
+      ],
+      "severity_rationale": "Informational: it is the normal activity of whoever manages the firewall."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "From the network of the office",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "success",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032001",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "action": "login",
+          "status": "success",
+          "method": "https",
+          "profile": "super_admin"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "Somebody who does not get in",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_login",
+          "event.outcome": "failure",
+          "event.category": "authentication",
+          "type": "event",
+          "logid": "0100032002",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "action": "login",
+          "status": "failed",
+          "method": "https"
+        }
+      },
+      {
+        "description": "An administrator who leaves",
+        "event": {
+          "@timestamp": "2026-12-26T14:03:12Z",
+          "event.action": "admin_logout",
+          "event.outcome": "success",
+          "event.category": "session",
+          "type": "event",
+          "logid": "0100032003",
+          "host.name": "fw-01",
+          "user.name": "admin",
+          "source.ip": "10.20.0.5",
+          "action": "logout",
+          "status": "success"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

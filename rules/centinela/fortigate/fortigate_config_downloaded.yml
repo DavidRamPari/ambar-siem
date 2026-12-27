@@ -1,0 +1,27 @@
+title: Configuration of a FortiGate downloaded
+id: eb6cb574-897a-4f31-a267-a9db932254d3
+name: centinela-fortigate-config-downloaded
+status: experimental
+description: Somebody took the whole configuration of a FortiGate out of it, from its page (message 32095, or 32145 in older versions) or by SCP (32143). It has the accounts of the VPN with their protected passwords, the keys of the tunnels and the plan of the network, and it is the first thing that many attackers take.
+references:
+    - https://attack.mitre.org/techniques/T1602/002/
+    - https://community.fortinet.com/t5/FortiGate/Technical-Tip-Configuring-an-automation-stich-to-send-e-mail/ta-p/344302
+    - https://arcticwolf.com/resources/blog/arctic-wolf-observes-malicious-configuration-changes-fortinet-fortigate-devices-via-sso-accounts/
+author: DavidRamPari
+date: 2026-12-26
+tags:
+    - attack.collection
+    - attack.t1602.002
+logsource:
+    product: fortigate
+    service: event
+detection:
+    selection:
+        event.action: config_download
+    filter_failed:
+        event.outcome: failure
+    condition: selection and not filter_failed
+falsepositives:
+    - An administrator who keeps a copy, for example before an update
+    - A program that keeps the copies of the firewalls
+level: medium

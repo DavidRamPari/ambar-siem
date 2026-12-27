@@ -1,0 +1,70 @@
+{
+  "rule": {
+    "id": "e07fa165-2a48-47dc-92d9-2322d88c6886",
+    "title": "VPN sign-in after a brute force against the account",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/vpn_bruteforce_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001",
+      "T1133",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una cuenta que había fallado diez veces o más en la VPN entró. Puede ser su dueño, que por fin puso bien la contraseña, o quien la estaba adivinando.",
+      "what_it_detects": "Correlación temporal_ordered agrupada por user.name y host.name: primero centinela-vpn-bruteforce y después, dentro de una hora, un vpn_tunnel_up de la misma cuenta en el mismo firewall, desde cualquier dirección.",
+      "why_it_matters": "Si no fue el dueño, hay alguien dentro de la red con una cuenta que funciona (MITRE ATT&CK T1133 y T1078).",
+      "triage_steps": [
+        "Compare la source.ip de la entrada con las de los fallos y con las que esa persona usa siempre. Si la entrada viene de una dirección de los fallos que no es la suya, trátelo como un ataque.",
+        "Llame al dueño y pregúntele si se conectó y desde dónde. No le escriba al correo, que puede estar en manos de otro.",
+        "Anote tunnelip, la dirección que tiene dentro de la red, y busque lo que hizo en los demás equipos desde esa hora.",
+        "Mire si la contraseña de la cuenta se cambió justo antes: explica los fallos y la entrada."
+      ],
+      "false_positives": [
+        "Alguien que olvidó su contraseña nueva y al final entró.",
+        "Un cliente de VPN que siguió con la contraseña vieja hasta que alguien le puso la nueva."
+      ],
+      "response_steps": [
+        "Si el dueño no fue, cierre la sesión de la VPN en el FortiGate y desactive la cuenta. Es lo primero, porque mientras siga abierta está dentro.",
+        "Cambie la contraseña en todos los sitios donde sirva, y guarde los registros del FortiGate y de los equipos a los que llegó.",
+        "Trate como comprometidos los equipos en los que esa dirección inició sesión: anote sus procesos y conexiones, y aíslelos.",
+        "Ponga segundo factor en la VPN antes de volver a activar la cuenta."
+      ],
+      "severity_rationale": "Nivel alto, y no crítico, porque muchas veces es el dueño. Se sabe con una llamada, y hay que hacerla enseguida."
+    },
+    "en": {
+      "summary": "An account that had failed ten times or more in the VPN got in. It can be its owner, who got the password right at last, or whoever was guessing it.",
+      "what_it_detects": "A temporal_ordered correlation grouped by user.name and host.name: first centinela-vpn-bruteforce and then, within an hour, a vpn_tunnel_up of the same account on the same firewall, from any address.",
+      "why_it_matters": "If it was not the owner, there is somebody inside of the network with an account that works (MITRE ATT&CK T1133 and T1078).",
+      "triage_steps": [
+        "Compare the source.ip of the sign-in with those of the failures and with the ones that this person always uses. If it comes from an address of the failures that is not theirs, treat it as an attack.",
+        "Call the owner and ask whether they connected, and from where. Do not write to their mail, which can be in the hands of somebody else.",
+        "Write down tunnelip, the address that it has inside of the network, and look for what it did on the other machines from that time on.",
+        "See whether the password of the account was changed just before: it explains the failures and the sign-in."
+      ],
+      "false_positives": [
+        "Somebody who forgot their new password and got in at last.",
+        "A VPN client that went on with the old password until somebody gave it the new one."
+      ],
+      "response_steps": [
+        "If it was not the owner, end the session of the VPN on the FortiGate and disable the account. It comes first, because while it is open they are inside.",
+        "Change the password everywhere that it works, and save the logs of the FortiGate and of the machines that it got to.",
+        "Treat the machines where that address signed in as compromised: write down their processes and connections, and isolate them.",
+        "Put a second factor in the VPN before you enable the account again."
+      ],
+      "severity_rationale": "High level, and not critical, because many times it is the owner. One call tells, and it has to be made right away."
+    }
+  },
+  "generated": {
+    "tool": "session S64",
+    "model": "AI assistant",
+    "at": "2026-12-27T04:40:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}
