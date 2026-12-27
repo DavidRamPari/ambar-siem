@@ -5,8 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: ['packages/*'],
-    // Most of what they do is wait for PostgreSQL, and by default there is one worker less than
-    // processors: on two of them, one file at a time (S67-09).
+    // They wait almost half of the time, for PostgreSQL above all, and by default there is one
+    // worker less than processors: on two of them, one file at a time (S67-09).
     maxWorkers: availableParallelism() + 1,
   },
 });
