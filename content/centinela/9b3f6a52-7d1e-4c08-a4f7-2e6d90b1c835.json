@@ -1,0 +1,76 @@
+{
+  "rule": {
+    "id": "9b3f6a52-7d1e-4c08-a4f7-2e6d90b1c835",
+    "title": "Windows password spraying from a single source",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/win_password_spraying.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.003"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una sola dirección falló al entrar en Windows con al menos diez usuarios distintos en diez minutos. Suele ser alguien que prueba una o dos contraseñas comunes en cada cuenta, para no bloquear ninguna.",
+      "what_it_detects": "Correlación value_count sobre centinela-win-logon-failure (evento 4625), agrupada por source.ip: 10 o más valores distintos de user.name en 10 minutos, en un host o en varios. Solo cuentan los inicios de sesión de red (SMB, RDP, WinRM), porque los de consola no tienen dirección de origen.",
+      "why_it_matters": "En una organización con muchas cuentas, alguna tiene una contraseña fácil (MITRE ATT&CK T1110.003). Con pocos intentos en cada una no se bloquea nadie y nadie se queja. Desde dentro de la red, es lo que hace quien ya controla un equipo y busca una cuenta con más permisos.",
+      "triage_steps": [
+        "Abra los eventos en orden. Anote source.ip, los host.name y los user.name, el tipo de logon (3 red, 10 RDP) y el SubStatus: 0xc0000064 es que el usuario no existe y 0xc000006a que la contraseña no era esa.",
+        "Vea si los nombres existen en la organización. Si casi todos existen, quien lo hace ya tiene la lista de usuarios.",
+        "Identifique la source.ip: un equipo de la organización, una puerta de enlace de Escritorio remoto o una VPN por donde llegan muchas personas, o una dirección de fuera.",
+        "Busque inicios de sesión correctos (4624) de las cuentas que se probaron, desde esa source.ip o desde otra, durante los intentos y en las horas siguientes.",
+        "Si es un equipo de dentro, mire qué programa se conectaba (Sysmon ID 3) y con qué usuario, y qué pasó en él antes.",
+        "Busque la misma source.ip en otras alertas, y las mismas cuentas desde otras direcciones: a veces se reparte entre varias."
+      ],
+      "false_positives": [
+        "Una puerta de enlace de Escritorio remoto, un proxy o una VPN por donde muchas personas llegan con una sola dirección, donde varias se equivocan a la vez, sobre todo al empezar el día.",
+        "Un escáner de vulnerabilidades o una prueba de intrusión autorizados.",
+        "Un programa que guarda las contraseñas de muchas cuentas de servicio y las tiene vencidas."
+      ],
+      "response_steps": [
+        "Si nadie lo autorizó y la dirección es de fuera, bloquéela, y quite de Internet el servicio por el que llegó si no tiene que estar ahí.",
+        "Si es un equipo de dentro, capture su memoria si es posible, anote sus procesos y conexiones, y aíslelo.",
+        "Si alguna de las cuentas entró, trátela como comprometida: anote lo que tiene abierto, cambie su contraseña, cierre sus sesiones y revise a dónde llegó.",
+        "Pida una contraseña nueva a las cuentas que se probaron y tienen una fácil o vieja.",
+        "Active el segundo factor en lo que se alcanza desde fuera, y el bloqueo de cuentas si no lo está."
+      ],
+      "severity_rationale": "Nivel alto: diez cuentas distintas desde una dirección pocas veces son diez errores. No es crítico porque todavía nadie entró."
+    },
+    "en": {
+      "summary": "One address failed to sign in to Windows with at least ten different users within ten minutes. It is usually somebody who tries one or two common passwords in each account, so that none is locked out.",
+      "what_it_detects": "A value_count correlation over centinela-win-logon-failure (event 4625), grouped by source.ip: 10 or more distinct values of user.name within 10 minutes, on one host or on several. Only network sign-ins (SMB, RDP, WinRM) count, because those at the console have no source address.",
+      "why_it_matters": "In an organization with many accounts, one of them has an easy password (MITRE ATT&CK T1110.003). With few attempts in each one nobody is locked out and nobody complains. From inside of the network, it is what somebody does who already controls a machine and looks for an account with more permissions.",
+      "triage_steps": [
+        "Open the events in order. Write down source.ip, the host.name and user.name values, the logon type (3 network, 10 RDP) and the SubStatus: 0xc0000064 is that the user does not exist, and 0xc000006a that the password was not that one.",
+        "See whether the names exist in the organization. If nearly all of them do, whoever does this already has the list of users.",
+        "Identify the source.ip: a machine of the organization, a Remote Desktop gateway or a VPN through which many people arrive, or an address from outside.",
+        "Search for successful sign-ins (4624) of the accounts that were tried, from that source.ip or from another, during the attempts and in the hours after.",
+        "If it is a machine inside, look at which program was connecting (Sysmon ID 3) and with which user, and at what happened on it before.",
+        "Look for the same source.ip in other alerts, and for the same accounts from other addresses: sometimes it is shared out among several."
+      ],
+      "false_positives": [
+        "A Remote Desktop gateway, a proxy or a VPN through which many people arrive with one address, where several mistype at once, above all when the day begins.",
+        "An authorized vulnerability scanner or penetration test.",
+        "A program that keeps the passwords of many service accounts and has them expired."
+      ],
+      "response_steps": [
+        "If nobody authorized it and the address is from outside, block it, and take the service it arrived through off the Internet if it does not have to be there.",
+        "If it is a machine inside, capture its memory if possible, write down its processes and connections, and isolate it.",
+        "If any of the accounts got in, treat it as compromised: write down what it has open, change its password, end its sessions and review where it got to.",
+        "Ask for a new password in the accounts that were tried and have an easy or an old one.",
+        "Turn on the second factor in what can be reached from outside, and the lockout of accounts if it is not on."
+      ],
+      "severity_rationale": "High level: ten different accounts from one address are seldom ten mistakes. It is not critical because nobody got in yet."
+    }
+  },
+  "generated": {
+    "tool": "session S62",
+    "model": "AI assistant",
+    "at": "2026-12-27T02:45:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

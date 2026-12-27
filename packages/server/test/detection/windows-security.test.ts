@@ -95,6 +95,28 @@ describe('Windows sign-in family', () => {
     expect(fired).toContain('centinela-win-bruteforce-success');
   });
 
+  it('neither a connection without a user nor a machine by itself is somebody who got in (S62)', () => {
+    const ip = '10.20.10.87';
+    const enters = (user: string, sid: string) =>
+      alerting([
+        ...failures(12, ip),
+        securityLine(4624, START + 90_000, {
+          TargetUserSid: sid,
+          TargetUserName: user,
+          LogonType: '3',
+          IpAddress: ip,
+          IpPort: '50123',
+        }),
+      ]);
+    const success = 'centinela-win-bruteforce-success';
+    // Some tools that try passwords over SMB begin with one of these, whatever Windows calls it.
+    expect(enters('ANONYMOUS LOGON', 'S-1-5-7')).not.toContain(success);
+    expect(enters('INICIO DE SESIÓN ANÓNIMO', 'S-1-5-7')).not.toContain(success);
+    const domain = 'S-1-5-21-1004336348-1177238915-682003330';
+    expect(enters('WS-0187$', `${domain}-1602`)).not.toContain(success);
+    expect(enters('soporte', `${domain}-1108`)).toContain(success);
+  });
+
   it('typos and successes without a brute force alert on nothing of the family', () => {
     const lines = [
       logon(4625, START, '10.20.10.87'),
@@ -103,6 +125,22 @@ describe('Windows sign-in family', () => {
     ];
     const fired = alerting(lines);
     expect(fired.filter((name) => name.startsWith('centinela-win-'))).toEqual([]);
+  });
+
+  it('many users from one address, slowly and on any host, are a spraying (S62)', () => {
+    const spraying = 'centinela-win-password-spraying';
+    const tries = (count: number, everyMs: number, ip = '10.20.10.87') =>
+      Array.from({ length: count }, (_, i) =>
+        logon(4625, START + i * everyMs, ip, `persona${i + 1}`),
+      );
+    // One a minute: the ten in five minutes of a brute force never come.
+    const slow = alerting(tries(10, 60_000));
+    expect(slow).toContain(spraying);
+    expect(slow).not.toContain('centinela-win-bruteforce');
+    expect(alerting(tries(9, 60_000))).not.toContain(spraying);
+    // Neither one user many times, nor what has no address.
+    expect(alerting(failures(30, '10.20.10.87', 15_000))).not.toContain(spraying);
+    expect(alerting(tries(30, 5_000, '-'))).not.toContain(spraying);
   });
 
   it('failures at the console carry no address and never add up', () => {

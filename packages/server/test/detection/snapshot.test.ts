@@ -8,7 +8,11 @@ import { MAX_KEPT } from '../../src/detection/correlation/settings.js';
 import { CorrelationState } from '../../src/detection/correlation/state.js';
 import { createEngine } from '../../src/detection/engine.js';
 import { loadRuleSet } from '../../src/detection/index.js';
-import { correlationFingerprint, type GroupSnapshot } from '../../src/detection/snapshot.js';
+import {
+  correlationFingerprint,
+  isStateOf,
+  type GroupSnapshot,
+} from '../../src/detection/snapshot.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { RULES_DIR } from '../pipeline/live.js';
 
@@ -155,6 +159,29 @@ describe('engine snapshot', () => {
     expect(second.snapshot().correlations.map((c) => c.id)).toEqual([two.id]);
   });
 
+  it('goes on with what a rule counted before it took one rule more', () => {
+    const spraying = ruleSet.correlations.find(
+      ({ meta }) => meta.name === 'centinela-ssh-password-spraying',
+    );
+    if (spraying === undefined) throw new Error('rules not loaded');
+    // As version 0.4.0 saved it, which only counted the passwords that failed.
+    const before = correlationFingerprint({ ...spraying, refs: spraying.refs.slice(0, 1) });
+    expect(before).not.toBe(correlationFingerprint(spraying));
+
+    const first = createEngine(ruleSet);
+    for (let i = 0; i < 6; i += 1) first.process(failure(at(i), `user${i}`));
+    const snapshot = first.snapshot();
+    const correlations = snapshot.correlations.map((saved) =>
+      saved.id === spraying.meta.id ? { ...saved, fingerprint: before } : saved,
+    );
+    const second = createEngine(ruleSet);
+    expect(second.restore({ ...snapshot, correlations })).toMatchObject({ dropped: 0 });
+    const titles = [6, 7, 8, 9].flatMap((i) =>
+      second.process(failure(at(i), `user${i}`)).map((candidate) => candidate.rule.title),
+    );
+    expect(titles).toContain(spraying.meta.title);
+  });
+
   it.each([
     ['null', null],
     ['text', 'state'],
@@ -289,8 +316,43 @@ describe('correlation fingerprint', () => {
       ruleSet.correlations.map((c) => [c.meta.name, correlationFingerprint(c)]),
     );
     expect(named.get('centinela-ssh-bruteforce')).toBe('6bcfe4a8eeb74428b8cfd08393fe9b68');
-    expect(named.get('centinela-ssh-password-spraying')).toBe('c8d45629733373f74206d3033c0016aa');
     expect(named.get('centinela-ssh-bruteforce-success')).toBe('df26726383dff1aa1df96eaddb2191e0');
+    // This one takes a rule more since S62.
+    const spraying = ruleSet.correlations.find(
+      ({ meta }) => meta.name === 'centinela-ssh-password-spraying',
+    );
+    expect(spraying && isStateOf(spraying, 'c8d45629733373f74206d3033c0016aa')).toBe(true);
+  });
+
+  it('can be the one from before the rule took one rule more', () => {
+    const [first = ''] = bruteforce.refs;
+    const more = (refs: string[]) => ({ ...bruteforce, refs });
+    const own = correlationFingerprint(bruteforce);
+    expect(isStateOf(bruteforce, own)).toBe(true);
+    expect(isStateOf(more([first, 'a']), own)).toBe(true);
+    expect(isStateOf(more(['a', first]), own)).toBe(true);
+    // With fields of its own for the rule that is new.
+    const fieldsOf = new Map([
+      ...bruteforce.fieldsOf,
+      ['a', { groupBy: ['x', 'y'], values: [] }] as const,
+    ]);
+    expect(isStateOf({ ...more([first, 'a']), fieldsOf }, own)).toBe(true);
+
+    // Two more, another instead of the one that it had, or one less, are other rules.
+    expect(isStateOf(more([first, 'a', 'b']), own)).toBe(false);
+    expect(isStateOf(more(['a']), own)).toBe(false);
+    expect(isStateOf(bruteforce, correlationFingerprint(more([first, 'a'])))).toBe(false);
+    // And so is anything else that changes at the same time.
+    const longer = { ...more([first, 'a']), timespanMs: bruteforce.timespanMs + 1 };
+    expect(isStateOf(longer, own)).toBe(false);
+  });
+
+  it('is only its own when the end of the window decides', () => {
+    // It says that there were few: with what it did not count before, it would say it wrongly.
+    const few = { ...bruteforce, limits: { lt: 3 }, decidedBy: 'silence' as const };
+    const own = correlationFingerprint(few);
+    expect(isStateOf(few, own)).toBe(true);
+    expect(isStateOf({ ...few, refs: [...few.refs, 'a'] }, own)).toBe(false);
   });
 
   it('does not change with the title or the level', () => {

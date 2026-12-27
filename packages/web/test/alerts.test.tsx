@@ -341,9 +341,7 @@ describe('what to look at first (S54)', () => {
 
   it('names the rules of Ámbar in Spanish, and those of SigmaHQ as their author did', async () => {
     renderApp({ path: '/alerts?range=30d', language: 'es' });
-    const own = await screen.findAllByText(
-      'Pocas contraseñas probadas en muchas cuentas por SSH, desde una dirección',
-    );
+    const own = await screen.findAllByText('Muchos usuarios probados por SSH desde una dirección');
     expect(own.length).toBeGreaterThan(0);
     expect(screen.getAllByText('SQL Injection Strings In URI').length).toBeGreaterThan(0);
   });

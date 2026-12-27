@@ -21,7 +21,12 @@ import {
 } from './correlation/state.js';
 import { EventView, MEMO_UNKNOWN } from './event-view.js';
 import { Exceptions, type ExceptionInForce } from './exceptions.js';
-import { correlationFingerprint, engineSnapshotSchema, type EngineSnapshot } from './snapshot.js';
+import {
+  correlationFingerprint,
+  engineSnapshotSchema,
+  isStateOf,
+  type EngineSnapshot,
+} from './snapshot.js';
 import { buildRulePlan, selectRules, type RulePlan } from './prefilter.js';
 import type { RuleSet } from './rules/ruleset.js';
 import type { CompiledCorrelation, CompiledSigmaRule } from './types.js';
@@ -145,9 +150,7 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
     const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
     const found = saved.flatMap(({ id, fingerprint, groups }) => {
       const state = byId.get(id);
-      return state && correlationFingerprint(state.rule) === fingerprint
-        ? [state.read(groups)]
-        : [];
+      return state && isStateOf(state.rule, fingerprint) ? [state.read(groups)] : [];
     });
     // All of them could be read, so from here nothing fails.
     for (const state of states.values()) state.clear();

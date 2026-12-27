@@ -119,6 +119,8 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
   const base: Array<[string, Record<string, string>, string, boolean]> = [
     ['centinela-ssh-auth-failure', { product: 'linux', service: 'sshd' }, 'low', true],
     ['centinela-ssh-auth-success', { product: 'linux', service: 'sshd' }, 'informational', true],
+    // S62: a server that only takes keys.
+    ['centinela-ssh-unknown-user', { product: 'linux', service: 'sshd' }, 'low', true],
     ['centinela-sudo-auth-failure', { product: 'linux', service: 'sudo' }, 'low', false],
     ['centinela-sudo-user-not-in-sudoers', { product: 'linux', service: 'sudo' }, 'medium', false],
     ['centinela-user-created', { product: 'linux', service: 'auth' }, 'low', false],
@@ -195,7 +197,7 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
     [
       'centinela-ssh-password-spraying',
       'value_count',
-      ['centinela-ssh-auth-failure'],
+      ['centinela-ssh-auth-failure', 'centinela-ssh-unknown-user'],
       ['source.ip'],
       10,
       10,
@@ -203,6 +205,18 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       false,
       'high',
       ['T1110.003'],
+    ],
+    [
+      'centinela-ssh-password-spraying-success',
+      'temporal_ordered',
+      ['centinela-ssh-password-spraying', 'centinela-ssh-auth-success'],
+      ['source.ip'],
+      30,
+      null,
+      null,
+      false,
+      'critical',
+      ['T1110.003', 'T1078'],
     ],
     [
       'centinela-ssh-bruteforce-success',
@@ -251,6 +265,18 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       false,
       'high',
       ['T1110.001'],
+    ],
+    [
+      'centinela-win-password-spraying',
+      'value_count',
+      ['centinela-win-logon-failure'],
+      ['source.ip'],
+      10,
+      10,
+      'user.name',
+      false,
+      'high',
+      ['T1110.003'],
     ],
     [
       'centinela-win-bruteforce-success',

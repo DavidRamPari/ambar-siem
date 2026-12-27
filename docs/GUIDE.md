@@ -18,13 +18,23 @@ For whoever looks at the alerts of an organization, and for whoever looks after 
 
 ## See that it works
 
-A machine that sends is not yet a machine that is watched. So make an alert happen. From another computer, try to enter in a Linux machine that sends its authentication log, with a user that does not exist and a wrong password, three times in a row. Do that four times:
+A machine that sends is not yet a machine that is watched. So make an alert happen. From another computer of your network, ask a Linux machine that sends its authentication log for ten users that it does not have. It takes a minute, and no password is asked for, so it is the same with a server that only takes keys:
 
 ```bash
-ssh nobody-here@web-01
+for n in 1 2 3 4 5 6 7 8 9 10; do
+  ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new "nobody$n@web-01"; sleep 6
+done
 ```
 
-In less than a minute there is an alert in **Alerts**, *SSH brute force from a single source*, with the address of your computer. If somebody has to be told, they were told. Close it as a **True positive**, with a note that says that it was you.
+In PowerShell, on Windows:
+
+```powershell
+1..10 | ForEach-Object { ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new "nobody$_@web-01"; sleep 6 }
+```
+
+Each one ends in `Permission denied`, as it has to. The pause is there because the newest servers refuse for a while whoever goes faster, and one with fail2ban refuses you at the fifth: try with another, or stop it for that minute.
+
+Then there is an alert in **Alerts**, *SSH password spraying from a single source*, with the address of your computer. If somebody has to be told, they were told. Close it as a **True positive**, with a note that says that it was you.
 
 If nothing came, look at **Hosts**: it says when each machine sent something for the last time. The [last part](#when-something-is-not-as-you-expect) of this guide goes on from there.
 

@@ -8,6 +8,7 @@ references:
     - https://attack.mitre.org/techniques/T1078/
 author: DavidRamPari
 date: 2026-11-28
+modified: 2026-12-26
 correlation:
     type: temporal_ordered
     rules:
@@ -25,3 +26,4 @@ tags:
     - attack.t1078
 falsepositives:
     - A user who locked themselves out with an old password and then remembered the right one
+    - Somebody who signs in with their own account from a machine where something else retries with an old password

@@ -127,10 +127,10 @@ describe('rules API', () => {
       expect(new Set(items.map((r) => r.unsupportedReason))).toEqual(new Set(['modifier:expand']));
     });
 
-    it('lists the thirty-one Centinela rules with their names', async () => {
+    it('lists the thirty-four Centinela rules with their names', async () => {
       const names = (await all('origin=centinela')).map((r) => r.name).sort();
-      // Twenty, seven for Microsoft 365 (S17) and four for the lists of threats (S27).
-      expect(names).toHaveLength(31);
+      // Twenty-three, seven for Microsoft 365 (S17) and four for the lists of threats (S27).
+      expect(names).toHaveLength(34);
       expect(names).toContain('centinela-m365-bruteforce-success');
       expect(names).toContain('centinela-win-bruteforce-success');
       expect(names).toContain('centinela-ssh-bruteforce-success');

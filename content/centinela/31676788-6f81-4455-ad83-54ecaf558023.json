@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Se registró un inicio de sesión exitoso en Windows (evento de seguridad 4624). Es una regla building block: no genera alerta sola y alimenta la correlación de fuerza bruta seguida de éxito.",
-      "what_it_detects": "Eventos normalizados con event.action igual a windows_logon y event.outcome igual a success, es decir, cualquier inicio de sesión exitoso registrado en el log de seguridad de Windows.",
+      "what_it_detects": "Eventos normalizados con event.action igual a windows_logon y event.outcome igual a success. Quedan fuera las conexiones sin usuario (ANONYMOUS LOGON, S-1-5-7) y las que hace cada equipo por sí solo, con una cuenta que termina en $: Windows las anota como exitosas, y nadie entró en una cuenta.",
       "why_it_matters": "Por sí solo es actividad normal, pero un inicio exitoso después de muchos fallos puede indicar que un atacante adivinó una contraseña y usa una cuenta válida (ATT&CK T1078, Valid Accounts) para obtener acceso inicial.",
       "triage_steps": [
         "Revise este evento solo cuando aparezca dentro de una alerta de correlación de fuerza bruta seguida de éxito o durante una investigación activa.",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "A successful Windows sign-in was recorded (Security event 4624). This is a building block rule: it does not alert alone and feeds the brute-force-then-success correlation.",
-      "what_it_detects": "Normalized events where event.action is windows_logon and event.outcome is success, meaning any successful sign-in written to the Windows Security log.",
+      "what_it_detects": "Normalized events where event.action is windows_logon and event.outcome is success. Connections without a user (ANONYMOUS LOGON, S-1-5-7) are left out, and so are the ones that each machine makes by itself, with an account that ends in $: Windows writes them as successes, and nobody got into an account.",
       "why_it_matters": "On its own this is normal activity, but a success after many failures may mean an attacker guessed a password and is using a valid account (ATT&CK T1078, Valid Accounts) for initial access.",
       "triage_steps": [
         "Review this event only when it appears inside a brute-force-then-success correlation alert or an active investigation.",
@@ -120,6 +120,35 @@
           "user.domain": "ANDES",
           "host.name": "WS-0142",
           "@timestamp": "2026-11-28T17:30:05Z"
+        }
+      },
+      {
+        "description": "A connection without a user (4624, ANONYMOUS LOGON), which scanners and some tools make before they try anything.",
+        "event": {
+          "event.action": "windows_logon",
+          "event.outcome": "success",
+          "event.code": "4624",
+          "user.name": "INICIO DE SESIÓN ANÓNIMO",
+          "TargetUserSid": "S-1-5-7",
+          "host.name": "SRV-FILE-01",
+          "source.ip": "192.0.2.45",
+          "winlog.event_data.LogonType": "3",
+          "@timestamp": "2026-11-28T14:11:02Z"
+        }
+      },
+      {
+        "description": "A machine that signs in by itself with its own account (4624, WS-0142$).",
+        "event": {
+          "event.action": "windows_logon",
+          "event.outcome": "success",
+          "event.code": "4624",
+          "user.name": "WS-0142$",
+          "user.domain": "ANDES",
+          "TargetUserSid": "S-1-5-21-1004336348-1177238915-682003330-1602",
+          "host.name": "SRV-FILE-01",
+          "source.ip": "192.0.2.45",
+          "winlog.event_data.LogonType": "3",
+          "@timestamp": "2026-11-28T14:12:40Z"
         }
       }
     ]

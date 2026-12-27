@@ -29,6 +29,7 @@
       ],
       "false_positives": [
         "Un usuario que se bloqueó con una contraseña antigua y luego recordó la correcta.",
+        "Quien trabaja en ese equipo y entra con su propia cuenta, mientras algo del equipo reintenta con una contraseña vieja. La cuenta que entró no está entre las que fallaron.",
         "Un servicio o unidad mapeada que reintentaba con una contraseña vencida hasta que un administrador la actualizó, seguido de una conexión exitosa.",
         "Un escáner de vulnerabilidades autorizado o una prueba de penetración que valida credenciales desde una dirección conocida."
       ],
@@ -56,6 +57,7 @@
       ],
       "false_positives": [
         "A user who locked themselves out with an old password and then remembered the right one.",
+        "Whoever works on that machine and signs in with their own account, while something on it retries with an old password. The account that got in is not among those that failed.",
         "A service or mapped drive retrying an expired password until an administrator updated it, followed by a successful connection.",
         "An authorized vulnerability scanner or penetration test checking credentials from a known address."
       ],

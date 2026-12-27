@@ -1,0 +1,77 @@
+{
+  "rule": {
+    "id": "c2e85b17-90d4-4f6a-8b3e-15d7a4c60f29",
+    "title": "Successful SSH login after password spraying",
+    "level": "critical",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/ssh_password_spraying_success.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.003",
+      "T1078"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Una dirección que había probado diez nombres de usuario o más por SSH entró con éxito en los 30 minutos siguientes. Es probable que haya acertado, y que esa cuenta esté comprometida.",
+      "what_it_detects": "Correlación temporal ordenada por source.ip: primero la correlación centinela-ssh-password-spraying y después, en un plazo de 30 minutos, un evento centinela-ssh-auth-success de la misma dirección, en cualquier host.",
+      "why_it_matters": "Quien prueba pocas contraseñas en muchas cuentas, despacio, no llega a disparar la alerta de fuerza bruta ni bloquea a nadie. Entrar es lo que buscaba (MITRE ATT&CK T1110.003 y T1078). Desde ahí puede escalar privilegios o pasar a otro servidor con la apariencia de un usuario legítimo.",
+      "triage_steps": [
+        "Abra los eventos en orden y anote la source.ip, los nombres que probó, y la cuenta, el host.name y la hora de la entrada.",
+        "Vea si la cuenta que entró es una de las que había probado. Si lo es, trátela como comprometida.",
+        "Lea en el mensaje de sshd cómo entró: con contraseña (password) o con llave (publickey). Una llave que funciona desde esa dirección puede ser robada, y su huella (SHA256) dice cuál es.",
+        "Identifique la source.ip: un equipo de la organización, un bastión o una salida que comparten muchas personas, o una dirección de fuera.",
+        "Pregunte al dueño de la cuenta, por otra vía, si fue él.",
+        "Mire qué hizo la sesión desde entonces: sudo, cuentas nuevas, cambios en authorized_keys, descargas y conexiones a otros servidores.",
+        "Busque otras entradas de esa cuenta o de esa source.ip en los demás hosts."
+      ],
+      "false_positives": [
+        "Un bastión o una salida a Internet que comparten muchas personas, donde varias se equivocan y otra entra bien.",
+        "Una prueba de intrusión autorizada, o quien comprueba que Ámbar funciona."
+      ],
+      "response_steps": [
+        "Si el dueño no lo confirma, anote los procesos y las conexiones de la sesión (con ps y ss), y después ciérrela y bloquee la cuenta.",
+        "Cambie la contraseña de la cuenta, o quite de authorized_keys la llave con la que entró, en todos los servidores que la tengan.",
+        "Si encuentra actividad posterior, capture la memoria si es posible, aísle el host y conserve sus logs antes de cambiar algo.",
+        "Bloquee la source.ip si es de fuera. Si es un equipo de dentro, investíguelo también: puede ser por donde empezó.",
+        "Revise las demás cuentas que probó, sobre todo las que existen."
+      ],
+      "severity_rationale": "Nivel crítico: la secuencia apunta a una credencial que funciona en manos de quien estaba probando, no solo a un intento."
+    },
+    "en": {
+      "summary": "An address that had tried ten or more user names over SSH signed in successfully within the next 30 minutes. It probably got one right, and that account is likely compromised.",
+      "what_it_detects": "A temporal_ordered correlation by source.ip: first the centinela-ssh-password-spraying correlation and then, within 30 minutes, a centinela-ssh-auth-success event from the same address, on any host.",
+      "why_it_matters": "Whoever tries a few passwords in many accounts, slowly, never raises the brute-force alert and locks nobody out. Getting in is what they were after (MITRE ATT&CK T1110.003 and T1078). From there they can escalate privileges or move to another server while looking like a legitimate user.",
+      "triage_steps": [
+        "Open the events in order and write down the source.ip, the names it tried, and the account, the host.name and the time of the login.",
+        "See whether the account that got in is one of those it had tried. If it is, treat it as compromised.",
+        "Read in the sshd message how it got in: with a password (password) or with a key (publickey). A key that works from that address may be stolen, and its fingerprint (SHA256) says which one it is.",
+        "Identify the source.ip: a machine of the organization, a bastion or an exit that many people share, or an address from outside.",
+        "Ask the owner of the account, by another way, whether it was them.",
+        "Look at what the session did since then: sudo, new accounts, changes in authorized_keys, downloads and connections to other servers.",
+        "Search for other logins of that account or of that source.ip on the other hosts."
+      ],
+      "false_positives": [
+        "A bastion or an exit to the Internet that many people share, where several mistype and another gets in.",
+        "An authorized penetration test, or somebody who checks that Ámbar works."
+      ],
+      "response_steps": [
+        "If the owner does not confirm it, write down the processes and connections of the session (with ps and ss), then end it and lock the account.",
+        "Change the password of the account, or take the key it got in with out of authorized_keys, on every server that has it.",
+        "If you find activity after the login, capture memory if possible, isolate the host and keep its logs before you change anything.",
+        "Block the source.ip if it is from outside. If it is a machine inside, look into it too: it may be where this began.",
+        "Review the other accounts it tried, above all the ones that exist."
+      ],
+      "severity_rationale": "Critical level: the sequence points to a credential that works in the hands of whoever was trying, and not only to an attempt."
+    }
+  },
+  "generated": {
+    "tool": "session S62",
+    "model": "AI assistant",
+    "at": "2026-12-27T02:32:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}
