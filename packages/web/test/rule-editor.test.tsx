@@ -421,7 +421,9 @@ describe('trying a rule', () => {
     await user.type(panel.getByLabelText('The line, as the system writes it'), 'hello');
     await user.click(run);
     expect(
-      await panel.findByText(/^That line cannot be read as “Linux auth\.log”: the mock does not/),
+      await panel.findByText(
+        'That line cannot be read as “Linux auth.log”. It is not a line of syslog.',
+      ),
     ).toBeInTheDocument();
     // What was said of the line is not of the last days.
     await user.click(panel.getByRole('button', { name: 'The events of the last days' }));

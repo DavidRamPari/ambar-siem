@@ -41,7 +41,9 @@ describe('ingest page', () => {
     const box = summary.closest('[role="status"]') as HTMLElement;
     expect(within(box).getByText('Accepted: 2')).toBeInTheDocument();
     expect(within(box).getByText('Rejected: 1')).toBeInTheDocument();
-    expect(within(box).getByText(/Line 3: not a syslog line/)).toBeInTheDocument();
+    expect(within(box).getByText('Line 3:').closest('li')).toHaveTextContent(
+      /It is not a line of syslog$/,
+    );
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.query.toString()).toBe('source=linux_auth&host=bastion-01&tz=America%2FLima');
     expect(sent[0]?.type).toContain('text/plain');

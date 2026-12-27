@@ -2423,7 +2423,7 @@
       "needsFine": "Corrige los errores para poder probarla.",
       "needsLine": "Pega la línea.",
       "stale": "El texto cambió desde esta prueba. Vuelve a probar.",
-      "unread": "Esa línea no se puede leer como «{{source}}»: {{reason}}",
+      "unread": "Esa línea no se puede leer como «{{source}}». {{reason}}.",
       "gone": "Ese evento ya no está guardado.",
       "hours": {
         "1": "la última hora",
@@ -2888,7 +2888,7 @@
       "alerts": "Alertas: {{value}}",
       "duration": "Tiempo: {{value}}",
       "rejections": "Primeras líneas rechazadas",
-      "line": "Línea {{line}}"
+      "line": "Línea {{line}}:"
     },
     "curl": {
       "title": "Enviar líneas desde un servidor",
@@ -2905,6 +2905,41 @@
       "rejected": "Rechazadas",
       "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas"
     }
+  },
+  "refusals": {
+    "tooLong": "Es demasiado larga",
+    "empty": "Está vacía",
+    "notJson": "No es JSON",
+    "notObject": "Es JSON, pero no un objeto",
+    "ndjson": "No es una línea NDJSON válida",
+    "noMessage": "Su objeto no trae un mensaje",
+    "time": "Su fecha y hora no son válidas",
+    "noTime": "No trae fecha ni hora",
+    "future": "Su fecha está en el futuro: revisa el reloj de la máquina",
+    "otherHost": "Nombra otro host que el que permite su token",
+    "otherHostOfSender": "Nombra un host que este remitente no puede usar",
+    "unknownSource": "Ámbar no conoce este tipo de log",
+    "parser": "Ámbar falló al leerla",
+    "database": "La base de datos no la aceptó",
+    "syslog": "No es una línea de syslog",
+    "syslogEnvelope": "El recolector no la envió como Ámbar la espera",
+    "syslogPriority": "Su prioridad de syslog no es válida",
+    "accessLog": "No es una línea de un log de acceso",
+    "journalNoMessage": "No es una entrada del diario: no trae un mensaje",
+    "journalField": "No es una entrada del diario: un campo es de otro tipo",
+    "journalLeftOut": "journalctl dejó fuera su mensaje porque pasa de 4096 bytes: exporta con --all",
+    "sysmonLinux": "No es una línea de Sysmon para Linux",
+    "sysmonLinuxOther": "Es un evento de otro programa, no de Sysmon para Linux",
+    "sysmonXmlTooLong": "Su XML es demasiado largo",
+    "fortigate": "No es una línea de FortiGate",
+    "fortigateCef": "Está en CEF, que Ámbar no lee: pon el formato por defecto en FortiGate",
+    "fortigateCsv": "Está en CSV, que Ámbar no lee: pon el formato por defecto en FortiGate",
+    "m365Envelope": "El registro de Microsoft 365 no llegó como Ámbar lo espera",
+    "m365": "No es un registro de auditoría de Microsoft 365",
+    "sysmonXml": "Su XML no está bien ({{detail}})",
+    "windows": "No es un evento de Windows ({{detail}})",
+    "sysmon": "No es un evento de Sysmon ({{detail}})",
+    "databaseBecause": "La base de datos no la aceptó ({{detail}})"
   },
   "hosts": {
     "title": "Hosts",

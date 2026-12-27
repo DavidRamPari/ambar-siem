@@ -27,6 +27,7 @@ export * from './actions.js';
 export * from './reports.js';
 export * from './status.js';
 export * from './records.js';
+export * from './refusals.js';
 export * from './keys.js';
 export * from './passkeys.js';
 export * from './provider.js';
