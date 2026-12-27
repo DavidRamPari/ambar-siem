@@ -38,22 +38,34 @@ export function MonitorPanel({ alert, monitor }: { alert: Alert; monitor: Monito
 /** Where something can be done about what a monitor saw. */
 const NEXT = {
   'centinela-host-silent': ['/hosts', Server, 'hosts'],
+  'centinela-lines-unread': ['/hosts', Server, 'lines'],
   'centinela-archive-stuck': ['/events', Archive, 'archive'],
   'centinela-notices-stuck': ['/notifications', BellRing, 'notifications'],
 } as const;
 const HEALTH = ['/health', HeartPulse, 'health'] as const;
 const hasItsPage = (id: string): id is keyof typeof NEXT => id in NEXT;
 
-/** What to do next: look at what it is about, or at the page that says all that is wrong (S46). */
-export function MonitorNext({ monitorId }: { monitorId: string }) {
+/**
+ * What to do next: look at what it is about, or at the page that says all that is wrong (S46). What
+ * is of one host is on the page of the hosts with that host open (S59).
+ */
+export function MonitorNext({ monitorId, host }: { monitorId: string; host: string | undefined }) {
   const { t } = useTranslation();
   const [to, Icon, about] = hasItsPage(monitorId) ? NEXT[monitorId] : HEALTH;
+  const ofHost = to === '/hosts' && host !== undefined;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-fg">{t(`alertDetail.monitor.${about}Hint`)}</p>
-      <Link to={to} className={clsx('flex w-fit items-center gap-2', LINK)}>
-        <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
-        {t(`alertDetail.monitor.${about}Link`)}
+      <Link
+        to={ofHost ? `/hosts?host=${encodeURIComponent(host)}` : to}
+        className={clsx('flex w-fit items-center gap-2', LINK)}
+      >
+        <Icon aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {ofHost
+            ? t('alertDetail.monitor.hostLink', { host })
+            : t(`alertDetail.monitor.${about}Link`)}
+        </span>
       </Link>
     </div>
   );

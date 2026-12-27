@@ -34,8 +34,10 @@ import type {
   IngestSummary,
   LeftOut,
   ParserRegistry,
+  StreamKind,
   StreamRegistry,
 } from './types.js';
+import { UnreadOfCall, type UnreadLines } from './unread.js';
 
 export const BATCH_SIZE = 1000;
 export const MAX_REJECTION_SAMPLES = 20;
@@ -179,6 +181,8 @@ export interface PipelineComponents {
   completer?: EventCompleter;
   /** The inventory of hosts and users (S28). */
   directory?: EntityDirectory;
+  /** What is kept of the lines that are no event (S59); only the server passes one. */
+  unread?: Pick<UnreadLines, 'note'>;
 }
 
 export interface RestoreSummary {
@@ -379,6 +383,10 @@ interface PendingLine {
   text: string;
 }
 
+/** Whether a machine sends it by itself, and not a person who looks at the answer. */
+const isMachine = (kind: StreamKind | undefined): boolean =>
+  kind === 'token' || kind === 'collector' || kind === 'connector';
+
 /** The counters evaluation adds to; an `IngestSummary` is one. */
 interface AlertCounts {
   alertsCreated: number;
@@ -398,7 +406,7 @@ export function createOrchestrator(
   const idleMs = options.reorder?.idleMs ?? DEFAULT_REORDER_IDLE_MS;
   const maxFutureSkewMs = options.maxFutureSkewMs ?? DEFAULT_MAX_FUTURE_SKEW_MS;
   const { parsers, eventStore, detector, alertSink, publisher } = components;
-  const { streams, checkpoints, eventReader, completer, directory } = components;
+  const { streams, checkpoints, eventReader, completer, directory, unread } = components;
 
   const buffer = new ReorderBuffer({
     windowMs: options.reorder?.windowMs ?? DEFAULT_REORDER_WINDOW_MS,
@@ -600,6 +608,8 @@ export function createOrchestrator(
     arrivals: Set<string>;
     /** The hosts and users of the accepted events (S28). */
     names: SeenNames;
+    /** The lines that were lost (S59); null when nobody keeps them. */
+    lost: UnreadOfCall | null;
   }
 
   async function processBatch(
@@ -685,6 +695,10 @@ export function createOrchestrator(
     }
     for (const { line, reason } of rejected) reject(summary, line, reason);
     totals.rejected += rejected.length;
+    if (state.lost !== null && rejected.length > 0) {
+      const textOf = new Map(batch.map(({ lineNumber, text }) => [lineNumber, text]));
+      for (const { line, reason } of rejected) state.lost.add(reason, textOf.get(line) ?? '');
+    }
     if (kept.length === 0) return;
 
     summary.accepted += kept.length;
@@ -730,6 +744,8 @@ export function createOrchestrator(
       newestEventTime: undefined,
       arrivals: new Set(),
       names: new SeenNames(ctx.host),
+      // Whoever uploads a file is told in the answer, and is not a machine that sends.
+      lost: unread !== undefined && isMachine(ctx.stream?.kind) ? new UnreadOfCall() : null,
     };
     if (streams) {
       state.streamId = await streams.resolve({
@@ -779,6 +795,10 @@ export function createOrchestrator(
             ? (known?.lag ?? null)
             : { ms: at.getTime() - state.newestEventTime, at },
       });
+    }
+    if (state.streamId !== null && state.lost !== null) {
+      for (const { reason, text } of undecoded) state.lost.add(reason, text);
+      unread?.note(state.streamId, ctx.receivedAt, state.lost);
     }
     if (streams && state.streamId !== null) {
       // Every event of this call is stored and in the buffer by now. A call that failed

@@ -153,7 +153,7 @@ describe('the page of Health', () => {
       'and INGEST_TOKEN until the day ends',
       'it told those who send to wait 48 times',
       '1,290 of 1,300 lines in the last hour',
-      'not an access log line',
+      'It is not a line of an access log',
       'of another version',
       'and 2 more',
       'db-01Linux auth.log5h late',
@@ -171,9 +171,16 @@ describe('the page of Health', () => {
       .map((link) => link.getAttribute('href'));
     expect(links).toEqual([
       '/security',
-      ...Array.from({ length: 4 }, () => '/hosts'),
+      ...Array.from({ length: 3 }, () => '/hosts'),
+      // Each host by its name, whose page has its lines (S59).
+      `/hosts?host=${encodeURIComponent(withMarkup('web-02', HOSTILE.script))}`,
+      '/hosts?host=odd',
+      '/hosts',
       'https://github.com/DavidRamPari/ambar-siem/blob/main/docs/INSTALL.md#its-certificate',
-      ...Array.from({ length: 2 }, () => '/hosts'),
+      '/hosts',
+      '/hosts?host=db-01',
+      '/hosts?host=pc-07',
+      '/hosts',
       '/connectors',
       '/notifications',
       '/events',
@@ -351,7 +358,8 @@ describe('the rest of the dashboard', () => {
 
 describe('the alert of a monitor', () => {
   it.each([
-    ['centinela-host-silent', 'Open the hosts page', '/hosts'],
+    ['centinela-host-silent', 'See db-02 in the hosts page', '/hosts?host=db-02'],
+    ['centinela-lines-unread', 'See db-02 in the hosts page', '/hosts?host=db-02'],
     ['centinela-notices-stuck', 'Open the notifications page', '/notifications'],
     ['centinela-disk-low', 'Open the Health page', '/health'],
     ['centinela-disk-full', 'Open the Health page', '/health'],

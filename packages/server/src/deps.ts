@@ -12,6 +12,7 @@ import type { Logger } from './logger.js';
 import type { Notifier } from './notify/index.js';
 import type { Pipeline } from './pipeline/orchestrator.js';
 import type { RuleCatalog } from './pipeline/rule-catalog.js';
+import type { UnreadLines } from './pipeline/unread.js';
 import type { SseHub } from './realtime/hub.js';
 import type { Records } from './records/index.js';
 import type { Responder } from './response/index.js';
@@ -45,6 +46,8 @@ export interface AppDeps {
   records: Records;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */
   connectors?: Connectors;
+  /** The lines that nobody could read (S59); absent, none is kept. */
+  unread?: Pick<UnreadLines, 'flush'>;
   /** In which country an address is (S28); absent, none is shown. */
   countries?: Countries;
   /** The lists of threat indicators (S27); absent, nothing looks for what is new in them. */

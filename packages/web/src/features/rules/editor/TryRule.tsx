@@ -25,6 +25,7 @@ import { Segmented, SelectField, TextArea } from '../../../components/ui/Fields'
 import { Panel } from '../../../components/ui/Panel';
 import { ErrorState } from '../../../components/ui/States';
 import { useFormat } from '../../../lib/format';
+import { useRefusal } from '../../../lib/refusal';
 import { eventGist } from '../../events/gist';
 import { useTryRule } from './hooks';
 
@@ -148,11 +149,12 @@ export function TryRule({
 
 function Failed({ error, source }: { error: unknown; source: SourceType }) {
   const { t } = useTranslation();
+  const refusal = useRefusal();
   if (error instanceof ApiError) {
     if (error.status === 404) return <p className="text-fg">{t('ruleEditor.try.gone')}</p>;
     const unread = error.problem?.errors?.find(({ path }) => path === 'with.text');
     if (unread !== undefined) {
-      const reason = unread.message;
+      const reason = refusal(unread.message);
       return (
         <p className="[overflow-wrap:anywhere] text-fg">
           {t('ruleEditor.try.unread', { source: t(`sources.${source}`), reason })}

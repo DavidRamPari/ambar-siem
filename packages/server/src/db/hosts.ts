@@ -35,6 +35,7 @@ interface HostRow {
   last_seen_at: Date | null;
   last_event_ts: Date | null;
   rejected: string | null;
+  last_rejected_at: Date | null;
   events_24h: string | null;
 }
 
@@ -60,7 +61,13 @@ WITH declared AS (
    GROUP BY host
 )${
     counts
-      ? `, recent AS (
+      ? `, unread AS (
+  SELECT s.host, max(u.last_at) AS last_rejected_at
+    FROM unread_lines u
+    JOIN ingest_streams s ON s.id = u.stream_id
+   WHERE u.tenant_id = $1
+   GROUP BY s.host
+), recent AS (
   SELECT s.host, count(*) AS events_24h
     FROM events e
     JOIN ingest_streams s ON s.id = e.stream_id
@@ -75,10 +82,19 @@ SELECT coalesce(d.name, o.host) AS name,
          AS silent_after_seconds,
        d.note,
        o.sources, o.first_seen_at, o.last_seen_at, o.last_event_ts, o.rejected,
-       ${counts ? 'r.events_24h' : 'NULL::bigint AS events_24h'}
+       ${
+         counts
+           ? 'r.events_24h, u.last_rejected_at'
+           : 'NULL::bigint AS events_24h, NULL::timestamptz AS last_rejected_at'
+       }
   FROM declared d
   FULL OUTER JOIN observed o ON o.host = d.name
-  ${counts ? 'LEFT JOIN recent r ON r.host = coalesce(d.name, o.host)' : ''}
+  ${
+    counts
+      ? `LEFT JOIN recent r ON r.host = coalesce(d.name, o.host)
+  LEFT JOIN unread u ON u.host = coalesce(d.name, o.host)`
+      : ''
+  }
  WHERE ($2::text IS NULL OR coalesce(d.name, o.host) = $2)
  ORDER BY 1
  LIMIT $3`;
@@ -114,6 +130,7 @@ function summary(row: HostRow, now: Date): HostSummary {
     lagSeconds: lag,
     eventsLast24h: toCount(row.events_24h ?? '0'),
     linesRejected: toCount(row.rejected ?? '0'),
+    lastRejectedAt: row.last_rejected_at?.toISOString() ?? null,
     silentAfterSeconds: row.silent_after_seconds,
     note: row.note,
     declared: row.declared,

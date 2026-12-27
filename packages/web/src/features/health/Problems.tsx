@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { useFormat } from '../../lib/format';
+import { useRefusal } from '../../lib/refusal';
 import { certificateGuide, copiesGuide, SECRETS_GUIDE } from '../../lib/links';
 import { losesSomething } from './says';
 
@@ -111,6 +112,7 @@ interface Said {
 function useProblem(problem: StatusProblem, at: string): Said {
   const { t, i18n } = useTranslation();
   const format = useFormat();
+  const refusal = useRefusal();
   const names = (values: readonly string[]) =>
     format
       .list(values)
@@ -194,7 +196,7 @@ function useProblem(problem: StatusProblem, at: string): Said {
                   lines: format.number(lines),
                 })}
                 {reason === null ? null : (
-                  <span className="font-mono text-small break-words text-muted">{reason}</span>
+                  <span className="text-small break-words text-muted">{refusal(reason)}</span>
                 )}
               </Log>
             ))}
@@ -332,7 +334,13 @@ function Log({ host, source, children }: { host: string; source: string; childre
   const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-fg">
-      <span className="font-mono text-small break-all">{host}</span>
+      {/* Its page has the lines that could not be read, and how late it is (S59). */}
+      <Link
+        to={`/hosts?host=${encodeURIComponent(host)}`}
+        className="font-mono text-small break-all text-link underline decoration-line-strong underline-offset-3 hover:decoration-link"
+      >
+        {host}
+      </Link>
       <span className="text-small text-muted">
         {isKnown(source) ? t(`sources.${source}`) : source}
       </span>

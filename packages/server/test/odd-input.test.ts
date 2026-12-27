@@ -292,6 +292,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
       path: { name: 'web-01' },
       body: { silentAfterSeconds: 3600, note: 'the shop' },
     },
+    'GET /hosts/:name/unread': { path: { name: 'web-99' } },
     'DELETE /hosts/:name': { path: { name: 'web-99' } },
     'POST /connectors': {
       body: {

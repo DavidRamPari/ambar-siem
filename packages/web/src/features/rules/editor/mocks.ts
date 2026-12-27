@@ -413,7 +413,8 @@ export function createOwnRulesHandlers(getDb: () => MockDb) {
       const rule = metaOf(read, db);
       if (asked.kind === 'recent') return HttpResponse.json(tryRecent(db, read, rule));
       if (asked.kind === 'line') {
-        const reason = 'the mock does not read lines';
+        // The mock reads no line, and says it as the server does of one of another log.
+        const reason = 'not a syslog line';
         return problem(400, 'Bad Request', 'The line cannot be read', [
           { path: 'with.text', message: reason },
         ]);

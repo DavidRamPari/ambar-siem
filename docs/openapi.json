@@ -5406,6 +5406,57 @@
     }
    }
   },
+  "/hosts/{name}/unread": {
+   "get": {
+    "operationId": "getHostsNameUnread",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "What it sent that could not be read, by the reason, with some of the lines",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "schema": {
+       "$ref": "#/components/schemas/HostName"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnreadLines"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/connectors": {
    "get": {
     "operationId": "getConnectors",
@@ -14714,6 +14765,17 @@
       "maximum": 9007199254740991,
       "description": "Lines refused since it was first seen: lines Ámbar could not read, or for another host than the token allows (the name typed when it was added differs from the one in its logs)."
      },
+     "lastRejectedAt": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the last of them came, of those of the last thirty days; null for none."
+     },
      "silentAfterSeconds": {
       "anyOf": [
        {
@@ -14750,6 +14812,7 @@
      "lagSeconds",
      "eventsLast24h",
      "linesRejected",
+     "lastRejectedAt",
      "silentAfterSeconds",
      "note",
      "declared",
@@ -20404,6 +20467,82 @@
      "unread",
      "lines",
      "reason"
+    ],
+    "additionalProperties": false
+   },
+   "UnreadLines": {
+    "description": "What a host sent in the last thirty days that is no event, by its log and by the reason. No rule saw these lines and no search finds them. The last ones first.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "source": {
+         "type": "string"
+        },
+        "reason": {
+         "type": "string",
+         "description": "As whoever sent them was told."
+        },
+        "lines": {
+         "type": "integer",
+         "exclusiveMinimum": 0,
+         "maximum": 9007199254740991
+        },
+        "firstAt": {
+         "$ref": "#/components/schemas/UtcTimestamp"
+        },
+        "lastAt": {
+         "$ref": "#/components/schemas/UtcTimestamp"
+        },
+        "samples": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/UnreadSample",
+          "description": "The first ones and the last ones, the oldest first."
+         },
+         "description": "The first ones and the last ones, the oldest first."
+        }
+       },
+       "required": [
+        "source",
+        "reason",
+        "lines",
+        "firstAt",
+        "lastAt",
+        "samples"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   },
+   "UnreadSample": {
+    "description": "A line that could not be read, as it came: whoever sends it writes what they want in it.",
+    "type": "object",
+    "properties": {
+     "at": {
+      "$ref": "#/components/schemas/UtcTimestamp",
+      "description": "When it came."
+     },
+     "text": {
+      "type": "string"
+     },
+     "cut": {
+      "type": "boolean",
+      "description": "It was longer, and this is how it began."
+     }
+    },
+    "required": [
+     "at",
+     "text",
+     "cut"
     ],
     "additionalProperties": false
    },

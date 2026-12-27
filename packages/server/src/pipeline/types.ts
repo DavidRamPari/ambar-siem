@@ -42,7 +42,7 @@ export interface IngestContext {
    * Lines that were lost before they came here, because the body was not what it said (S46). The
    * summary is only about the ones that did come; the counts of the stream have these too.
    */
-  undecoded?: readonly { reason: string }[];
+  undecoded?: readonly { reason: string; text: string }[];
   /**
    * Where this call's events are stored instead of the pipeline's own store (S17): a
    * connector's, which writes its position in the same transaction as the events it

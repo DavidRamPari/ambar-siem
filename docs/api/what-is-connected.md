@@ -46,6 +46,18 @@ For administrators.
 
 Answers `204`, with nothing in it.
 
+### `GET /api/hosts/{name}/unread`
+
+What it sent that could not be read, by the reason, with some of the lines.
+
+For whoever can look, also with a key.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+
+Answers `200`: [UnreadLines](#unreadlines).
+
 ### `GET /api/connectors`
 
 The connectors, which read from a service by themselves.
@@ -760,6 +772,7 @@ It is one of these:
 | `lagSeconds` | number or `null` | `lastSeenAt − lastEventAt`, in seconds: how far behind its events arrive. |
 | `eventsLast24h` | number |  |
 | `linesRejected` | number | Lines refused since it was first seen: lines Ámbar could not read, or for another host than the token allows (the name typed when it was added differs from the one in its logs). |
+| `lastRejectedAt` | time or `null` | When the last of them came, of those of the last thirty days; null for none. |
 | `silentAfterSeconds` | number or `null` | Null: never silent. |
 | `note` | text or `null` |  |
 | `declared` | `true` or `false` | Whether an analyst added it or stated something about it. |
@@ -848,6 +861,30 @@ What
 | Field | What it is | |
 | --- | --- | --- |
 | `chatId` | text | The number of a chat, which is negative for a group, or the |
+
+### UnreadLines
+
+What a host sent in the last thirty days that is no event, by its log and by the reason. No rule saw these lines and no search finds them. The last ones first.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of object |  |
+| `items[].source` | text |  |
+| `items[].reason` | text | As whoever sent them was told. |
+| `items[].lines` | number |  |
+| `items[].firstAt` | time |  |
+| `items[].lastAt` | time |  |
+| `items[].samples` | list of [UnreadSample](#unreadsample) | The first ones and the last ones, the oldest first. |
+
+### UnreadSample
+
+A line that could not be read, as it came: whoever sends it writes what they want in it.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `at` | time | When it came. |
+| `text` | text |  |
+| `cut` | `true` or `false` | It was longer, and this is how it began. |
 
 ### UnreadableConnector
 

@@ -17,6 +17,7 @@ import {
   type UploadRecord,
 } from '../features/ingest/upload-history';
 import { useFormat } from '../lib/format';
+import { useRefusal } from '../lib/refusal';
 import { useSingleFlight } from '../lib/single-flight';
 import { useDocumentTitle } from '../lib/document-title';
 
@@ -207,10 +208,11 @@ function UploadCard({
   );
 }
 
-/** The last upload's counts and its first rejected lines (the server's words, as text). */
+/** The last upload's counts, and why its first rejected lines were. */
 function SummaryView({ record }: { record: UploadRecord }) {
   const { t } = useTranslation();
   const format = useFormat();
+  const refusal = useRefusal();
   const { summary } = record;
   const headingId = useId();
   return (
@@ -238,11 +240,13 @@ function SummaryView({ record }: { record: UploadRecord }) {
       {summary.rejections.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           <p className="text-small font-bold text-fg">{t('ingest.result.rejections')}</p>
-          <ul className="rounded-control border border-line bg-code px-3 py-2 font-mono text-small break-all text-fg">
+          <ul className="rounded-control border border-line bg-code px-3 py-2 text-small break-words text-fg">
             {summary.rejections.map((rejection) => (
               <li key={rejection.line}>
-                {t('ingest.result.line', { line: format.number(rejection.line) })}:{' '}
-                {rejection.reason}
+                <strong className="font-bold">
+                  {t('ingest.result.line', { line: format.number(rejection.line) })}
+                </strong>{' '}
+                {refusal(rejection.reason)}
               </li>
             ))}
           </ul>

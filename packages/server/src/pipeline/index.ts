@@ -100,6 +100,7 @@ export function createPipeline(options: PipelineOptions = {}): Pipeline {
   if (streams) components.streams = streams;
   const directory = options.directory ?? (pool ? createEntityDirectory(pool) : undefined);
   if (directory) components.directory = directory;
+  if (options.unread) components.unread = options.unread;
   const checkpoints =
     options.checkpoints ?? (pool && options.checkpoint ? createCheckpointStore(pool) : undefined);
   if (checkpoints) components.checkpoints = checkpoints;

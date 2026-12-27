@@ -6,6 +6,7 @@
 import { FLUENT_BIT_INSTALL_URL, fluentBitCommands } from '@centinela/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { HOSTILE } from '../src/mocks/fixtures/build';
 import { hostNameCommand, withSource } from '../src/features/hosts/form';
@@ -515,6 +516,86 @@ describe('hosts page', () => {
   });
 });
 
+describe('what a host sent that nobody could read (S59)', () => {
+  /** Opens a host by its row, and returns what its drawer says of the refused lines. */
+  async function refusedLines(name: string, dialogName: string, title = 'Refused lines') {
+    const user = userEvent.setup();
+    await user.click(await screen.findByText(name, { selector: 'td *' }));
+    const dialog = await screen.findByRole('dialog', { name: dialogName });
+    return { user, dialog, section: within(dialog).getByRole('region', { name: title }) };
+  }
+
+  it('is with the host: why, how many, and the first ones and the last ones as they came', async () => {
+    const { container } = renderApp({ path: '/hosts', language: 'en' });
+    const { dialog, section } = await refusedLines('bastion-01', 'Change bastion-01');
+    const list = await within(section).findByRole('list', { name: 'It is not a line of syslog' });
+    expect(section).toHaveTextContent('Linux auth.log: 41 lines, the last one 35 minutes ago');
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(7);
+    // The spaces of a line are of the line.
+    expect(items[1]?.querySelector('pre')?.textContent).toBe(
+      '  File "/usr/local/bin/keys-sync", line 88, in <module>',
+    );
+    expect(items[3]).toHaveTextContent(/^35 more in between$/);
+    expect(items[5]).toHaveTextContent('An empty line');
+    // What whoever sends writes in a line is text.
+    expect(items[6]).toHaveTextContent(HOSTILE.script);
+    expect(container.ownerDocument.querySelector('script')).toBeNull();
+    const refused = within(dialog).getByText('Refused', { selector: 'dt' }).parentElement;
+    expect(refused).toHaveTextContent('41, the last one 35 minutes ago');
+  });
+
+  it('says what was wrong in Spanish, and that a line went on', async () => {
+    renderApp({ path: '/hosts', language: 'es' });
+    const { section } = await refusedLines('WS-0187', 'Cambiar WS-0187', 'Líneas rechazadas');
+    const list = await within(section).findByRole('list', {
+      name: 'No es un evento de Windows (EventID missing or invalid)',
+    });
+    expect(section).toHaveTextContent('Registro de eventos de Windows: 3 líneas, la última hace 5');
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items.map((item) => /Sigue\./.test(item.textContent))).toEqual([false, false, true]);
+  });
+
+  it('stands out in the table only when there are some of today', async () => {
+    renderApp({ path: '/hosts', language: 'en' });
+    const table = await hostsTable();
+    expect(within(rowOf(table, 'bastion-01')).getByText('41')).toHaveClass('text-warn');
+    expect(within(rowOf(table, 'WS-0187')).getByText('3')).not.toHaveClass('text-warn');
+  });
+
+  it('is not there for a host with none, and says so when none is kept', async () => {
+    server.use(http.get('/api/hosts/:name/unread', () => HttpResponse.json({ items: [] })));
+    const { unmount } = renderApp({ path: '/hosts?host=web-01', language: 'en' });
+    const none = await screen.findByRole('dialog', { name: 'Change web-01' });
+    expect(within(none).queryByRole('region', { name: 'Refused lines' })).not.toBeInTheDocument();
+    unmount();
+    renderApp({ path: '/hosts?host=bastion-01', language: 'en' });
+    expect(await screen.findByText(/^None of them is kept\./)).toBeInTheDocument();
+  });
+
+  it('opens from the address, which a page that says what is wrong gives, and leaves it', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp({ path: '/hosts?host=bastion-01', language: 'en' });
+    const dialog = await screen.findByRole('dialog', { name: 'Change bastion-01' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+  });
+
+  it('is for whoever only looks too, without what they cannot change', async () => {
+    renderApp({ path: '/hosts', language: 'en', role: 'viewer' });
+    const { dialog, section } = await refusedLines('bastion-01', 'bastion-01');
+    expect(
+      await within(section).findByRole('list', { name: 'It is not a line of syslog' }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+    const limit = within(dialog).getByText('Alert after', { selector: 'dt' }).parentElement;
+    expect(limit).toHaveTextContent('1 day');
+  });
+});
+
 describe('the add-host form: what to collect', () => {
   it('keeps the auth log and the journal apart, whichever is ticked last', () => {
     expect(withSource(['linux_auth', 'nginx_access'], 'journald', true)).toEqual([
@@ -565,7 +646,9 @@ describe('system alerts', () => {
     ).toHaveAttribute('href', 'https://www.gnu.org/licenses/agpl-3.0.html');
     expect(screen.getByText(/no hay eventos que mostrar/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Playbook' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Abrir la página de hosts' }));
+    await user.click(screen.getByRole('link', { name: 'Ver db-02 en la página de hosts' }));
+    // With that host open, where its limit is.
     expect(router.state.location.pathname).toBe('/hosts');
+    expect(await screen.findByRole('dialog', { name: 'Cambiar db-02' })).toBeInTheDocument();
   });
 });

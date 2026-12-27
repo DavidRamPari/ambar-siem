@@ -11,6 +11,7 @@ import {
   FUTURE_TIMESTAMP_REASON,
   INVALID_TIMESTAMP_REASON,
   type OrchestratorOptions,
+  type PipelineComponents,
 } from '../../src/pipeline/orchestrator.js';
 import {
   StreamLimitError,
@@ -23,6 +24,7 @@ import {
   type StreamKey,
   type StreamRegistry,
 } from '../../src/pipeline/types.js';
+import type { UnreadOfCall } from '../../src/pipeline/unread.js';
 import { candidateFor, ctx, fakeParser, recordingStore } from './fakes.js';
 
 /** Records every event with the detection time it was evaluated at. */
@@ -64,6 +66,7 @@ function livePipeline(
     alertSink?: AlertSink;
     eventStore?: EventStore;
     streams?: StreamRegistry;
+    unread?: PipelineComponents['unread'];
   } = {},
 ) {
   const eventStore = recordingStore();
@@ -515,7 +518,10 @@ describe('streams', () => {
   it('counts the lines that a body lost before they came, and remembers why the last one was', async () => {
     const streams = recordingStreams();
     const { pipeline } = livePipeline({ streams: streams.registry });
-    const lost = [{ reason: 'invalid NDJSON line' }, { reason: 'no message in object' }];
+    const lost = [
+      { reason: 'invalid NDJSON line', text: '{' },
+      { reason: 'no message in object', text: '{}' },
+    ];
     const summary = await pipeline.ingest(['garbage', line(1, 'a')], { ...ctx, undecoded: lost });
     // Whoever calls knows of those already, and says them with the others.
     expect(summary).toMatchObject({ accepted: 1, rejected: 1 });
@@ -526,6 +532,32 @@ describe('streams', () => {
     await pipeline.ingest([], { ...ctx, undecoded: lost });
     await pipeline.ingest([line(2, 'a')], ctx);
     expect(sender()).toMatchObject({ rejection: 'no message in object' });
+  });
+
+  it('gives what a machine lost to whoever keeps it, with the lines as they came (S59)', async () => {
+    const kept: Array<[string, UnreadOfCall['reasons']]> = [];
+    const { pipeline } = livePipeline({
+      streams: recordingStreams().registry,
+      unread: { note: (streamId, _at, { reasons }) => kept.push([streamId, reasons]) },
+    });
+    const undecoded = [{ reason: 'invalid NDJSON line', text: '{"a":' }];
+    const machine = { ...ctx, stream: { kind: 'token', tokenId: null }, undecoded } as const;
+    await pipeline.ingest(['garbage', line(1, 'a'), '', 'more\r'], machine);
+    expect(kept).toEqual([
+      [
+        'stream-bastion-01',
+        new Map([
+          ['not a test line', { lines: 2, first: ['garbage', 'more'], last: [] }],
+          ['invalid NDJSON line', { lines: 1, first: ['{"a":'], last: [] }],
+        ]),
+      ],
+    ]);
+    // Who uploads a file, or reads one from the command line, has the answer in front of them.
+    for (const kind of ['upload', 'cli'] as const) {
+      await pipeline.ingest(['garbage'], { ...ctx, stream: { kind, tokenId: null } });
+    }
+    await pipeline.ingest(['garbage'], ctx);
+    expect(kept).toHaveLength(1);
   });
 
   it('remembers how late the newest event of the last call was, or how early', async () => {

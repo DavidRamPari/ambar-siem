@@ -11,6 +11,7 @@ import {
   hostPatchBodySchema,
   type HostCreated,
   type HostSummary,
+  type UnreadLines,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { HOSTILE, SILENT_HOST, SILENT_HOST_MINUTES, withMarkup } from '../../mocks/fixtures/build';
@@ -27,6 +28,7 @@ function host(overrides: Partial<HostSummary> & { name: string }): HostSummary {
     lagSeconds: null,
     eventsLast24h: 0,
     linesRejected: 0,
+    lastRejectedAt: null,
     silentAfterSeconds: DEFAULT_SILENT_AFTER_SECONDS,
     note: null,
     declared: false,
@@ -46,6 +48,8 @@ function initialHosts(now = Date.now()): HostSummary[] {
       lastEventAt: at(1.05),
       lagSeconds: 3,
       eventsLast24h: 1210,
+      linesRejected: 41,
+      lastRejectedAt: at(35),
     }),
     // Silent for longer than its limit: the system alert of the alerts fixtures is its own.
     host({
@@ -92,15 +96,65 @@ function initialHosts(now = Date.now()): HostSummary[] {
       lagSeconds: 30,
       eventsLast24h: 412,
       linesRejected: 3,
+      lastRejectedAt: at(5 * 24 * 60),
     }),
   ];
 }
 
+/** What they sent that nobody could read (S59): the output of a program, and what is not whole. */
+function initialUnread(now = Date.now()): Readonly<Record<string, UnreadLines['items']>> {
+  const at = (minutesAgo: number) => new Date(now - minutesAgo * MINUTE).toISOString();
+  const lines = (minutesAgo: number, ...texts: string[]) =>
+    texts.map((text) => ({ at: at(minutesAgo), text, cut: false }));
+  return {
+    'bastion-01': [
+      {
+        source: 'linux_auth',
+        reason: 'not a syslog line',
+        lines: 41,
+        firstAt: at(3 * 24 * 60),
+        lastAt: at(35),
+        samples: [
+          ...lines(
+            3 * 24 * 60,
+            'Traceback (most recent call last):',
+            '  File "/usr/local/bin/keys-sync", line 88, in <module>',
+            '    main()',
+          ),
+          ...lines(35, '    raise ConnectionError(err, request=request)', ''),
+          // Whoever can write in the log writes what they want in it.
+          ...lines(35, withMarkup('requests.exceptions.ConnectionError:', HOSTILE.script)),
+        ],
+      },
+    ],
+    'WS-0187': [
+      {
+        source: 'windows_event',
+        reason: 'not a Windows event (EventID missing or invalid)',
+        lines: 3,
+        firstAt: at(5 * 24 * 60 + 2),
+        lastAt: at(5 * 24 * 60),
+        samples: [
+          ...lines(5 * 24 * 60 + 2, '{"Channel":"Security","Computer":"WS-0187","Message":""}'),
+          ...lines(5 * 24 * 60, '{"Channel":"System","Computer":"WS-0187"}'),
+          {
+            at: at(5 * 24 * 60),
+            text: `{"Channel":"Application","Computer":"WS-0187","Message":"${'0'.repeat(900)}`,
+            cut: true,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 let hosts = initialHosts();
+let unread = initialUnread();
 let authority: HostCreated['authority'] = null;
 
 export function resetHostsMock(): void {
   hosts = initialHosts();
+  unread = initialUnread();
   authority = null;
 }
 
@@ -150,6 +204,12 @@ export function createHostsHandlers() {
     http.get('/api/hosts', () =>
       mockSignedIn()
         ? HttpResponse.json({ items: [...hosts].sort((a, b) => a.name.localeCompare(b.name)) })
+        : problem(401, 'Unauthorized', 'Sign in to continue'),
+    ),
+
+    http.get('/api/hosts/:name/unread', ({ params }) =>
+      mockSignedIn()
+        ? HttpResponse.json({ items: unread[String(params.name)] ?? [] })
         : problem(401, 'Unauthorized', 'Sign in to continue'),
     ),
 

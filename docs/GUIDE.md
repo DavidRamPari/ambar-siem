@@ -156,6 +156,8 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, **See the steps** shows again how to install it, with another key, and the service of Fluent Bit in that machine says in its own log what is wrong: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
 
+**Some of what it sends cannot be read.** No rule looks at those lines and no search finds them. **Hosts** counts them, and the number stands out when there are some of today. Open the host to see why, and the first ones and the last ones as they came. Often they are the output of a program that writes its errors in several lines, or a log whose format changed with an update. One line alone that is almost right deserves a look: somebody may have wanted it not to be read.
+
 **It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less. Then [provoke one](#see-that-it-works).
 
 **There are too many alerts.** It is usual in the first week. Begin with **Exceptions**: a few rules make most of the noise.

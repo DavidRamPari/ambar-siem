@@ -47,6 +47,8 @@ export const hostSummarySchema = z.object({
    * its logs).
    */
   linesRejected: z.number().int().nonnegative(),
+  /** When the last of them came, of those of the last thirty days; null for none (S59). */
+  lastRejectedAt: utcTimestampSchema.nullable(),
   /** Null: never silent. */
   silentAfterSeconds: z.number().int().nullable(),
   note: z.string().nullable(),
@@ -60,6 +62,39 @@ export const hostListSchema = z.object({ items: z.array(hostSummarySchema) });
 export type HostList = z.infer<typeof hostListSchema>;
 
 export const hostNameParamsSchema = z.object({ name: hostNameSchema });
+
+/** How many lines are kept of the first ones of a reason, and as many of the last ones (S59). */
+export const UNREAD_KEPT_AT_EACH_END = 3;
+
+/** A line that could not be read, as it came: whoever sends it writes what they want in it. */
+export const unreadSampleSchema = z.object({
+  /** When it came. */
+  at: utcTimestampSchema,
+  text: z.string(),
+  /** It was longer, and this is how it began. */
+  cut: z.boolean(),
+});
+export type UnreadSample = z.infer<typeof unreadSampleSchema>;
+
+/**
+ * What a host sent in the last thirty days that is no event, by its log and by the reason (S59).
+ * No rule saw these lines and no search finds them. The last ones first.
+ */
+export const unreadLinesSchema = z.object({
+  items: z.array(
+    z.object({
+      source: z.string(),
+      /** As whoever sent them was told. */
+      reason: z.string(),
+      lines: z.number().int().positive(),
+      firstAt: utcTimestampSchema,
+      lastAt: utcTimestampSchema,
+      /** The first ones and the last ones, the oldest first. */
+      samples: z.array(unreadSampleSchema),
+    }),
+  ),
+});
+export type UnreadLines = z.infer<typeof unreadLinesSchema>;
 
 export const hostPatchBodySchema = z
   .object({

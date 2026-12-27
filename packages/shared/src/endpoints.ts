@@ -98,6 +98,7 @@ import {
   hostNameParamsSchema,
   hostPatchBodySchema,
   hostSummarySchema,
+  unreadLinesSchema,
   huntBodySchema,
   huntResponseSchema,
   indicatorFileQuerySchema,
@@ -803,6 +804,12 @@ export const AREAS: readonly Area[] = [
         path: hostNameParamsSchema,
         body: hostPatchBodySchema,
         answer: hostSummarySchema,
+      },
+      'GET /hosts/:name/unread': {
+        who: 'viewer',
+        summary: 'What it sent that could not be read, by the reason, with some of the lines',
+        path: hostNameParamsSchema,
+        answer: unreadLinesSchema,
       },
       'DELETE /hosts/:name': {
         who: 'admin',

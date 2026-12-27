@@ -181,6 +181,7 @@ Where events come from, and who is told.
 | [`POST /api/hosts`](what-is-connected.md#post-apihosts) | Add a host: its token and the configuration of Fluent Bit | administrators |
 | [`PATCH /api/hosts/{name}`](what-is-connected.md#patch-apihostsname) | After how long without sending it raises an alert, and a note | administrators |
 | [`DELETE /api/hosts/{name}`](what-is-connected.md#delete-apihostsname) | Take out one that was added and never sent anything, with its keys | administrators |
+| [`GET /api/hosts/{name}/unread`](what-is-connected.md#get-apihostsnameunread) | What it sent that could not be read, by the reason, with some of the lines | whoever can look |
 | [`GET /api/connectors`](what-is-connected.md#get-apiconnectors) | The connectors, which read from a service by themselves | whoever can look |
 | [`POST /api/connectors`](what-is-connected.md#post-apiconnectors) | Add a connector | administrators |
 | [`PATCH /api/connectors/{id}`](what-is-connected.md#patch-apiconnectorsid) | Change a connector, or turn it on or off | administrators |

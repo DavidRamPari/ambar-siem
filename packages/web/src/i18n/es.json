@@ -677,7 +677,7 @@
       },
       "lines_unread": {
         "title": "Hay líneas que no puede leer",
-        "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host.",
+        "text": "No hay eventos de ellas, así que ninguna regla las ve. El formato del log pudo cambiar con una actualización, o el token puede no ser para ese host. La página de cada host tiene algunas de las líneas.",
         "lines": "{{unread}} de {{lines}} líneas en la última hora",
         "action": "Ver los hosts"
       },
@@ -1399,6 +1399,9 @@
       "noEvents": "Esta alerta la levantó un monitor. Mira a Ámbar y a los que le envían, y no lo que dicen, así que no hay eventos que mostrar.",
       "hostsLink": "Abrir la página de hosts",
       "hostsHint": "Revisa el host ahí, o quítale el límite si su silencio es normal.",
+      "hostLink": "Ver {{host}} en la página de hosts",
+      "linesHint": "Ahí están algunas de las líneas, tal como llegaron, con lo que tenían mal.",
+      "linesLink": "Abrir la página de hosts",
       "archiveLink": "Abrir la página de eventos",
       "archiveHint": "Ahí se dice qué tiene el archivo. Arréglalo antes de que se llene el disco de la base de datos.",
       "notificationsLink": "Abrir la página de notificaciones",
@@ -2423,7 +2426,7 @@
       "needsFine": "Corrige los errores para poder probarla.",
       "needsLine": "Pega la línea.",
       "stale": "El texto cambió desde esta prueba. Vuelve a probar.",
-      "unread": "Esa línea no se puede leer como «{{source}}»: {{reason}}",
+      "unread": "Esa línea no se puede leer como «{{source}}». {{reason}}.",
       "gone": "Ese evento ya no está guardado.",
       "hours": {
         "1": "la última hora",
@@ -2888,7 +2891,7 @@
       "alerts": "Alertas: {{value}}",
       "duration": "Tiempo: {{value}}",
       "rejections": "Primeras líneas rechazadas",
-      "line": "Línea {{line}}"
+      "line": "Línea {{line}}:"
     },
     "curl": {
       "title": "Enviar líneas desde un servidor",
@@ -2905,6 +2908,41 @@
       "rejected": "Rechazadas",
       "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas"
     }
+  },
+  "refusals": {
+    "tooLong": "Es demasiado larga",
+    "empty": "Está vacía",
+    "notJson": "No es JSON",
+    "notObject": "Es JSON, pero no un objeto",
+    "ndjson": "No es una línea NDJSON válida",
+    "noMessage": "Su objeto no trae un mensaje",
+    "time": "Su fecha y hora no son válidas",
+    "noTime": "No trae fecha ni hora",
+    "future": "Su fecha está en el futuro: revisa el reloj de la máquina",
+    "otherHost": "Nombra otro host que el que permite su token",
+    "otherHostOfSender": "Nombra un host que este remitente no puede usar",
+    "unknownSource": "Ámbar no conoce este tipo de log",
+    "parser": "Ámbar falló al leerla",
+    "database": "La base de datos no la aceptó",
+    "syslog": "No es una línea de syslog",
+    "syslogEnvelope": "El recolector no la envió como Ámbar la espera",
+    "syslogPriority": "Su prioridad de syslog no es válida",
+    "accessLog": "No es una línea de un log de acceso",
+    "journalNoMessage": "No es una entrada del diario: no trae un mensaje",
+    "journalField": "No es una entrada del diario: un campo es de otro tipo",
+    "journalLeftOut": "journalctl dejó fuera su mensaje porque pasa de 4096 bytes: exporta con --all",
+    "sysmonLinux": "No es una línea de Sysmon para Linux",
+    "sysmonLinuxOther": "Es un evento de otro programa, no de Sysmon para Linux",
+    "sysmonXmlTooLong": "Su XML es demasiado largo",
+    "fortigate": "No es una línea de FortiGate",
+    "fortigateCef": "Está en CEF, que Ámbar no lee: pon el formato por defecto en FortiGate",
+    "fortigateCsv": "Está en CSV, que Ámbar no lee: pon el formato por defecto en FortiGate",
+    "m365Envelope": "El registro de Microsoft 365 no llegó como Ámbar lo espera",
+    "m365": "No es un registro de auditoría de Microsoft 365",
+    "sysmonXml": "Su XML no está bien ({{detail}})",
+    "windows": "No es un evento de Windows ({{detail}})",
+    "sysmon": "No es un evento de Sysmon ({{detail}})",
+    "databaseBecause": "La base de datos no la aceptó ({{detail}})"
   },
   "hosts": {
     "title": "Hosts",
@@ -2935,6 +2973,19 @@
     "noLimit": "Sin límite",
     "lagHint": "El retraso es cuánto llegan atrasados sus eventos: cuándo Ámbar recibió el último, menos la hora que dice el evento.",
     "rejectedHint": "Rechazadas cuenta las líneas rechazadas desde que Ámbar supo de él por primera vez: líneas que no pudo leer, o de otro nombre de host que el que su token permite.",
+    "rejectedLast": "{{value}}, la última {{when}}",
+    "unread": {
+      "title": "Líneas rechazadas",
+      "text": "Ninguna regla miró estas líneas y ninguna búsqueda las encuentra. De cada motivo ves las primeras y las últimas, tal como llegaron.",
+      "loading": "Cargando las líneas…",
+      "gone": "No queda ninguna guardada. La última llegó hace más de treinta días, o antes de que Ámbar las guardara.",
+      "lines_one": "{{source}}: {{value}} línea, {{when}}",
+      "lines_other": "{{source}}: {{value}} líneas, la última {{when}}",
+      "between_one": "{{value}} más en medio",
+      "between_other": "{{value}} más en medio",
+      "blank": "Una línea vacía",
+      "cut": "Sigue. Solo se guarda su comienzo."
+    },
     "change": "Cambiar",
     "changeHost": "Cambiar {{host}}",
     "limitLabel": "Alertar cuando no envía nada durante",
