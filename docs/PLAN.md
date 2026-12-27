@@ -1718,6 +1718,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 2. The entry over SSH that follows a slow spraying, which raised nothing.
 3. The spraying in Windows, which only had the brute force, and the entries that are not of anybody.
 4. The check of the user's guide, which raised nothing with such a server.
+5. A correlation that takes one rule more goes on with what it had counted, so that an upgrade in the middle of an attack loses nothing.
 
 **Acceptance.**
 
