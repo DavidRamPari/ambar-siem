@@ -228,7 +228,7 @@ describe('one submit at a time', () => {
       fireEvent.submit(button.closest('form') as HTMLFormElement);
       fireEvent.submit(button.closest('form') as HTMLFormElement);
     });
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(await screen.findByText('Upload processed')).toBeInTheDocument();
     expect(uploads.count).toBe(1);
   });
