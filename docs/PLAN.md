@@ -1716,7 +1716,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 1. What a server that only takes keys writes of a name that it does not have, counted with the failed passwords.
 2. The entry over SSH that follows a slow spraying, which raised nothing.
-3. The spraying in Windows, which only had the brute force.
+3. The spraying in Windows, which only had the brute force, and the entries that are not of anybody.
 4. The check of the user's guide, which raised nothing with such a server.
 
 **Acceptance.**

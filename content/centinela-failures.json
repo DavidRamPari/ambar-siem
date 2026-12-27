@@ -5,8 +5,8 @@
   "pruned": false,
   "summary": {
     "rules": 23,
-    "fixtures": 99,
-    "passed": 99,
+    "fixtures": 101,
+    "passed": 101,
     "failed": 0
   },
   "unsupported": [],

@@ -2,12 +2,13 @@ title: Windows sign-in success
 id: 31676788-6f81-4455-ad83-54ecaf558023
 name: centinela-win-logon-success
 status: experimental
-description: A successful sign-in to Windows (Security event 4624). Building block for the brute-force-then-success correlation; it does not alert on its own.
+description: A successful sign-in to Windows (Security event 4624) of an account that somebody, or a program, uses. A connection without a user and the ones that each machine makes by itself are left out, because Windows writes them as successes and nobody got into an account. Building block for the brute-force-then-success correlation; it does not alert on its own.
 references:
     - https://attack.mitre.org/techniques/T1078/
     - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
 author: DavidRamPari
 date: 2026-11-28
+modified: 2026-12-26
 tags:
     - attack.initial-access
     - attack.t1078
@@ -18,7 +19,13 @@ detection:
     selection:
         event.action: windows_logon
         event.outcome: success
-    condition: selection
+    filter_anonymous_sid:
+        TargetUserSid: S-1-5-7
+    filter_anonymous_name:
+        user.name: ANONYMOUS LOGON
+    filter_machine:
+        user.name|endswith: '$'
+    condition: selection and not 1 of filter_*
 falsepositives:
     - Every legitimate Windows sign-in
 level: informational
