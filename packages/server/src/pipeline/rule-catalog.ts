@@ -50,6 +50,8 @@ export interface RuleCatalog {
   own(id: string): OwnRule | undefined;
   /** How many were written in the dashboard. */
   ownCount(): number;
+  /** How many characters their texts have together. */
+  ownLength(): number;
   /**
    * The rules that run now and could not if one of the dashboard had this text, or if it were no
    * more: those that refer to it.
@@ -178,6 +180,7 @@ export function createRuleCatalog({ engine, pool, now, log }: RuleCatalogOptions
     },
     own: (id) => own.get(id.toLowerCase()),
     ownCount: () => own.size,
+    ownLength: () => [...own.values()].reduce((length, { source }) => length + source.length, 0),
     brokenBy(id, source) {
       const key = id.toLowerCase();
       const others = [...own.values()].filter((rule) => rule.id !== key);

@@ -224,6 +224,73 @@ describe('rules written in the dashboard', () => {
       expect(refusal(res)?.map(([path]) => path)).toEqual(['too-many']);
     });
 
+    /** The rule with this many characters: what is missing are comments, which cost nothing. */
+    const ofLength = (length: number, written: Written = {}) => {
+      const text = rule(written);
+      return `${text}#${' '.repeat(length - text.length - 2)}\n`;
+    };
+
+    it('takes no more text than what fits of all of them together (S57)', async () => {
+      const ids = Array.from({ length: 17 }, (_, n) => {
+        return `5a5a5a5a-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      });
+      const [first = '', second = ''] = ids;
+      const long = (id: string, length = 60_000) =>
+        ofLength(length, { id, name: `rule-${ids.indexOf(id)}` });
+      // More than the limit, as somebody can have from before there was one.
+      await db.pool.query(
+        `INSERT INTO own_rules (rule_id, version, source, written_by, written_at)
+         SELECT id, 1, source, 'ana', now() - interval '2 days'
+           FROM jsonb_to_recordset($1::jsonb) AS t (id text, source text)`,
+        [JSON.stringify(ids.map((id) => ({ id, source: long(id) })))],
+      );
+      const post = (source: string) => request(app).post('/api/rules').send({ source });
+      const put = (id: string, source: string, version = 1) =>
+        request(app).put(`/api/rules/${id}`).send({ source, version });
+      const why = (res: { body: unknown }) => refusal(res)?.map(([path]) => path);
+
+      expect(why(await post(rule()).expect(409))).toEqual(['too-long']);
+      // One that takes less room than before is always taken, and so is deleting one.
+      await put(first, long(first, 59_000)).expect(200);
+      expect(why(await put(first, long(first), 2).expect(409))).toEqual(['too-long']);
+      await request(app).delete(`/api/rules/${first}`).expect(204);
+      await put(second, long(second, 30_000)).expect(200);
+
+      // 930,000 characters are left, so 70,000 fit.
+      await post(ofLength(60_000)).expect(201);
+      const another = { id: OTHER, name: 'another' };
+      expect(why(await post(ofLength(10_001, another)).expect(409))).toEqual(['too-long']);
+      await post(ofLength(10_000, another)).expect(201);
+      expect(why(await put(OTHER, ofLength(10_001, another)).expect(409))).toEqual(['too-long']);
+      await put(OTHER, ofLength(10_000, { ...another, title: 'As long as before' })).expect(200);
+    });
+
+    it('keeps no more text in a day than what a disk can do without (S57)', async () => {
+      await create();
+      // Written and deleted: each text that it had is there.
+      await db.pool.query(
+        `INSERT INTO own_rules (rule_id, version, source, written_by, written_at)
+         SELECT $1, n, CASE WHEN n < 168 THEN repeat('x', 60000) END, 'ana', now()
+           FROM generate_series(1, 168) AS n`,
+        [UNKNOWN],
+      );
+      const change = (source: string) =>
+        request(app).put(`/api/rules/${ID}`).send({ source, version: 1 });
+      const refused = await change(rule({ title: 'Another title' })).expect(409);
+      expect(refusal(refused)?.map(([path]) => path)).toEqual(['too-often']);
+      await request(app).post('/api/rules').send({ source: repeated() }).expect(409);
+      // The same text is no change, and nothing is written.
+      await change(rule()).expect(200);
+
+      await db.pool.query(
+        `UPDATE own_rules SET written_at = now() - interval '25 hours' WHERE rule_id = $1`,
+        [UNKNOWN],
+      );
+      await change(rule({ title: 'Another title' })).expect(200);
+      await create(repeated());
+      await request(app).delete(`/api/rules/${OTHER}`).expect(204);
+    });
+
     it('refuses a second one with the same id', async () => {
       await create();
       const res = await request(app)

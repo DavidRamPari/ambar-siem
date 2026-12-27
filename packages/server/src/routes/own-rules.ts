@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   MAX_OWN_RULES,
+  MAX_OWN_RULES_LENGTH,
+  MAX_RULE_TEXT_PER_DAY,
   changedRuleBodySchema,
   newRuleBodySchema,
   ruleCheckBodySchema,
@@ -23,7 +25,13 @@ import { allow } from '../auth/roles.js';
 import { getEvent } from '../db/events-read.js';
 import { endExceptionsOf } from '../db/exceptions.js';
 import { forgetHunt } from '../db/hunts.js';
-import { lastVersion, versionsOf, writeVersion, type OwnRule } from '../db/own-rules.js';
+import {
+  lastVersion,
+  textKeptSince,
+  versionsOf,
+  writeVersion,
+  type OwnRule,
+} from '../db/own-rules.js';
 import { forgetRuleState, saveRuleState } from '../db/rule-state.js';
 import { withTransaction } from '../db/sql.js';
 import type { AppDeps } from '../deps.js';
@@ -36,6 +44,7 @@ import { createTrials } from '../trials.js';
 
 /** A rule and a line to try it with, both as long as they can be. */
 const BODY_LIMIT = '500kb';
+const DAY_MS = 86_400_000;
 
 export const ownRuleInfo = (rule: OwnRule): OwnRuleInfo => ({
   version: rule.version,
@@ -99,6 +108,22 @@ export function createOwnRulesRouter({
     } catch (err) {
       logger.error({ err }, 'the rules could not be read; the next batch tries again');
       throw new HttpError(503, 'It was kept, and it is applied as soon as the database answers');
+    }
+  }
+
+  /**
+   * Room for a text in the place of another one. One that is shorter than what it replaces always
+   * has it in the engine, also when there is more than what fits.
+   */
+  async function refuseTooMuch(source: string, before = ''): Promise<void> {
+    const together = rules.ownLength() - before.length + source.length;
+    if (source.length > before.length && together > MAX_OWN_RULES_LENGTH) {
+      const most = `At most ${MAX_OWN_RULES_LENGTH} characters in all the rules together`;
+      throw refuse('too-long', `${most}; delete or shorten one first`);
+    }
+    const kept = await textKeptSince(pool, new Date(Date.now() - DAY_MS));
+    if (kept + source.length > MAX_RULE_TEXT_PER_DAY) {
+      throw refuse('too-often', `At most ${MAX_RULE_TEXT_PER_DAY} characters of rules in a day`);
     }
   }
 
@@ -207,6 +232,7 @@ export function createOwnRulesRouter({
       if (rules.ownCount() >= MAX_OWN_RULES) {
         throw refuse('too-many', `At most ${MAX_OWN_RULES} rules; delete one first`);
       }
+      await refuseTooMuch(source);
       await withTransaction(pool, async (client) => {
         // One more than the last when a rule with this id was deleted.
         const version = (await lastVersion(client, id)) + 1;
@@ -237,6 +263,7 @@ export function createOwnRulesRouter({
       }
       const { title } = await readable(source, id);
       if (source !== current.source) {
+        await refuseTooMuch(source, current.source);
         refuseBreaking(id, source);
         await hunts.stop(id);
         const version = before + 1;

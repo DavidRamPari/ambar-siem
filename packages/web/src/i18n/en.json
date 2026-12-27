@@ -2296,6 +2296,8 @@
       "gone": "Somebody deleted it while you were editing it. Paste your text in a new rule to keep it.",
       "text": "The text does not work any more as it is. See below what to fix.",
       "too-many": "There are as many custom rules as fit. Delete one that you do not use.",
+      "too-long": "All the custom rules together take up as much as fits. Shorten this one, or delete one that you do not use.",
+      "too-often": "Too many changes were saved in the last 24 hours. Your text stays here: save it later.",
       "breaks_one": "Another rule looks at this one and would stop working: {{titles}}.",
       "breaks_other": "Other rules look at this one and would stop working: {{titles}}."
     },
