@@ -36,6 +36,16 @@ server {
         proxy_pass $api;
     }
 
+    # What the machines send. Any user of one of them can write an entry in its journal as long as
+    # its file may be, 128 MB, and a delivery that is refused is lost with what everybody else did
+    # in those seconds (S69). It goes on to the API as it comes, which checks first who sends it and
+    # decides how much of it to read.
+    location = /api/ingest {
+        client_max_body_size 256m;
+        proxy_request_buffering off;
+        proxy_pass $api;
+    }
+
     # A provider sends the browser back here with a code (S40). It is good once and only for who has
     # the secret of the client, and it has nothing to do in a log all the same (S61).
     location = /api/auth/login/provider/return {

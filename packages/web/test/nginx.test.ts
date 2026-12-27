@@ -29,6 +29,14 @@ describe('nginx', () => {
     }
   });
 
+  it('lets through a delivery that somebody made long, and hands it over as it comes (S69)', () => {
+    const deliveries = location('= /api/ingest ');
+    // One of 32,000,000 random bytes, as long as anybody wants it in a journal of 128 MB, went as
+    // 47,409,308 once Fluent Bit had written it as JSON and compressed it.
+    expect(mostOf(deliveries)).toBeGreaterThan((47_409_308 / 32_000_000) * 128 * 1024 * 1024);
+    expect(deliveries).toContain('proxy_request_buffering off;');
+  });
+
   it('writes that a provider sent somebody back, and not with which code (S61)', () => {
     const back = location('= /api/auth/login/provider/return ');
     expect(back).toContain('access_log /var/log/nginx/access.log without_question;');
@@ -40,7 +48,12 @@ describe('nginx', () => {
 
   it('tells the API who asks in all of them, because none has headers of its own', () => {
     expect(server).toContain('proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;');
-    for (const start of ['/api/', '= /api/auth/login/provider/return ', '~ ^/api/indicators']) {
+    for (const start of [
+      '/api/',
+      '= /api/ingest ',
+      '= /api/auth/login/provider/return ',
+      '~ ^/api/indicators',
+    ]) {
       const text = location(start);
       expect(text).toContain('proxy_pass $api;');
       expect(text).not.toContain('proxy_set_header');
@@ -50,7 +63,7 @@ describe('nginx', () => {
   it('asks again where the API is, whose address changes when its container is made again (S65)', () => {
     // A name that is written in `proxy_pass` is looked up once, when nginx starts.
     expect(server).toContain('set $api ${API_UPSTREAM};');
-    expect(template.match(/proxy_pass [^;]+;/g)).toEqual(Array(3).fill('proxy_pass $api;'));
+    expect(template.match(/proxy_pass [^;]+;/g)).toEqual(Array(4).fill('proxy_pass $api;'));
     const [, resolvers, seconds] = /resolver (\S+) valid=(\d+)s;/.exec(server) ?? [];
     expect(resolvers).toBe('${NGINX_LOCAL_RESOLVERS}');
     expect(Number(seconds)).toBeLessThanOrEqual(10);
