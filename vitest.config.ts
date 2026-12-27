@@ -1,12 +1,9 @@
-import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 
-// `npm test` at the root runs every workspace; each package keeps its own config.
+// `npm test` at the root runs every workspace; each package keeps its own config, with how many
+// files run at once in it: Vitest does not take that from here (S67-10).
 export default defineConfig({
   test: {
     projects: ['packages/*'],
-    // They wait almost half of the time, for PostgreSQL above all, and by default there is one
-    // worker less than processors: on two of them, one file at a time (S67-09).
-    maxWorkers: availableParallelism() + 1,
   },
 });

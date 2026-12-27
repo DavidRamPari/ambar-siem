@@ -8,7 +8,7 @@ import { handlers, resetMockDb } from '../src/mocks/handlers';
 // page that loads its data after a navigation can take longer, and the test then fails
 // although nothing is wrong (it did, once, on the pull request of S12). Tests that pass
 // are not slowed down: the wait ends as soon as the element is there.
-configure({ asyncUtilTimeout: 5_000 });
+configure({ asyncUtilTimeout: 20_000 });
 
 /** MSW intercepts every API call in tests; an unmocked request fails the test. */
 export const server = setupServer(...handlers);

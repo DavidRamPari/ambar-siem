@@ -317,7 +317,7 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     // 1,255: the chunk, 254 groups down to eight events, and each event once.
     expect(copies()).toBeLessThanOrEqual(1300);
     expect(performance.now() - started).toBeLessThan(15_000);
-  }, 30_000);
+  });
 
   it('spends no more on one refused event in every eight than on a chunk refused whole', async () => {
     // The pattern that defeats halving: every group down to the last holds a refused event.
@@ -332,7 +332,7 @@ describe('when PostgreSQL refuses the data of an event (S16-R09)', () => {
     // The chunk, its 254 groups and each event once at most: 1,255 for any chunk.
     expect(copies()).toBeLessThanOrEqual(1255);
     expect(copies()).toBeGreaterThan(1000);
-  }, 30_000);
+  });
 
   it('stores nothing when another error follows a refused event, and throws it', async () => {
     const events = Array.from({ length: 17 }, (_, i) => event(i, { host: 'not-the-data' }));

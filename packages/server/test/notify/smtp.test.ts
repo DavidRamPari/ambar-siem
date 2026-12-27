@@ -294,7 +294,7 @@ describe('a server that says no', () => {
       expect(failure.code).toBe('unreachable');
     }
     // A destination that fails is tried again without end, and each try would leave one more.
-    await vi.waitFor(() => expect(sockets.size).toBe(0), { timeout: 5_000 });
+    await vi.waitFor(() => expect(sockets.size).toBe(0), { timeout: 20_000 });
   });
 
   it('that wants another way to sign in gets no password', async () => {

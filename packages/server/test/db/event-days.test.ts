@@ -183,7 +183,7 @@ describe('the days of events', () => {
       other.release(true);
       await neighbour.cleanup();
     }
-  }, 30_000);
+  });
 
   it('do not stop an event from being stored when their table cannot be made', async () => {
     const errors: Array<{ day: string; timeout: boolean }> = [];
@@ -405,7 +405,7 @@ describe('removing a day', () => {
     expect(await names()).toEqual(['2026-12-12']);
     expect(await tables()).toEqual({ 'web-01': 'events_20261212' });
     expect((await listAudit(db.pool, { limit: 10 })).items).toEqual([]);
-  }, 15_000);
+  });
 
   it('loses no event that arrives meanwhile', async () => {
     const store = createEventStore(db.pool, createEventDays(db.pool, { now: () => NOON }));
@@ -520,7 +520,7 @@ describe('rebuilding the indexes of a day', () => {
     // The connection goes back to the pool as it was.
     const { rows } = await db.pool.query('SHOW statement_timeout');
     expect(rows).toEqual([{ statement_timeout: '0' }]);
-  }, 30_000);
+  });
 });
 
 describe('events without a day', () => {

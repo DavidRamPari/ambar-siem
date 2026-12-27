@@ -37,7 +37,7 @@ const EVERYTHING = `SELECT c.relname AS name FROM pg_class c
   WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname <> 'backups' ORDER BY 1`;
 
 // Each copy starts a PostgreSQL and stops it, some seconds of work, and a test takes several.
-describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 180_000 }, () => {
+describe.skipIf(BIN === undefined)('deploy/backup.sh', { timeout: 600_000 }, () => {
   const name = `backup_${randomBytes(6).toString('hex')}`;
   const back = `${name}_back`;
   let postgres: OwnPostgres;

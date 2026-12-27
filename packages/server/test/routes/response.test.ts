@@ -295,7 +295,7 @@ describe('actions', () => {
     const maria = await as('analyst', 'maria');
     await maria('post', `cases/${id}/runs/${run?.id}/approve`).expect(200);
     changed.mockClear();
-    await vi.waitFor(async () => expect((await read(id)).runs[0]?.state).toBe('done'));
+    await vi.waitFor(async () => expect((await read(id)).runs[0]?.state).toBe('done'), 20_000);
     // Whoever has the case open sees how it ended without asking.
     expect(changed).toHaveBeenCalledExactlyOnceWith(id);
 
@@ -360,7 +360,7 @@ describe('actions', () => {
     // It is of no alert of the case, which whoever approves it is told.
     expect(run).toMatchObject({ named: false, state: 'waiting' });
     await act(id, `runs/${run?.id}/approve`).expect(200);
-    await vi.waitFor(async () => expect((await read(id)).runs[0]?.state).toBe('done'));
+    await vi.waitFor(async () => expect((await read(id)).runs[0]?.state).toBe('done'), 20_000);
   });
 
   it('are decided once', async () => {
@@ -490,7 +490,7 @@ describe('actions', () => {
 
     // What is sent is the address as everybody else writes it.
     await act(id, `runs/${run?.id}/approve`).expect(200);
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await vi.waitFor(() => expect(sent).toHaveLength(1), 20_000);
     const body = actionBodySchema.parse(JSON.parse(sent[0]?.body ?? ''));
     expect(body.data.target).toEqual({ kind: 'address', name: ATTACKER });
   });

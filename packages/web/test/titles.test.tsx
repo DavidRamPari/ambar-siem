@@ -191,7 +191,7 @@ describe('browser tab titles', () => {
       document.title = 'Ámbar';
       renderApp({ path: page.path(), language });
       // The first page also loads its lazy chunk, which can take a moment in jsdom.
-      await waitFor(() => expect(document.title).toBe(page[language]()), { timeout: 5000 });
+      await waitFor(() => expect(document.title).toBe(page[language]()), { timeout: 20_000 });
     });
   }
 

@@ -357,7 +357,7 @@ describe('the command line of a parent, for Sysmon for Linux', () => {
       const old = start(shell, { n: 10, commandLine: 'sh -c id' });
       await parents.complete([child, old]);
       expect([child, old].map(parentOf)).toEqual(['sh -c id', 'sh']);
-    }, 60_000);
+    });
 
     it('does not count one process twice', async () => {
       const parents = createParentCommandLines({ maxCharacters: 4 * size(a) });

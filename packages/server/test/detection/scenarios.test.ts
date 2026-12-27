@@ -95,7 +95,7 @@ describe.each([
   let run: Run;
   beforeAll(async () => {
     run = await detect(small);
-  }, 120_000);
+  });
 
   it('detects every ground-truth scenario with each expected rule', () => {
     const missing: string[] = [];
@@ -127,5 +127,5 @@ describe('demo data: determinism', () => {
     const strip = (alerts: Alert[]) => alerts.map(({ id: _id, ...rest }) => rest);
     expect(strip(second.sink.list())).toEqual(strip(first.sink.list()));
     expect(second.candidates).toBe(first.candidates);
-  }, 120_000);
+  });
 });

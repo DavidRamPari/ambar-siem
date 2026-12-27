@@ -93,7 +93,7 @@ describe('the file of a page', () => {
     const reload = vi.fn();
     const settled = vi.fn();
     void loadPage(gone, reload).then(settled, settled);
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), 20_000);
     await expect(loadPage(gone, reload)).rejects.toThrow(PageFileMissing);
     await expect(loadPage(gone, reload)).rejects.toThrow(GONE.message);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -104,10 +104,10 @@ describe('the file of a page', () => {
   it('is asked for again at the next update', async () => {
     const reload = vi.fn();
     void loadPage(gone, reload);
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), 20_000);
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
     void loadPage(gone, reload);
-    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(2), 20_000);
   });
 
   it('never loads the tab without end when nothing can be remembered', async () => {

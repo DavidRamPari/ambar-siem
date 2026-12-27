@@ -99,7 +99,7 @@ describe('npm run content:validate', () => {
     expect(failures).toEqual(
       failuresFileSchema.parse(JSON.parse(readFileSync(join(repoRoot, 'content', 'sigma-failures.json'), 'utf8')) as unknown),
     );
-  }, 120_000);
+  });
 
   it('prunes a copy of the content into the rejected folder', () => {
     const copy = join(scratch, 'pack', 'sigma');
@@ -114,7 +114,7 @@ describe('npm run content:validate', () => {
     // A second run finds nothing left to prune.
     const again = runCli(['--content', copy, '--report', 'pruned.md', '--prune']);
     expect(again.stdout).toContain('Pruned 0 fixtures from 0 files');
-  }, 120_000);
+  });
 
   it('exits 2 on bad arguments and missing folders', () => {
     const bad = runCli(['--nope']);

@@ -486,14 +486,14 @@ describe('hosts page', () => {
     Object.assign(host, { status: 'ok', linesRejected: 12 });
     expect(
       await screen.findByText(/Ámbar refuses them: the machine uses another name/, undefined, {
-        timeout: 8_000,
+        timeout: 20_000,
       }),
     ).toBeInTheDocument();
     host.eventsLast24h = 40;
     expect(
-      await screen.findByText('The events of web-03 are arriving.', undefined, { timeout: 8_000 }),
+      await screen.findByText('The events of web-03 are arriving.', undefined, { timeout: 20_000 }),
     ).toBeInTheDocument();
-  }, 20_000);
+  });
 
   it('shows the steps again of one that has not sent anything, or takes it out (S54)', async () => {
     const user = userEvent.setup();

@@ -48,7 +48,7 @@ describe('npm run rules:report', () => {
     expect(report).toContain('| `sigma/windows/powershell/powershell_script` | 65 |');
     expect(report).toContain('`centinela-ssh-bruteforce-success` | temporal_ordered');
     expect(report).toContain('## Linux rules that read the parent process');
-  }, 120_000);
+  });
 
   it('exits 2 on unknown options', () => {
     const result = runCli('src/detection/cli/report.ts', ['--nope']);
@@ -63,7 +63,7 @@ describe('npm run bench', () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toMatch(/linux\/web mix\s+2,000 events in [\d.]+ s = [\d,]+ events\/s/);
     expect(result.stdout).not.toContain('windows');
-  }, 120_000);
+  });
 
   it('prints help and rejects bad values', () => {
     expect(runCli('src/detection/cli/bench.ts', ['--help']).stdout).toContain(
@@ -88,7 +88,7 @@ describe('npm run rules:lint', () => {
       /TargetFilename\|startswith: '\/usr\/share\/icons\/' {2}\[separator\] .* \(left as is upstream/,
     );
     expect(result.stdout).not.toContain('New:');
-  }, 120_000);
+  });
 
   it('fails without the baseline, which is what says that a finding is known', () => {
     const result = runCli(lint, ['--no-baseline']);
@@ -96,7 +96,7 @@ describe('npm run rules:lint', () => {
     expect(result.stdout).toMatch(/findings: (\d+) \(known: 0, new: \1\)/);
     expect(result.stdout).not.toContain('stale baseline entries');
     expect(result.stdout).toContain("startswith: '/usr/share/icons/'  [separator]");
-  }, 120_000);
+  });
 
   it('reports new findings, stale entries and invalid files in any folder of Sigma rules', () => {
     // Relative paths are relative to where npm was started (INIT_CWD is the scratch folder).
@@ -134,7 +134,7 @@ describe('npm run rules:lint', () => {
     const clean = runCli(lint, ['--rules-dir', 'lint-rules', '--no-baseline']);
     expect(clean.status, clean.stderr).toBe(0);
     expect(clean.stdout).toContain('checked 0 rules in 1 YAML file under lint-rules');
-  }, 120_000);
+  });
 
   it('rejects bad arguments, an invalid baseline and a missing folder', () => {
     const help = runCli(lint, ['--help']);
@@ -153,7 +153,7 @@ describe('npm run rules:lint', () => {
     const missing = runCli(lint, ['--rules-dir', 'no-such-folder']);
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain('rules:lint failed: ENOENT');
-  }, 120_000);
+  });
 });
 
 describe('argument parsing', () => {

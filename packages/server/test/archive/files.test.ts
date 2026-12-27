@@ -155,7 +155,7 @@ describe('a file of the archive', () => {
     for await (const page of readArchiveFile(dir, file)) sizes.push(page.length);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(48);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(4);
-  }, 30_000);
+  });
 
   it('can have no events', async () => {
     const file = await writeArchiveFile(dir, about(), pages(), AT);
@@ -261,7 +261,7 @@ describe('something else in the place of a file (S18-S31 review)', () => {
     await rm(join(dir, NAME));
     await mkdir(join(dir, NAME));
     expect(await failure(checkArchiveFile(dir, file))).toBe(`changed: ${NAME} is not a file`);
-  }, 5000);
+  });
 
   it('is not taken for a manifest', async () => {
     execFileSync('mkfifo', [join(dir, 'events-2026-09-24.1.json')]);
@@ -278,7 +278,7 @@ describe('something else in the place of a file (S18-S31 review)', () => {
       'events-2026-09-24.1.json',
       'events-2026-09-25.1.json',
     ]);
-  }, 5000);
+  });
 });
 
 describe('the manifests of the folder', () => {

@@ -586,7 +586,7 @@ describe('odd input', () => {
       },
       'destination',
     );
-  }, 60_000);
+  });
   afterAll(async () => {
     await db.cleanup();
     await rm(folder, { recursive: true, force: true });
@@ -642,7 +642,7 @@ describe('odd input', () => {
       if (it.status === undefined) expect(res.status, said).toBeLessThan(400);
       else expect(res.status, said).toBe(it.status);
     }
-  }, 60_000);
+  });
 
   /** The request as it should be, with one odd thing in each place. */
   function* oddOf(route: string, it: Right): Generator<{ what: string; sent: Sent }> {
@@ -686,26 +686,22 @@ describe('odd input', () => {
     }
   }
 
-  it.each([...endpoints.keys()].filter((route) => route in right(of)))(
-    '%s',
-    async (route) => {
-      const { [route]: it = {} } = right(of);
-      const all = [...oddOf(route, it)];
-      // The server works with few passwords at once, and says so to the others.
-      const atOnce = /^\w+ \/(auth|accounts)/.test(route) ? 1 : 8;
-      const wrong: string[] = [];
-      while (all.length > 0) {
-        const some = all.splice(0, atOnce);
-        const answers = await Promise.all(some.map(({ sent }) => ask(route, sent)));
-        for (const [i, { status, headers }] of answers.entries()) {
-          const problem = String(headers['content-type']).startsWith('application/problem+json');
-          if (status >= 500 || (status >= 400 && !problem)) {
-            wrong.push(`${some[i]?.what.slice(0, 60)}: ${status}`);
-          }
+  it.each([...endpoints.keys()].filter((route) => route in right(of)))('%s', async (route) => {
+    const { [route]: it = {} } = right(of);
+    const all = [...oddOf(route, it)];
+    // The server works with few passwords at once, and says so to the others.
+    const atOnce = /^\w+ \/(auth|accounts)/.test(route) ? 1 : 8;
+    const wrong: string[] = [];
+    while (all.length > 0) {
+      const some = all.splice(0, atOnce);
+      const answers = await Promise.all(some.map(({ sent }) => ask(route, sent)));
+      for (const [i, { status, headers }] of answers.entries()) {
+        const problem = String(headers['content-type']).startsWith('application/problem+json');
+        if (status >= 500 || (status >= 400 && !problem)) {
+          wrong.push(`${some[i]?.what.slice(0, 60)}: ${status}`);
         }
       }
-      expect(wrong).toEqual([]);
-    },
-    60_000,
-  );
+    }
+    expect(wrong).toEqual([]);
+  });
 });

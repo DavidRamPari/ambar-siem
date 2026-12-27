@@ -312,7 +312,7 @@ describe('room for one more group (S18-S31 review)', () => {
     // A map keeps the places of what it lost for a while: looking for its first entry from
     // the beginning each time took 10 seconds here, and a tenth of a second does.
     expect(took).toBeLessThan(2000);
-  }, 120_000);
+  });
 
   it('goes on after the map was emptied, and takes the oldest of the ones that came back', () => {
     const groups = new Map<string, number>();

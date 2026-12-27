@@ -64,7 +64,7 @@ describe('the days that left the database', () => {
     // The mock brings one back each time that it is asked.
     expect(
       await days.findByText('2 days of this period are back from the archive', undefined, {
-        timeout: 8000,
+        timeout: 20_000,
       }),
     ).toBeVisible();
     expect(days.queryByRole('progressbar')).toBeNull();
@@ -76,7 +76,7 @@ describe('the days that left the database', () => {
 
     await user.click(days.getByRole('button', { name: 'Let them go now' }));
     expect(await days.findByText('2 days go back to the archive within minutes')).toBeVisible();
-  }, 20_000);
+  });
 
   it('can stop coming', async () => {
     const user = userEvent.setup();

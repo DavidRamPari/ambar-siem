@@ -200,7 +200,7 @@ describe('the syntax', () => {
       if (isRight) right += 1;
     }
     expect(right).toBeGreaterThan(500);
-  }, 60_000);
+  });
 });
 
 describe('the classes of Unicode', () => {
@@ -378,7 +378,7 @@ describe('next to RE2', () => {
     }
     expect(matched).toBeGreaterThan(1_000);
     expect(matched).toBeLessThan(3_900);
-  }, 60_000);
+  });
 
   it('says the same of the expressions of the rules', () => {
     expect(ofTheRules.length).toBeGreaterThan(100);
@@ -390,7 +390,7 @@ describe('next to RE2', () => {
       return compare(expression, texts);
     });
     expect(matched.filter((count) => count > 0).length).toBeGreaterThan(30);
-  }, 60_000);
+  });
 });
 
 describe('what an expression asks for', () => {
@@ -477,5 +477,5 @@ describe('what an expression asks for', () => {
         regex.find(text);
       }
     }
-  }, 20_000);
+  });
 });

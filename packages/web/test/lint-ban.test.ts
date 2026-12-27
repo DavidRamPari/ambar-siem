@@ -23,7 +23,7 @@ describe('dangerouslySetInnerHTML ban', () => {
       "import { createElement } from 'react';\nexport const y = (html: string) => createElement('div', { dangerouslySetInnerHTML: { __html: html } });\n",
     );
     expect(props).toHaveLength(1);
-  }, 30_000);
+  });
 
   it('accepts rendering text', async () => {
     expect(
@@ -31,5 +31,5 @@ describe('dangerouslySetInnerHTML ban', () => {
         'export function X({ text }: { text: string }) {\n  return <div>{text}</div>;\n}\n',
       ),
     ).toHaveLength(0);
-  }, 30_000);
+  });
 });

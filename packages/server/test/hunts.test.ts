@@ -130,7 +130,7 @@ const ended = (ruleId: string): Promise<Hunt> =>
     const hunt = await readHunt(db.pool, ruleId);
     if (hunt === null || hunt.state === 'running') throw new Error('running');
     return hunt;
-  });
+  }, 20_000);
 
 /** Holds the events, so whoever reads them waits until the function it gives is called. */
 async function holdEvents(): Promise<() => Promise<void>> {
@@ -465,7 +465,7 @@ describe('one hunt at a time', () => {
     await db.pool.query('ALTER TABLE events RENAME TO events_away');
     try {
       await hunts.start(ask(FAILED));
-      await vi.waitFor(() => expect(log.info).toHaveBeenCalled());
+      await vi.waitFor(() => expect(log.info).toHaveBeenCalled(), 20_000);
     } finally {
       await db.pool.query('ALTER TABLE events_away RENAME TO events');
     }

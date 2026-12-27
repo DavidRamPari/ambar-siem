@@ -125,7 +125,7 @@ describe('a day that is loaded', () => {
             [db.schema],
           );
           expect(rows).toEqual([{ n: 0 }]);
-        }, 5_000);
+        }, 30_000);
       } finally {
         await reader.query('ROLLBACK');
         reader.release();

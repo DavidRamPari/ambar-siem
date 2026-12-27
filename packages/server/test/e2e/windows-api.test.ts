@@ -56,7 +56,7 @@ describe('Sysmon through the HTTP API', () => {
         .expect(200);
       summaries.push(res.body as (typeof summaries)[number]);
     }
-  }, 60_000);
+  });
   afterAll(() => db.cleanup());
 
   it('accepts every line of both workstations', () => {

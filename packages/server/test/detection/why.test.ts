@@ -469,7 +469,7 @@ describe.each(['sigma', 'centinela'])('the test events of content/%s', (pack) =>
           return { path: rulePath, at: index, found: asked?.type === 'sigma' ? asked : null };
         });
     });
-  }, 60_000);
+  });
 
   it('have a reason, or the rule only has exceptions', () => {
     expect(cases.length).toBeGreaterThan(pack === 'sigma' ? 4_000 : 20);

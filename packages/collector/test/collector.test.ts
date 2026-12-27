@@ -814,6 +814,6 @@ describe('spool', () => {
       // Every message is waiting or counted as dropped.
       expect(collector.spool.stats().messages + collector.counters.spoolDropped).toBe(2000);
       socket.destroy();
-    }, 20_000);
+    });
   });
 });

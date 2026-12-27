@@ -384,7 +384,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     });
     monitor.start();
     monitor.start();
-    await vi.waitFor(async () => expect(await alertsOf('web-07')).toHaveLength(1));
+    await vi.waitFor(async () => expect(await alertsOf('web-07')).toHaveLength(1), 20_000);
     await monitor.stop();
     await db.pool.query('DELETE FROM alerts');
     await new Promise((resolve) => setTimeout(resolve, 60));

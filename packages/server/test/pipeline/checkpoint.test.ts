@@ -49,7 +49,7 @@ describe('detector checkpoint', () => {
     await run.pipeline.drain();
     uninterrupted = outcomes(run.sink);
     expect(run.pipeline.stats().late).toBe(0);
-  }, 120_000);
+  });
 
   /** Deliver batches [from, to) to a run. */
   async function deliver(run: LiveRun, from: number, to: number) {
@@ -89,7 +89,6 @@ describe('detector checkpoint', () => {
       expect(second.pipeline.stats().late).toBe(0);
       expect(outcomes(second.sink)).toEqual(uninterrupted);
     },
-    120_000,
   );
 
   it('without the checkpoint a restart loses the events that were waiting', async () => {
@@ -105,7 +104,7 @@ describe('detector checkpoint', () => {
     expect(first.pipeline.stats().evaluated + second.pipeline.stats().evaluated).toBe(
       sample.lines.length - waiting,
     );
-  }, 120_000);
+  });
 
   it.each([1, 2, 3])(
     'crash (%i): events after the last checkpoint are evaluated again and no alert is lost or doubled',
@@ -158,7 +157,6 @@ describe('detector checkpoint', () => {
       // Only matches of the stretch between the checkpoint and the crash can repeat.
       expect(repeated).toBeLessThanOrEqual(storedAtCrash - evaluatedAtCheckpoint);
     },
-    120_000,
   );
 
   it('the first start on a database marks its place without evaluating what is already stored', async () => {
@@ -368,7 +366,7 @@ describe('detector checkpoint', () => {
     await deliver(second, Math.floor(batches.length / 2), batches.length);
     await second.pipeline.drain();
     expect(outcomes(second.sink)).toEqual(uninterrupted);
-  }, 120_000);
+  });
 
   it.each([
     ['is used', (saved: Checkpoint) => saved],
@@ -518,7 +516,7 @@ describe('detector checkpoint', () => {
     await deliver(second, Math.floor(batches.length / 2), batches.length);
     await second.pipeline.drain();
     expect(outcomes(second.sink)).toEqual(uninterrupted);
-  }, 120_000);
+  });
 
   it('a pipeline without a checkpoint store saves nothing', async () => {
     const run = createLiveRun({ reorder: WINDOW });

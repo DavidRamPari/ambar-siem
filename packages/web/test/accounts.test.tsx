@@ -146,7 +146,6 @@ describe('what each role can do', () => {
         unmount();
       }
     },
-    60_000,
   );
 
   it('is what the menu has', async () => {
@@ -353,7 +352,7 @@ describe('what comes before anything else', () => {
     expect(router.state.location.pathname).toBe('/rules');
     // Nothing else was asked of the server until then.
     expect(refused).toEqual([]);
-  }, 20_000);
+  });
 
   it('the second factor, where the server asks for it, with its codes kept', async () => {
     const user = userEvent.setup();
@@ -661,7 +660,7 @@ describe('accessibility of what opens (axe-core, WCAG 2.2 A and AA)', () => {
     await user.type(code, '123456{Enter}');
     await screen.findByRole('list', { name: 'Guarda estos códigos de recuperación' });
     expect(await violations(), 'recovery codes').toEqual([]);
-  }, 20_000);
+  });
 
   it('has none in the step of the code, nor in the drawers of the accounts', async () => {
     const user = userEvent.setup();
@@ -681,5 +680,5 @@ describe('accessibility of what opens (axe-core, WCAG 2.2 A and AA)', () => {
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Add account' }));
     expect(await violations(), 'another account').toEqual([]);
-  }, 20_000);
+  });
 });

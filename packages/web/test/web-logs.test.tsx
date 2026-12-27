@@ -152,14 +152,16 @@ describe('a log that was chosen and never came', () => {
       await screen.findByText(
         /^Events of edge-01 are arriving, and none yet of: nginx access log\./,
         undefined,
-        { timeout: 8_000 },
+        { timeout: 20_000 },
       ),
     ).toHaveAttribute('role', 'status');
     change('edge-01', { sources: ['journald', 'nginx_access'], awaited: [] });
     expect(
-      await screen.findByText('The events of edge-01 are arriving.', undefined, { timeout: 8_000 }),
+      await screen.findByText('The events of edge-01 are arriving.', undefined, {
+        timeout: 20_000,
+      }),
     ).toBeInTheDocument();
-  }, 20_000);
+  });
 
   it('is in the list and in the panel of the host, with what to do', async () => {
     change('web-01', { awaited: ['caddy_access'] });

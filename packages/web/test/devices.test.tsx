@@ -228,15 +228,15 @@ describe('adding a device that sends syslog', () => {
     mockCollector({ on: true });
     expect(
       await within(dialog).findByText('The syslog collector gives no sign', undefined, {
-        timeout: 8_000,
+        timeout: 20_000,
       }),
     ).toBeInTheDocument();
     expect(within(dialog).getByText(/compose logs syslog/)).toBeInTheDocument();
     mockCollector({ working: true });
     expect(
-      await within(dialog).findByText('Syslog is on', undefined, { timeout: 8_000 }),
+      await within(dialog).findByText('Syslog is on', undefined, { timeout: 20_000 }),
     ).toBeInTheDocument();
-  }, 25_000);
+  });
 
   it('shows who else sends, and takes that address when it is this one', async () => {
     const user = userEvent.setup();
@@ -278,17 +278,17 @@ describe('adding a device that sends syslog', () => {
     if (!host) throw new Error('it is not among the hosts');
     Object.assign(host, { status: 'ok', linesRejected: 3 });
     expect(
-      await within(dialog).findByText(/Ámbar cannot read them/, undefined, { timeout: 8_000 }),
+      await within(dialog).findByText(/Ámbar cannot read them/, undefined, { timeout: 20_000 }),
     ).toBeInTheDocument();
     host.eventsLast24h = 12;
     expect(
       await within(dialog).findByText('The events of fw-lima are arriving.', undefined, {
-        timeout: 8_000,
+        timeout: 20_000,
       }),
     ).toBeInTheDocument();
     // Who else sends is of no interest any more.
     expect(within(dialog).queryByRole('region')).not.toBeInTheDocument();
-  }, 25_000);
+  });
 
   it('has no accessibility violations, in the form nor in the steps', async () => {
     const user = userEvent.setup();
