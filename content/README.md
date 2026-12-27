@@ -56,6 +56,17 @@ Rules that are newer than the generator's runs: of Centinela's own, the five for
 
 All the playbooks were read one by one next to their rule, by a program that had not written them, and 760 were corrected: steps that lost the evidence that the next one asked for, places where there was nothing to find, and languages that did not say the same. The 92 whose rule changed meanwhile were read twice. `generated.review` is still `unreviewed` in all of them, because no person has read them. What was found is in [docs/decisions/guides-review.md](../docs/decisions/guides-review.md).
 
+## Which rule each playbook was read with
+
+A playbook explains what its rule looks for, so when that changes it can say something that is no longer so. `content/read-with.json` has a mark for each one, of the rule that was beside it the last time that somebody read it whole: of what the rule looks for, in which log, and its level. While the rule is another one, the dashboard says on the playbook that it changed and when.
+
+```bash
+npm run content:read                   # the ones whose rule changed since they were read
+npm run content:read -- <rule id> ...  # these have been read again, with the rules of now
+```
+
+Write it down only after reading the playbook next to its rule, in both languages. `npm run rules:update` says how many there are to read.
+
 ### Rules without content
 
 Three SigmaHQ rules: *Potential Perl Reverse Shell Execution*, *Potential PHP Reverse Shell* and *Potential Ruby Reverse Shell*. The safety filter of the generator stopped the answer in both attempts, and that was left as it is.

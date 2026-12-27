@@ -66,7 +66,7 @@ Severity: medium. The December version of SigmaHQ changed the detection of 92 ru
 
 ## Left open
 
-- **When a rule changes again.** The dashboard says that a rule is newer than its playbook by comparing two dates (S31), and the date of a playbook is the one on which it was generated. So it says it in 95 that have been read against the rule of today, and it does not in 37 whose rule had changed before that date and after the copy from which they were written.
+- **When a rule changes again.** The dashboard says that a rule is newer than its playbook by comparing two dates (S31), and the date of a playbook is the one on which it was generated. So it says it in 95 that have been read against the rule of today, and it does not in 37 whose rule had changed before that date and after the copy from which they were written. **Resolved** in [S60](S60.md).
 - **The public dataset,** `sigma-playbooks`, has the text of before.
 - **Whether to be strict with the order** in the 657 that isolate and keep the memory in the same step.
 - **What is wrong in a rule and not in its playbook,** 67 things so far, is written down to be offered to SigmaHQ. Of the first 38, SigmaHQ had already corrected 17 in December. Nothing of `rules/sigma` is changed here.

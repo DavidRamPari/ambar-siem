@@ -67,6 +67,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S57 | What a rule says, as its author wrote it | S25, S30, S31 | done (PR #100) |
 | S58 | What stops without a word | S45, S46 | done (PR #101) |
 | S59 | The lines that nobody could read | S11, S14, S46 | done (PR #103) |
+| S60 | The rule that a guide was read with | S31 | done (PR #104) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1655,3 +1656,25 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S59.** An alert for one line alone, and the lines that never reach the server.
+
+## S60 — The rule that a guide was read with
+
+**Depends on.** S31 and the review of the guides ([decisions/guides-review.md](decisions/guides-review.md#left-open), [decisions/S60.md](decisions/S60.md)).
+
+**Owns.** `packages/server/src/content/read-with.ts` and `cli/read.ts`, `detection/rules/facts.ts`; `content/read-with.json` and `content/centinela/`; and `docs/decisions/S60.md`.
+
+**Goal.** The dashboard says that a guide may no longer be right when that is so, and only then.
+
+**Build.**
+
+1. A mark for each guide, of what its rule looked for when somebody read them together.
+2. The notice of the guide by that mark, and a command that says which ones there are to read and writes down the ones that were.
+3. The guides of Ámbar's own rules read next to their rule, which the review had left out.
+
+**Acceptance.**
+
+- A rule that changes only its date, its title or its references gives no notice, and one that looks for something else does, whatever date it says.
+- Each guide has a mark, and no mark is of a guide that is not there.
+- No gate drops.
+
+**Not in S60.** Writing the guides again, and a guide for the three rules that have none.

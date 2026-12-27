@@ -348,6 +348,7 @@ Then it runs the report, the lint and the test events of the guides, and ends wi
 - **A stale entry in the lint's baseline:** SigmaHQ fixed that rule. Remove the entry. A new finding is a condition that can never match: see whether it is worth a pull request there, and write it in the baseline meanwhile.
 - **A rule that is not supported:** its reason is in the report. The page of rules shows it.
 - **A test event that does not pass any more:** the rule changed. If the change is right the event is left out of the suite, which is what `content/sigma-failures.json` says once it is written again.
+- **A guide whose rule changed:** the command says how many there are, and `npm run content:read` which ones. The dashboard says it on each of them until somebody reads it next to its rule and writes that down ([content/README.md](../content/README.md#which-rule-each-playbook-was-read-with)).
 
 `npm test` compares the numbers of that README with the rules there are, and checks that every rule is for a log that some parser gives. The change goes in a pull request like any other, because a rule decides what gets noticed.
 
