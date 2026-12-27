@@ -1729,3 +1729,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S62.** Many tries with one name that exists, against a server that only takes keys, and a spraying by Kerberos.
+
+## S63 — The accounts of the whole organization
+
+**Depends on.** S13, whose table of Windows events it extends, S17, S24, S54 and S62 ([decisions/S63.md](decisions/S63.md)).
+
+**Owns.** `packages/server/src/parsers/windows/security.ts`, `rules/centinela/windows/win_kerberos_*.yml`, `win_ntlm_failure.yml` and `win_logon_failure_*.yml`, `rules/correlation/win_kerberos_*.yml`, `win_password_spraying*.yml` and `m365_password_spraying.yml` with their guides in `content/centinela/`, and `docs/decisions/S63.md`.
+
+**Goal.** Somebody who tries the accounts of an organization is seen where the passwords are checked: on the domain controller and in Microsoft 365.
+
+**Build.**
+
+1. The events 4768, 4769, 4771 and 4776 of a domain controller, with who, from where and how it ended.
+2. The spraying by Kerberos, by NTLM and from a program of the machine itself, from the fifth account.
+3. The brute force against one account by Kerberos, and the entry after it.
+4. The spraying of Microsoft 365.
+5. What to ask Windows to write down, as the last step of adding one.
+
+**Acceptance.**
+
+- The seven accounts and the nine of two public captures of a spraying each raise an alert.
+- Thirty people who mistype at their own machines when the day begins raise none.
+- Whoever works on the machine that a password is guessed from does not raise the entry after it.
+- The nine rules have their guide in both languages, read next to them.
+- No gate drops.
+
+**Not in S63.** A spraying of Microsoft 365 from many addresses, and trying any of it on a domain controller of our own.

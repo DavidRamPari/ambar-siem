@@ -168,7 +168,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **Some of what it sends cannot be read.** No rule looks at those lines and no search finds them. **Hosts** counts them, and the number stands out when there are some of today. Open the host to see why, and the first ones and the last ones as they came. Often they are the output of a program that writes its errors in several lines, or a log whose format changed with an update. One line alone that is almost right deserves a look: somebody may have wanted it not to be read.
 
-**It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less. Then [provoke one](#see-that-it-works).
+**It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less, and a domain controller may not say who tries passwords until somebody asks it to, which is the last step of **Add a host**. Then [provoke one](#see-that-it-works).
 
 **There are too many alerts.** It is usual in the first week. Begin with **Exceptions**: a few rules make most of the noise.
 
