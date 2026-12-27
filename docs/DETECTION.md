@@ -134,6 +134,13 @@ Centinela's correlation rules:
 | `centinela-m365-bruteforce` | `event_count` | 10 or more failed Microsoft 365 sign-ins for one account of one connector within 10 minutes | high |
 | `centinela-m365-password-spraying` | `value_count` | 5 or more distinct Microsoft 365 accounts of one connector tried from one IP within 5 minutes, each with a wrong password or a name that does not exist; a second factor that was not given does not count (S63) | high |
 | `centinela-m365-bruteforce-success` | `temporal_ordered` | the failures of one account, then a sign-in of that account within 30 minutes | high |
+| `centinela-vpn-password-spraying` | `value_count` | 5 or more distinct accounts of the VPN failing from one IP within 30 minutes (S64) | high |
+| `centinela-vpn-password-spraying-success` | `temporal_ordered` | that, then somebody who gets into the VPN from that IP within an hour (S64) | critical |
+| `centinela-vpn-password-spraying-distributed` | `value_count` | 20 or more distinct accounts of the VPN of one firewall failing within an hour, from any addresses (S64) | medium |
+| `centinela-vpn-bruteforce` | `event_count` | 10 or more failures of one account in the VPN of one firewall within 30 minutes, from any addresses (S64) | high |
+| `centinela-vpn-bruteforce-success` | `temporal_ordered` | that, then that account gets into the VPN within an hour (S64) | high |
+| `centinela-firewall-admin-bruteforce` | `event_count` | 10 or more failed administrator sign-ins, or blocks after them, from one IP to one firewall within 10 minutes (S64) | high |
+| `centinela-firewall-admin-bruteforce-success` | `temporal_ordered` | that, then an administrator who gets in from that IP within 30 minutes (S64) | critical |
 
 ## Live events: order, late events and restarts
 
@@ -303,7 +310,7 @@ SigmaHQ ships recorded Windows events that each rule must match. Every event in 
 Every playbook in the content pack comes with positive and negative test events, written by the generator or, for fifteen rules, in the session that wrote the playbook. `npm run content:validate` runs each one through the engine (positives must match, negatives must not), and `npm test` holds the result as a regression baseline:
 
 - SigmaHQ rules: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 rules ([content-pack-report.md](content-pack-report.md)). The other 18 were right for the rule they were written for, which SigmaHQ has changed since ([decisions/S31.md](decisions/S31.md), S31-05). One fixture that could never pass, because its rule asked for a `CommandLine` that equals `RunWizard` and also contains a GUID, led to the [rule lint](#rule-lint); this project reported it, SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)), and it passes since S31.
-- Centinela's rules: **131 of 131 fixtures pass** for the 29 detection rules; the 15 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
+- Centinela's rules: **155 of 155 fixtures pass** for the 35 detection rules; the 22 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
 - Every SigmaHQ rule but three has a playbook, and so does every Centinela rule, which a test holds ([content/README.md](../content/README.md), [decisions/S52.md](decisions/S52.md)).
 
 ### Rule lint
@@ -423,7 +430,8 @@ So on Linux a rule about a web shell that asks for the parent (`nginx`, `php-fpm
 - Only the first 8,192 characters of a field are matched. A PowerShell script block is often longer, and so can a command line be: someone who controls the text can put what a rule looks for after that point. Three SigmaHQ script block samples miss for this reason ([decisions/S13.md](decisions/S13.md), S13-08).
 - Two SigmaHQ rules read envelope fields that the Windows parser does not keep, `Level` and `Keywords`: `win_av_relevant_match` loses its filter on `Level`, and `win_security_user_couldnt_call_priv_service_lsaregisterlogonprocess` never fires (S13-06).
 - Two informational SigmaHQ rules match every sign-out (4634, 4647) and every screen lock (4800); in a real Security log they raise an alert for each. Disable them on the Rules page if that is noise (S13-09).
-- Syslog (S16): a message from a sender configured without a product gets only `{service: <program>}`, which no vendored rule uses, and only `linux` messages are classified (as auth.log lines); other products are matched by their fields and keyword rules only. A FortiGate is read in its default format only. Centinela has no correlation of its own yet for FortiGate administrator or SSL VPN login failures.
+- Syslog (S16): a message from a sender configured without a product gets only `{service: <program>}`, which no vendored rule uses, and only `linux` messages are classified (as auth.log lines); other products are matched by their fields and keyword rules only. A FortiGate is read in its default format only.
+- **A FortiGate does not write who failed in IPsec with IKEv2**, only who got in, so nobody who tries passwords there is seen ([decisions/S64.md](decisions/S64.md)). It does with IKEv1 and with the SSL VPN, whose tunnels FortiOS has not had since 7.6.3.
 - Sysmon for Linux logs without their parent the children of a thread, of a process that was only forked and of one that it forgot or took for ended, so the 17 vendored Linux rules that need `ParentImage` or `ParentCommandLine` cannot match them ([above](#sysmon-for-linux-and-the-parent-process)).
 - Of the parent it does know Sysmon for Linux logs one word, and Ámbar completes it from the event of that process. When it does not have that event (Sysmon's configuration leaves it out, it was removed with its day, the database did not answer), the one word is what the rules see.
 - In `/var/log/syslog` a line feed inside a command line is `#012` and a tab `#011`, as rsyslog writes them. The journal has the characters themselves.
