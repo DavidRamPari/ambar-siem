@@ -1,7 +1,8 @@
 /** What an update of the rules changes, in words (S31). */
 import { LEVELS } from '@centinela/shared';
 import { EMERGING_THREATS } from './folders.js';
-import type { Plan, RuleChange, RuleFacts } from './update.js';
+import type { RuleFacts } from '../rules/facts.js';
+import type { Plan, RuleChange } from './update.js';
 
 const number = new Intl.NumberFormat('en-US');
 
