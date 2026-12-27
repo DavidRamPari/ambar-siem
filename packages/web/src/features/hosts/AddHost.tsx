@@ -29,7 +29,7 @@ import {
 } from '@centinela/shared';
 import { clsx } from 'clsx';
 import { Download, LockKeyhole, Plus } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { CodeBlock } from '../../components/ui/CodeBlock';
@@ -126,17 +126,6 @@ export function AddHostDrawer({
   const device = added ?? known;
   const looking = again !== undefined && devices.isPending;
   const step = created || device ? 1 : 0;
-  const choice = (
-    <Segmented
-      label={t('hosts.add.system')}
-      options={(['linux', 'windows', 'device'] as const).map((value) => ({
-        value,
-        label: t(`hosts.add.systems.${value}`),
-      }))}
-      value={what}
-      onChange={setWhat}
-    />
-  );
   return (
     <Drawer
       narrow
@@ -162,16 +151,30 @@ export function AddHostDrawer({
           channels={created.channels}
           onDone={onClose}
         />
-      ) : what === 'device' ? (
-        <AddDeviceForm again={again} choice={choice} onCancel={onClose} onAdded={setAdded} />
       ) : (
-        <AddHostForm
-          again={again}
-          system={what}
-          choice={choice}
-          onCancel={onClose}
-          onCreated={setCreated}
-        />
+        <div className="flex flex-1 flex-col gap-5">
+          <p className="text-small text-muted">
+            {what === 'device'
+              ? t('hosts.device.description')
+              : t(again === undefined ? 'hosts.add.description' : 'hosts.again.description')}
+          </p>
+          {/* Above both forms and not in each: the button that was pressed goes on being there,
+              with the focus, when one takes the place of the other (S71). */}
+          <Segmented
+            label={t('hosts.add.system')}
+            options={(['linux', 'windows', 'device'] as const).map((value) => ({
+              value,
+              label: t(`hosts.add.systems.${value}`),
+            }))}
+            value={what}
+            onChange={setWhat}
+          />
+          {what === 'device' ? (
+            <AddDeviceForm again={again} onCancel={onClose} onAdded={setAdded} />
+          ) : (
+            <AddHostForm again={again} system={what} onCancel={onClose} onCreated={setCreated} />
+          )}
+        </div>
       )}
     </Drawer>
   );
@@ -180,14 +183,12 @@ export function AddHostDrawer({
 function AddHostForm({
   again,
   system,
-  choice,
   onCancel,
   onCreated,
 }: {
   again: string | undefined;
+  /** Which system it is, which is asked for above. */
   system: ShipperSystem;
-  /** Which system it is, which is asked for above the rest. */
-  choice: ReactNode;
   onCancel: () => void;
   onCreated: (created: Created) => void;
 }) {
@@ -252,10 +253,6 @@ function AddHostForm({
   const serverError = create.error;
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-      <p className="text-small text-muted">
-        {t(again === undefined ? 'hosts.add.description' : 'hosts.again.description')}
-      </p>
-      {choice}
       {system === 'linux' ? (
         // Ticking the journal clears the auth log and the other way round, which nothing
         // announces: the hint that says so is read with the group, not only printed under it.
