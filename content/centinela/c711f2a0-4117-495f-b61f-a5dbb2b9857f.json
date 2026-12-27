@@ -1,0 +1,128 @@
+{
+  "rule": {
+    "id": "c711f2a0-4117-495f-b61f-a5dbb2b9857f",
+    "title": "Web request too long to be read whole",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/web/web_request_cut.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1027"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien pidió algo a un servidor web con un texto tan largo que Ámbar solo guardó su comienzo. Un navegador no hace eso.",
+      "what_it_detects": "Un evento de servidor web con log.flags: truncated. De la dirección que se pide, del user agent y del referer se guardan 32,767 caracteres de cada uno, y de una línea un megabyte. Lo que seguía no se guardó y ninguna regla lo leyó.",
+      "why_it_matters": "Quien cree que lo vigilan puede poner miles de letras delante de lo que quiere hacer, para que quede después del corte (MITRE ATT&CK T1027). También puede estar probando cuánto aguanta el servidor.",
+      "triage_steps": [
+        "Abra el evento y vea cuál de sus campos es el largo: cs-uri-stem, cs-uri-query, cs-user-agent o cs-referer.",
+        "Busque la línea entera en el servidor, por su hora y su source.ip. Si el evento tiene log.file.path, está en ese archivo. Lea sobre todo cómo termina.",
+        "Mire http.response.status_code: con 400, 413, 414 o 431 el servidor no la aceptó, y con otro llegó a la aplicación.",
+        "Vea qué más pidió esa source.ip una hora antes y una después."
+      ],
+      "false_positives": [
+        "Una aplicación que manda archivos o códigos de sesión muy largos en la dirección.",
+        "Una prueba de carga."
+      ],
+      "response_steps": [
+        "Si al final de la línea hay un ataque, siga los pasos de ese ataque: a la regla que lo busca no le llegó.",
+        "Si la petición llegó a la aplicación, revise también lo que la aplicación registró a esa hora.",
+        "Bloquee la dirección si no es de nadie que conozca.",
+        "Limite lo que acepta el servidor. nginx y Apache no pasan de 8 KB si nadie los cambió. Caddy y Traefik aceptan un megabyte: en Caddy se cambia con max_header_size, en las opciones de servers, y en Traefik con http.maxHeaderBytes, en la entrada."
+      ],
+      "severity_rationale": "Nivel medio: por sí sola no hace daño, pero casi nadie escribe tanto sin querer, y no se sabe qué decía el final."
+    },
+    "en": {
+      "summary": "Somebody asked a web server for something with a text so long that Ámbar only kept its beginning. A browser does not do that.",
+      "what_it_detects": "An event of a web server with log.flags: truncated. Of the address that is asked for, the user agent and the referer, 32,767 characters of each are kept, and of a line, a megabyte. What followed was not kept and no rule read it.",
+      "why_it_matters": "Whoever thinks they are watched can put thousands of letters before what they want to do, so that it is past the cut (MITRE ATT&CK T1027). They can also be trying how much the server takes.",
+      "triage_steps": [
+        "Open the event and see which of its fields is the long one: cs-uri-stem, cs-uri-query, cs-user-agent or cs-referer.",
+        "Look for the whole line on the server, by its time and its source.ip. If the event has log.file.path, it is in that file. Read above all how it ends.",
+        "Look at http.response.status_code: with 400, 413, 414 or 431 the server did not take it, and with any other it reached the application.",
+        "See what else that source.ip asked for one hour before and one after."
+      ],
+      "false_positives": [
+        "An application that sends files or very long session codes in the address.",
+        "A load test."
+      ],
+      "response_steps": [
+        "If there is an attack at the end of the line, follow the steps for that attack: it did not reach the rule that looks for it.",
+        "If the request reached the application, look also at what the application logged at that time.",
+        "Block the address if it is of nobody you know.",
+        "Limit what the server takes. nginx and Apache take no more than 8 KB if nobody changed them. Caddy and Traefik take a megabyte: in Caddy max_header_size changes it, in the options of servers, and in Traefik http.maxHeaderBytes, in the entry point."
+      ],
+      "severity_rationale": "Medium level: by itself it does no harm, but hardly anybody writes that much without meaning to, and nobody knows what the end said."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "An address with a parameter that goes on past what is kept",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "host.name": "web-01",
+          "http.request.method": "GET",
+          "source.ip": "203.0.113.45",
+          "url.path": "/search",
+          "cs-uri-stem": "/search",
+          "cs-uri-query": "q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "http.response.status_code": 200,
+          "log.flags": "truncated"
+        }
+      },
+      {
+        "description": "A user agent of half a megabyte, which the server did not take",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "host.name": "web-01",
+          "http.request.method": "GET",
+          "source.ip": "198.51.100.23",
+          "url.path": "/",
+          "cs-uri-stem": "/",
+          "cs-user-agent": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "http.response.status_code": 431,
+          "log.flags": "truncated"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A long address that was kept whole",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "host.name": "web-01",
+          "http.request.method": "GET",
+          "source.ip": "203.0.113.45",
+          "url.path": "/search",
+          "cs-uri-stem": "/search",
+          "cs-uri-query": "q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "http.response.status_code": 200
+        }
+      },
+      {
+        "description": "An ordinary request",
+        "event": {
+          "@timestamp": "2026-12-27T14:03:12Z",
+          "host.name": "web-01",
+          "http.request.method": "GET",
+          "source.ip": "198.51.100.23",
+          "url.path": "/index.html",
+          "cs-uri-stem": "/index.html",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+          "http.response.status_code": 200
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S70",
+    "model": "AI assistant",
+    "at": "2026-12-27T17:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

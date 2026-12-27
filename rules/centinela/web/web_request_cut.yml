@@ -1,0 +1,22 @@
+title: Web request too long to be read whole
+id: c711f2a0-4117-495f-b61f-a5dbb2b9857f
+name: centinela-web-request-cut
+status: experimental
+description: A web request with a text so long that only its beginning was kept. No browser asks for that, and no rule reads what comes after the cut, so somebody may have put it there for that.
+references:
+    - https://attack.mitre.org/techniques/T1027/
+author: DavidRamPari
+date: 2026-12-27
+tags:
+    - attack.stealth
+    - attack.t1027
+logsource:
+    category: webserver
+detection:
+    selection:
+        log.flags: truncated
+    condition: selection
+falsepositives:
+    - An application that sends files or very long tokens in the address
+    - A load test
+level: medium

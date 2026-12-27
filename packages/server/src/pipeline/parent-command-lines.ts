@@ -29,6 +29,7 @@ import {
   type SourceType,
 } from '@centinela/shared';
 import { oldestKey } from '../oldest-key.js';
+import { MAX_FIELD_LENGTH } from '../parsers/common.js';
 import type { EventCompleter } from './types.js';
 
 /** What names a process: Sysmon's GUID and the process ID, on one host, through one source. */
@@ -57,8 +58,6 @@ export interface ParentCommandLinesOptions {
 
 /** About 16 MB: the starts of some 60,000 processes with a command line of the usual length. */
 export const MAX_CHARACTERS = 8_000_000;
-/** Rules read this much of a value (ARCHITECTURE §5.6), so the rest would never matter. */
-const MAX_COMMAND_LINE = 8192;
 /**
  * Parents looked up for one batch of events, which waits for them: a tenth of a second at
  * most among 300,000 stored processes. Those left are looked up with a later batch.
@@ -182,7 +181,7 @@ export function createParentCommandLines(options: ParentCommandLinesOptions = {}
   let nextLookupAt = 0;
 
   const remember = (key: ProcessKey, commandLine: string) =>
-    known.set(own(nameOf(key)), own(commandLine.slice(0, MAX_COMMAND_LINE)));
+    known.set(own(nameOf(key)), own(commandLine.slice(0, MAX_FIELD_LENGTH)));
 
   /** Looks up parents that are not in memory, and remembers those that are nowhere too. */
   async function lookUp(wanted: ReadonlyMap<string, ProcessKey>): Promise<void> {

@@ -1,7 +1,7 @@
 /**
  * SigmaHQ's regression samples through the `windows_event` parser, by rule folder (S13):
- * every folder vendored with samples must pass 95% of its files, every rule in the
- * Windows folders must compile, and the committed report must say the same.
+ * every sample file must pass (S70), every rule in the Windows folders must compile, and the
+ * committed report must say the same.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,23 +59,11 @@ describe('golden: SigmaHQ regression samples through the windows_event parser', 
     expect(files).toHaveLength(vendoredSamples());
   });
 
-  it('every sample of a recent threat matches its rule', () => {
-    const threats = files.filter((f) => f.folder.startsWith('sigma/emerging-threats/'));
-    expect(threats.filter((f) => !f.passed).map((f) => f.path)).toEqual([]);
-  });
-
-  it.each(S13_FOLDERS)('%s: at least 95% of its sample files pass', (folder) => {
-    const entry = folders.find((f) => f.folder === folder);
-    expect(entry?.files).toBeGreaterThan(0);
-    const failing = files.filter((f) => f.folder === folder && !f.passed);
-    expect(
-      (entry?.filesPassed ?? 0) / (entry?.files ?? 1),
-      failing.map((f) => f.path).join(', '),
-    ).toBeGreaterThanOrEqual(0.95);
-  });
-
-  it('keeps every process creation sample file passing, as S5 did', () => {
-    expect(files.filter((f) => f.folder === PROCESS_CREATION_FOLDER && !f.passed)).toEqual([]);
+  // Three scripts of 14,700 characters missed while the engine read 8,192 of a field (S13-08).
+  it('every sample file passes, the scripts whose match is at their end too (S70)', () => {
+    expect(files.filter((f) => !f.passed).map((f) => f.path)).toEqual([]);
+    const scripts = files.filter((f) => f.folder === 'sigma/windows/powershell/powershell_script');
+    expect(scripts).toHaveLength(65);
   });
 
   it('explains each miss; none is a parser rejection or a logsource the event lacks', () => {

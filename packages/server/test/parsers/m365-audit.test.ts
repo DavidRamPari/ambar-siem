@@ -462,7 +462,7 @@ describe('m365_audit parser', () => {
           failed: true,
         }),
         LogonError: `bad\u0000reason\ud800 ' OR 1=1--`,
-        Long: 'x'.repeat(20_000),
+        Long: 'x'.repeat(40_000),
         'bad key': 'kept out',
         'event.action': 'forged',
         __proto__x: 'kept out',
@@ -476,7 +476,8 @@ describe('m365_audit parser', () => {
       };
       const event = parse(envelope(record));
       expect(event.fields['LogonError']).toBe("bad�reason� ' OR 1=1--");
-      expect(String(event.fields['Long'])).toHaveLength(8192);
+      expect(String(event.fields['Long'])).toHaveLength(32_767);
+      expect(event.fields['log.flags']).toBe('truncated');
       expect(event.fields['event.action']).toBe('m365_signin');
       expect(event.fields['event.outcome']).toBe('failure');
       expect(event.fields['host.name']).toBe('m365-andes');

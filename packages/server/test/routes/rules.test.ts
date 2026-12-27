@@ -131,7 +131,7 @@ describe('rules API', () => {
       const names = (await all('origin=centinela')).map((r) => r.name).sort();
       // Thirty-one, nine for Microsoft 365 (S17, S63), thirteen for the firewall (S64), fifteen for
       // MikroTik (S66) and four for the lists of threats (S27).
-      expect(names).toHaveLength(72);
+      expect(names).toHaveLength(73);
       expect(names).toContain('centinela-m365-bruteforce-success');
       expect(names).toContain('centinela-win-bruteforce-success');
       expect(names).toContain('centinela-ssh-bruteforce-success');

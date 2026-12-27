@@ -2118,11 +2118,13 @@
       "id": "Event id",
       "raw": "Raw message",
       "length": "Length: {{value}} characters",
+      "lineCut": "The first {{value}} characters of the line, which was longer.",
       "fields": "Fields used by rules",
       "field": "Field",
       "value": "Value",
       "fieldsHint": "The view that detection rules match against.",
       "newRule": "New rule from this event",
+      "cut": "This event said more, but it was too long to be kept whole.",
       "parentCompleted": "Of the parent's command line, Sysmon logged only “{{logged}}”. Ámbar took the rest from the event in which that process started.",
       "loading": "Loading the event…",
       "copyField": "Copy the value of {{field}}"

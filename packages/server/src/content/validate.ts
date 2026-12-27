@@ -10,7 +10,8 @@
  */
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EventView, MAX_MATCH_LENGTH } from '../detection/event-view.js';
+import { MAX_MESSAGE_LENGTH } from '@centinela/shared';
+import { EventView } from '../detection/event-view.js';
 import type { RuleSet } from '../detection/rules/ruleset.js';
 import type { CompiledSigmaRule } from '../detection/types.js';
 import { createRuleExplainer, describeFailure, type RuleExplainer } from './explain.js';
@@ -155,7 +156,7 @@ export function fixtureView(event: Record<string, unknown>, ruleSet: RuleSet): E
   const own = fields['message'];
   const message = typeof own === 'string' ? own : JSON.stringify(fields);
   return new EventView(
-    { message: message.slice(0, MAX_MATCH_LENGTH), fields },
+    { message: message.slice(0, MAX_MESSAGE_LENGTH), fields },
     ruleSet.memoSlots,
   );
 }

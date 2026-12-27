@@ -77,6 +77,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S67 | Whoever leaves | S14, S54, S65 | done (PR #112) |
 | S68 | The web log that each one has | S1, S14, S54, S67 | done (PR #113) |
 | S69 | Nothing hides beside something long | S11, S14b, S54, S68 | done (PR #114) |
+| S70 | A long text is read whole | S13, S30, S69 | done (PR #115) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1940,3 +1941,28 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S69.** What a rule looks for after the first 8,192 characters of a field (S13-08).
+
+## S70 — A long text is read whole
+
+**Depends on.** S13 and S30, whose limit of a field it changes, and S69, whose limit of an event it keeps ([decisions/S70.md](decisions/S70.md)).
+
+**Owns.** `packages/server/src/parsers/common.ts`, `packages/server/src/detection/event-view.ts`, `packages/web/src/features/events/EventDrawer.tsx`, `rules/centinela/web/`, and `docs/decisions/S70.md`.
+
+**Goal.** Nobody hides what they do behind letters, and who tries is seen for that.
+
+**Build.**
+
+1. A field stored and looked at up to 32,767 characters, which is what Windows takes in a command.
+2. The words that a rule looks for in the whole line, looked for in the fields too when only the beginning of the line is kept.
+3. The mark of an event that is not whole, in any event where something was cut, and the page of the event saying so.
+4. A rule for a web request that was not read whole, with its playbook in both languages.
+
+**Acceptance.**
+
+- A command with 20,000 letters, spaces, quotes or `é` before what a rule looks for raises the alert that it raises without them, through both parsers of Windows and in what asks for something by a web log.
+- An SQL injection at the end of an address of 8,130 letters, which is what nginx takes, raises the alert that it raises alone.
+- Every sample file of SigmaHQ in the repository passes.
+- An event keeps no more text than before S70 in all its fields together, and an ordinary event costs the same.
+- A request to Caddy with 40,000 characters before the attack raises the alert of what was not read.
+- The page of an event with a script of 20,000 characters is read with a keyboard, with a screen reader and on a phone.
+- No gate drops.

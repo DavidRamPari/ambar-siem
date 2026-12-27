@@ -84,8 +84,8 @@ describe('sanitizeLine and truncate', () => {
     expect(result.event.fields['user.name']).toBe(result.event.user);
     // PostgreSQL refuses btree entries over 2,704 bytes.
     expect(Buffer.byteLength(result.event.user ?? '')).toBeLessThanOrEqual(2000);
-    // Other fields keep the usual 8,192 characters.
-    expect(result.event.fields['other.name']).toHaveLength(8192);
+    // Another field can be longer (S70).
+    expect(result.event.fields['other.name']).toBe(user);
   });
 });
 

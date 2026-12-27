@@ -15,12 +15,17 @@ import type { ParseResult } from '../pipeline/types.js';
 
 /**
  * Longest line a parser looks at. Longer input is cut before parsing, which bounds the
- * work per line; `message` and every string field are cut further, to 8,192 characters.
+ * work per line; `message` and every string field are cut further.
  */
 export const MAX_LINE_LENGTH = 65_536;
 
-/** Longest string stored in `message` or in any field (ARCHITECTURE §5.6). */
-export const MAX_FIELD_LENGTH = MAX_MESSAGE_LENGTH;
+/**
+ * Longest text stored in a field (S70, ARCHITECTURE §5.6). Whoever is watched writes it and can put
+ * anything before what a rule looks for, so past the cut nobody sees what they do. Windows takes no
+ * longer command, and PowerShell logs a script in pieces of up to 20,000 characters. `message` is
+ * the line, whose parts are in the fields, and keeps 8,192.
+ */
+export const MAX_FIELD_LENGTH = 32_767;
 
 /**
  * Longest `user` (and `user.name`) an event keeps. `events.user_name` has a btree index,
@@ -39,7 +44,7 @@ export const MAX_USER_LENGTH = 512;
  */
 export const MAX_FIELDS_LENGTH = 131_072;
 
-/** The field and the value that mark an event read up to a cut (S15-R01). */
+/** The field and the value of an event that has not all that its line said (S15-R01, S70). */
 export const LOG_FLAGS_FIELD = 'log.flags';
 export const TRUNCATED_FLAG = 'truncated';
 
@@ -90,7 +95,7 @@ export function fairLength(lengths: readonly number[], room: number): number {
   return Infinity;
 }
 
-/** Cuts the texts of an event that has more than it can keep, and marks it. */
+/** Cuts the texts of an event that has more than it can keep. */
 function fitFields(fields: Record<string, FieldValue>): void {
   const texts = Object.entries(fields).flatMap(([name, value]) =>
     typeof value === 'string' ? [{ name, value }] : [],
@@ -100,7 +105,6 @@ function fitFields(fields: Record<string, FieldValue>): void {
     MAX_FIELDS_LENGTH,
   );
   for (const { name, value } of texts) fields[name] = truncate(value, most);
-  fields[LOG_FLAGS_FIELD] = TRUNCATED_FLAG;
 }
 
 /**
@@ -146,7 +150,7 @@ export interface EventDraft {
   user?: string | undefined;
   srcIp?: string | undefined;
   srcPort?: number | undefined;
-  /** The sanitized line; cut to 8,192 characters here. */
+  /** The sanitized line; cut to `MAX_MESSAGE_LENGTH` here. */
   message: string;
   /** Source-specific fields; `undefined` values are dropped, strings are cut. */
   fields: Record<string, FieldValue | undefined>;
@@ -173,13 +177,20 @@ export function buildEvent(draft: EventDraft): ParseResult {
   if (draft.srcIp !== undefined) fields['source.ip'] = draft.srcIp;
   if (draft.srcPort !== undefined) fields['source.port'] = draft.srcPort;
   let length = 0;
+  let cut = false;
   for (const [key, value] of Object.entries(draft.fields)) {
-    if (value === undefined) continue;
-    const kept = typeof value === 'string' ? truncate(withoutNul(value)) : value;
-    fields[key] = kept;
-    if (typeof kept === 'string') length += kept.length;
+    if (typeof value === 'string') {
+      const kept = truncate(withoutNul(value));
+      length += kept.length;
+      cut ||= kept.length < value.length;
+      fields[key] = kept;
+    } else if (value !== undefined) fields[key] = value;
   }
-  if (length > MAX_FIELDS_LENGTH) fitFields(fields);
+  if (length > MAX_FIELDS_LENGTH) {
+    fitFields(fields);
+    cut = true;
+  }
+  if (cut) fields[LOG_FLAGS_FIELD] = TRUNCATED_FLAG;
   return {
     ok: true,
     event: {
@@ -193,7 +204,7 @@ export function buildEvent(draft: EventDraft): ParseResult {
       ...(user === undefined ? {} : { user }),
       ...(draft.srcIp === undefined ? {} : { srcIp: draft.srcIp }),
       ...(draft.srcPort === undefined ? {} : { srcPort: draft.srcPort }),
-      message: truncate(withoutNul(draft.message)),
+      message: truncate(withoutNul(draft.message), MAX_MESSAGE_LENGTH),
       fields,
     },
   };

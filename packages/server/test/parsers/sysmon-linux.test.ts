@@ -340,11 +340,11 @@ describe('sysmon_linux: lines it refuses', () => {
     expect(performance.now() - started).toBeLessThan(250);
   });
 
-  it('reads the longest line it accepts, cutting message and fields to 8,192 characters', () => {
+  it('reads the longest line it accepts, and cuts its message and its command', () => {
     const value = 'x'.repeat(60_000);
     const parsed = parse(syslogLine(sysmonXml(1, processCreate({ CommandLine: value }))));
     expect(parsed.message).toHaveLength(8_192);
-    expect(parsed.fields.CommandLine).toHaveLength(8_192);
+    expect(parsed.fields.CommandLine).toHaveLength(32_767);
   });
 
   it('makes NUL characters and lone surrogates storable', () => {

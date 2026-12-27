@@ -13,11 +13,11 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FieldValue, LogSource } from '@centinela/shared';
+import { MAX_MESSAGE_LENGTH, type FieldValue, type LogSource } from '@centinela/shared';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import { windowsEventParser } from '../parsers/windows/index.js';
-import { EventView, MAX_MATCH_LENGTH } from './event-view.js';
+import { EventView } from './event-view.js';
 import { parseConcatenatedJson } from './json-stream.js';
 import type { RuleSet } from './rules/ruleset.js';
 
@@ -212,7 +212,7 @@ export function evaluateRegressionSampleDirect(
   if (!ruleSet.router.route([PROCESS_CREATION]).includes(rule)) {
     return fail('logsource does not apply to windows/process_creation');
   }
-  const message = JSON.stringify(sample.fields).slice(0, MAX_MATCH_LENGTH);
+  const message = JSON.stringify(sample.fields).slice(0, MAX_MESSAGE_LENGTH);
   const view = new EventView({ message, fields: sample.fields }, ruleSet.memoSlots);
   return verdict(ruleSet, sample, rule, view);
 }

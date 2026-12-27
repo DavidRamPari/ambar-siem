@@ -16,7 +16,7 @@ import { networkOf } from '../context/addresses.js';
 import { normalizeIp, truncate } from '../parsers/common.js';
 import type { AlertCandidate } from '../pipeline/types.js';
 import type { CorrelationFiring, EventRef } from './correlation/state.js';
-import type { EventView } from './event-view.js';
+import { MAX_MATCH_LENGTH, type EventView } from './event-view.js';
 import type { CompiledSigmaRule } from './types.js';
 
 export const DEDUP_ENTITY_FIELDS = ['source.ip', 'user.name', 'Image'] as const;
@@ -38,8 +38,6 @@ export function dedupKeyOf(text: string): string {
 
 /** The fields with what somebody ran. */
 const COMMANDS = ['CommandLine', 'ScriptBlockText'] as const;
-/** As much of it as a rule looks at (ARCHITECTURE §5.6). */
-const MAX_COMMAND = 8192;
 /** Of one event. A command that names more has a list, and not whom it talks to. */
 const MAX_OUTSIDE = 5;
 /** Not part of a longer number, of a version such as `v1.2.3.4` nor of a name. */
@@ -67,7 +65,7 @@ export function outsideOf(event: Pick<NormalizedEvent, 'fields' | 'srcIp'>): str
   for (const field of COMMANDS) {
     const text = event.fields[field];
     if (typeof text !== 'string') continue;
-    for (const [address] of text.slice(0, MAX_COMMAND).matchAll(FOUR_PARTS)) {
+    for (const [address] of text.slice(0, MAX_MATCH_LENGTH).matchAll(FOUR_PARTS)) {
       if (found.length >= MAX_OUTSIDE) break;
       add(normalizeIp(address));
     }

@@ -294,32 +294,61 @@ describe('Traefik', () => {
 });
 
 describe('the rules', () => {
-  const PATHS = ['web_sql_injection_in_access_logs.yml', 'web_susp_useragents.yml'];
+  const PATHS = [
+    'sigma/web/webserver_generic/web_sql_injection_in_access_logs.yml',
+    'sigma/web/webserver_generic/web_susp_useragents.yml',
+    'centinela/web/web_request_cut.yml',
+  ];
   const rules = ruleSetFrom(
     Object.fromEntries(
-      PATHS.map((name) => {
-        const path = `sigma/web/webserver_generic/${name}`;
-        return [path, readFileSync(join(repoRoot, 'rules', path), 'utf8')];
-      }),
+      PATHS.map((path) => [path, readFileSync(join(repoRoot, 'rules', path), 'utf8')]),
     ),
   );
-
-  it.each<[WebLogSource, string, string[]]>([
+  /** The rules that find something in the lines, each with what was asked for. */
+  const foundIn = (source: WebLogSource, lines: readonly string[]) => {
+    const engine = createEngine(rules);
+    return read(source, lines)
+      .flatMap((event) =>
+        engine
+          .process({ ...event, id: testId(), ingestedAt: event.ts })
+          .map(({ rule }) => [rules.rule(rule.id)?.meta.title, event.fields['cs-uri-query']]),
+      )
+      .toSorted();
+  };
+  const LOGS: Array<[WebLogSource, string, string[]]> = [
     ['nginx_access', 'Nginx Proxy Manager', written('npm-proxy')],
     ['apache_access', 'Apache, with the site first', written('apache-vhosts')],
     ['caddy_access', 'Caddy', written('caddy')],
     ['traefik_access', 'Traefik, as text', written('traefik-text')],
     ['traefik_access', 'Traefik, as JSON', written('traefik')],
-  ])('find the same attack in %s: %s', (source, _name, lines) => {
-    const engine = createEngine(rules);
-    const found = read(source, lines).flatMap((event) =>
-      engine
-        .process({ ...event, id: testId(), ingestedAt: event.ts })
-        .map(({ rule }) => [rules.rule(rule.id)?.meta.title, event.fields['cs-uri-query']]),
-    );
-    expect(found.toSorted()).toEqual([
+  ];
+
+  it.each(LOGS)('find the same attack in %s: %s', (source, _name, lines) => {
+    expect(foundIn(source, lines)).toEqual([
       ['SQL Injection Strings In URI', SQL],
       ['Suspicious User-Agents Related To Recon Tools', SQL],
     ]);
   });
+
+  it.each(LOGS)(
+    'find it behind 20,000 letters, and say when it was not read to its end (S70), in %s: %s',
+    (source, _name, lines) => {
+      const behind = (letters: number) => `p=${'x'.repeat(letters)}&${SQL}`;
+      const asked = (letters: number) => lines.map((line) => line.replace(SQL, behind(letters)));
+      expect(foundIn(source, asked(20_000))).toEqual([
+        ['SQL Injection Strings In URI', behind(20_000)],
+        ['Suspicious User-Agents Related To Recon Tools', behind(20_000)],
+      ]);
+      const cut = foundIn(source, asked(40_000));
+      expect(cut.map(([title]) => title)).toEqual([
+        'Suspicious User-Agents Related To Recon Tools',
+        'Web request too long to be read whole',
+      ]);
+      // The address is there four times, and an event has room for four fields of the longest.
+      for (const [, query] of cut) {
+        expect(String(query).length).toBeGreaterThan(32_000);
+        expect(behind(40_000).startsWith(String(query))).toBe(true);
+      }
+    },
+  );
 });

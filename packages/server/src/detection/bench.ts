@@ -6,7 +6,12 @@
  * Both are deterministic: event `i` is always the same.
  */
 import { performance } from 'node:perf_hooks';
-import type { FieldValue, NormalizedEvent, SourceType } from '@centinela/shared';
+import {
+  MAX_MESSAGE_LENGTH,
+  type FieldValue,
+  type NormalizedEvent,
+  type SourceType,
+} from '@centinela/shared';
 import { createParserRegistry } from '../parsers/index.js';
 import { createEngine } from './engine.js';
 import type { RegressionSample } from './regression.js';
@@ -246,7 +251,7 @@ export function windowsEvents(
       category: 'process',
       action: 'process_start',
       outcome: 'success',
-      message: JSON.stringify(fields).slice(0, 8192),
+      message: JSON.stringify(fields).slice(0, MAX_MESSAGE_LENGTH),
       fields,
     });
   }
