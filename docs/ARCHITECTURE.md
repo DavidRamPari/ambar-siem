@@ -1107,7 +1107,8 @@ Base rules (`rules/centinela/`, Sigma format, ECS-style fields from §3.1):
 | Name | Logsource | Detection | Level | Used by |
 | --- | --- | --- | --- | --- |
 | `centinela-ssh-auth-failure` | `product: linux`, `service: sshd` | `event.action: ssh_login` and `event.outcome: failure` | low | ssh-bruteforce, ssh-password-spraying (building block) |
-| `centinela-ssh-auth-success` | `product: linux`, `service: sshd` | `event.action: ssh_login` and `event.outcome: success` | informational | ssh-bruteforce-success (building block) |
+| `centinela-ssh-auth-success` | `product: linux`, `service: sshd` | `event.action: ssh_login` and `event.outcome: success` | informational | ssh-bruteforce-success, ssh-password-spraying-success (building block) |
+| `centinela-ssh-unknown-user` | `product: linux`, `service: sshd` | `event.action: ssh_invalid_user` and `source.ip` in a private range, that of the VPNs or the machine itself (S62) | low | ssh-password-spraying (building block) |
 | `centinela-sudo-auth-failure` | `product: linux`, `service: sudo` | `event.action: sudo_auth_failure` | low | alerts on its own |
 | `centinela-sudo-user-not-in-sudoers` | `product: linux`, `service: sudo` | `event.action: sudo_not_in_sudoers` | medium | alerts on its own |
 | `centinela-user-created` | `product: linux`, `service: auth` | `event.action: user_created` | low | privileged-account-created (also alerts) |
@@ -1130,7 +1131,8 @@ Correlation rules (`rules/correlation/`):
 | Name | Type | Rules | Group-by | Timespan | Condition | `generate` | Level | ATT&CK |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `centinela-ssh-bruteforce` | `event_count` | `centinela-ssh-auth-failure` | `source.ip`, `host.name` | 5m | `gte: 10` | false | high | T1110.001 |
-| `centinela-ssh-password-spraying` | `value_count` (`field: user.name`) | `centinela-ssh-auth-failure` | `source.ip` | 10m | `gte: 10` | false | high | T1110.003 |
+| `centinela-ssh-password-spraying` | `value_count` (`field: user.name`) | `centinela-ssh-auth-failure`, `centinela-ssh-unknown-user` | `source.ip` | 10m | `gte: 10` | false | high | T1110.003 |
+| `centinela-ssh-password-spraying-success` | `temporal_ordered` | `centinela-ssh-password-spraying`, `centinela-ssh-auth-success` | `source.ip` | 30m | — | false | critical | T1110.003, T1078 |
 | `centinela-ssh-bruteforce-success` | `temporal_ordered` | `centinela-ssh-bruteforce`, `centinela-ssh-auth-success` | `source.ip` | 30m | — | false | critical | T1110.001, T1078 |
 | `centinela-privileged-account-created` | `temporal_ordered` | `centinela-user-created`, `centinela-user-added-to-privileged-group` | `user.name`, `host.name` | 10m | — | true | high | T1136.001, T1098 |
 | `centinela-web-scanning-burst` | `event_count` | `centinela-web-not-found` | `source.ip`, `host.name` | 2m | `gte: 50` | false | medium | T1595.002 |
@@ -1139,7 +1141,7 @@ Correlation rules (`rules/correlation/`):
 | `centinela-m365-bruteforce` | `event_count` | `centinela-m365-signin-failure` | `user.name`, `host.name` | 10m | `gte: 10` | false | high | T1110.001 |
 | `centinela-m365-bruteforce-success` | `temporal_ordered` | `centinela-m365-bruteforce`, `centinela-m365-signin-success` | `user.name`, `host.name` | 30m | — | false | high | T1110.001, T1078.004 |
 
-A staff member who mistypes a password twice and then logs in never reaches `centinela-ssh-bruteforce`, so `centinela-ssh-bruteforce-success` (which chains on it) cannot fire on background traffic. The Windows pair works the same way; a sign-in at the console carries no source address (Windows logs `127.0.0.1` or `-`), and a match without a `group-by` field takes no part, so only typos from the network could add up. The Microsoft 365 pair (S17) groups by account and connector instead of address: attacks on cloud accounts come from many addresses, and the host is the connector, so the same account name in two organizations is two groups. Its success is `high`, not `critical`: without the device or the address, a sign-in after failures says less than a shell on a server ([decisions/S17.md](decisions/S17.md), S17-11).
+A staff member who mistypes a password twice and then logs in never reaches `centinela-ssh-bruteforce`, so `centinela-ssh-bruteforce-success` (which chains on it) cannot fire on background traffic. The pair of the spraying is for whoever goes slowly, and a hurried one raises both. A server that only takes keys never asks for a password, so all that it writes of a name that it does not have is `Invalid user`. From inside of the network those count as names that were tried. From the Internet they do not: they come all day, and none can get in (S62). The Windows pair works the same way; a sign-in at the console carries no source address (Windows logs `127.0.0.1` or `-`), and a match without a `group-by` field takes no part, so only typos from the network could add up. The Microsoft 365 pair (S17) groups by account and connector instead of address: attacks on cloud accounts come from many addresses, and the host is the connector, so the same account name in two organizations is two groups. Its success is `high`, not `critical`: without the device or the address, a sign-in after failures says less than a shell on a server ([decisions/S17.md](decisions/S17.md), S17-11).
 
 ### 6.2 Ordering of live events (S12)
 

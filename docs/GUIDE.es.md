@@ -18,13 +18,23 @@ Para quien mira las alertas de una organización y para quien cuida Ámbar. Empi
 
 ## Comprueba que funciona
 
-Que una máquina envíe todavía no quiere decir que esté vigilada. Así que provoca una alerta. Desde otro equipo, intenta entrar en una máquina Linux que envíe su log de autenticación, con un usuario que no existe y una contraseña equivocada, tres veces seguidas. Hazlo cuatro veces:
+Que una máquina envíe todavía no quiere decir que esté vigilada. Así que provoca una alerta. Desde otro equipo de tu red, pídele a una máquina Linux que envíe su log de autenticación diez usuarios que no tiene. Tarda un minuto y no pide ninguna contraseña, así que sirve igual con un servidor que solo acepta llaves:
 
 ```bash
-ssh nadie-aqui@web-01
+for n in 1 2 3 4 5 6 7 8 9 10; do
+  ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new "nadie$n@web-01"; sleep 6
+done
 ```
 
-En menos de un minuto hay una alerta en **Alertas**, *Fuerza bruta por SSH desde una dirección*, con la dirección de tu equipo. Si había que avisar a alguien, ya le llegó. Ciérrala como **Verdadero positivo**, con una nota que diga que fuiste tú.
+En PowerShell, en Windows:
+
+```powershell
+1..10 | ForEach-Object { ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new "nadie$_@web-01"; sleep 6 }
+```
+
+Cada uno termina en `Permission denied`, como debe ser. La pausa está porque los servidores más nuevos rechazan por un rato a quien va más rápido, y uno con fail2ban te rechaza al quinto: prueba con otro, o detenlo durante ese minuto.
+
+Entonces hay una alerta en **Alertas**, *Muchos usuarios probados por SSH desde una dirección*, con la dirección de tu equipo. Si había que avisar a alguien, ya le llegó. Ciérrala como **Verdadero positivo**, con una nota que diga que fuiste tú.
 
 Si no llegó nada, mira en **Hosts** cuándo envió algo cada máquina por última vez. La [última parte](#cuando-algo-no-es-como-esperas) de esta guía sigue desde ahí.
 

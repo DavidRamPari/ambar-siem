@@ -120,7 +120,8 @@ Centinela's correlation rules:
 | Rule | Type | Fires when | Level |
 | --- | --- | --- | --- |
 | `centinela-ssh-bruteforce` | `event_count` | 10 or more failed SSH sign-ins from one IP to one host within 5 minutes | high |
-| `centinela-ssh-password-spraying` | `value_count` | 10 or more distinct user names failing from one IP within 10 minutes | high |
+| `centinela-ssh-password-spraying` | `value_count` | 10 or more distinct user names failing from one IP within 10 minutes. From inside of the network, also names that a server does not have, without any password (S62) | high |
+| `centinela-ssh-password-spraying-success` | `temporal_ordered` | that, then a successful sign-in from that IP within 30 minutes (S62) | critical |
 | `centinela-ssh-bruteforce-success` | `temporal_ordered` | a brute force from an IP, then a successful sign-in from that IP within 30 minutes | critical |
 | `centinela-privileged-account-created` | `temporal_ordered` | a new account, then that account added to `sudo`, `wheel`, `adm` or `root` within 10 minutes | high |
 | `centinela-web-scanning-burst` | `event_count` | 50 or more 404 answers to one IP on one host within 2 minutes | medium |
@@ -297,7 +298,7 @@ SigmaHQ ships recorded Windows events that each rule must match. Every event in 
 Every playbook in the content pack comes with positive and negative test events, written by the generator or, for fifteen rules, in the session that wrote the playbook. `npm run content:validate` runs each one through the engine (positives must match, negatives must not), and `npm test` holds the result as a regression baseline:
 
 - SigmaHQ rules: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 rules ([content-pack-report.md](content-pack-report.md)). The other 18 were right for the rule they were written for, which SigmaHQ has changed since ([decisions/S31.md](decisions/S31.md), S31-05). One fixture that could never pass, because its rule asked for a `CommandLine` that equals `RunWizard` and also contains a GUID, led to the [rule lint](#rule-lint); this project reported it, SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)), and it passes since S31.
-- Centinela's rules: **94 of 94 fixtures pass** for the 22 detection rules; the 9 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
+- Centinela's rules: **99 of 99 fixtures pass** for the 23 detection rules; the 10 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
 - Every SigmaHQ rule but three has a playbook, and so does every Centinela rule, which a test holds ([content/README.md](../content/README.md), [decisions/S52.md](decisions/S52.md)).
 
 ### Rule lint
