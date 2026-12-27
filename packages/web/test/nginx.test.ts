@@ -2,6 +2,7 @@
 /** What nginx lets through has to be as much as the API takes (S27): it answers before it does. */
 import { MAX_INVENTORY_LENGTH, MAX_LIST_FILE_BYTES } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
+import dockerfile from '../Dockerfile?raw';
 import template from '../nginx/default.conf.template?raw';
 
 const [server = '', ...locations] = template.split(/^ {4}location /m);
@@ -41,8 +42,19 @@ describe('nginx', () => {
     expect(server).toContain('proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;');
     for (const start of ['/api/', '= /api/auth/login/provider/return ', '~ ^/api/indicators']) {
       const text = location(start);
-      expect(text).toContain('proxy_pass ${API_UPSTREAM};');
+      expect(text).toContain('proxy_pass $api;');
       expect(text).not.toContain('proxy_set_header');
     }
+  });
+
+  it('asks again where the API is, whose address changes when its container is made again (S65)', () => {
+    // A name that is written in `proxy_pass` is looked up once, when nginx starts.
+    expect(server).toContain('set $api ${API_UPSTREAM};');
+    expect(template.match(/proxy_pass [^;]+;/g)).toEqual(Array(3).fill('proxy_pass $api;'));
+    const [, resolvers, seconds] = /resolver (\S+) valid=(\d+)s;/.exec(server) ?? [];
+    expect(resolvers).toBe('${NGINX_LOCAL_RESOLVERS}');
+    expect(Number(seconds)).toBeLessThanOrEqual(10);
+    // The image fills it only when it is asked to.
+    expect(dockerfile).toContain('NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1');
   });
 });

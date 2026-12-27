@@ -42,6 +42,7 @@ const ALL: StatusProblem[] = [
   { code: 'disk_low', disk },
   { code: 'token_spent', names: [withMarkup('web-02', HOSTILE.script), 'INGEST_TOKEN'] },
   { code: 'ingest_busy', refused: 48 },
+  { code: 'collector_away', since: new Date(Date.now() - 5 * 3600_000).toISOString() },
   {
     code: 'lines_unread',
     hosts: [
@@ -119,7 +120,7 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '16 things to look at',
+      '17 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
@@ -130,6 +131,7 @@ describe('the page of Health', () => {
       'There is little room left in the disk',
       '2 tokens brought all that they can in a day',
       'More arrives than it can take',
+      'Nobody takes what the firewalls send',
       'There are lines that it cannot read',
       'The certificate of Ámbar is about to end',
       '2 hosts stopped sending',
@@ -152,6 +154,7 @@ describe('the page of Health', () => {
       'Those who send keep what they have and try again',
       'and INGEST_TOKEN until the day ends',
       'it told those who send to wait 48 times',
+      'For 5h the syslog collector has not asked the server anything.',
       '1,290 of 1,300 lines in the last hour',
       'It is not a line of an access log',
       'of another version',
@@ -171,7 +174,7 @@ describe('the page of Health', () => {
       .map((link) => link.getAttribute('href'));
     expect(links).toEqual([
       '/security',
-      ...Array.from({ length: 3 }, () => '/hosts'),
+      ...Array.from({ length: 4 }, () => '/hosts'),
       // Each host by its name, whose page has its lines (S59).
       `/hosts?host=${encodeURIComponent(withMarkup('web-02', HOSTILE.script))}`,
       '/hosts?host=odd',
@@ -198,7 +201,7 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '16 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '17 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
     expect(frame).toHaveTextContent('Desde hace 8 h no manda notificaciones');
     expect(frame).toHaveTextContent(
@@ -335,7 +338,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 8 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 9 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -437,6 +440,7 @@ describe('in words', () => {
       'disk_low',
       'token_spent',
       'ingest_busy',
+      'collector_away',
       'lines_unread',
       'notices_stuck',
     ]);

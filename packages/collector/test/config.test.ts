@@ -87,6 +87,18 @@ describe('configuration', () => {
     expect(hostsOf({ hosts: ['*'] })).toEqual(['*']);
   });
 
+  it('takes a sender that is one host whatever its messages say, and then no list (S65)', () => {
+    const [sender] = validateConfig(withSender({ single_host: true }), env, dir.path).config
+      .senders;
+    expect(sender).toMatchObject({ host: 'Web-01', hosts: ['web-01'], single_host: true });
+    expect(validateConfig(withSender({}), env, dir.path).config.senders[0]?.single_host).toBe(
+      false,
+    );
+    expect(problem(withSender({ single_host: true, hosts: ['web-*'] }))).toMatch(
+      /a sender that is a single_host takes no hosts/,
+    );
+  });
+
   it('reads the certificate names of a sender (S16-R08)', () => {
     const namesOf = (extra: Record<string, unknown>) =>
       validateConfig(withSender(extra), env, dir.path).config.senders[0]?.certificate_names;

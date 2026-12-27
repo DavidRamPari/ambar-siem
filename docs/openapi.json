@@ -5457,6 +5457,235 @@
     }
    }
   },
+  "/devices": {
+   "get": {
+    "operationId": "getDevices",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "The devices that send syslog, and whether the collector of the installation works",
+    "x-who": "viewer",
+    "security": [
+     {
+      "session": []
+     },
+     {
+      "key": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceList"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "postDevices",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "Take syslog from one more device: a firewall, a switch",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviceCreateBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Device"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/devices/{name}": {
+   "patch": {
+    "operationId": "patchDevicesName",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "Change what a device is, or the address that it sends from",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "schema": {
+       "$ref": "#/components/schemas/HostName"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DevicePatchBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Device"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteDevicesName",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "Take no more syslog from a device. What it sent stays",
+    "x-who": "admin",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "schema": {
+       "$ref": "#/components/schemas/HostName"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done"
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/collector/devices": {
+   "post": {
+    "operationId": "postCollectorDevices",
+    "tags": [
+     "What is connected"
+    ],
+    "summary": "What the syslog collector asks every few seconds, with `SYSLOG_TOKEN`: from whom to take messages. It says who else sent some",
+    "x-who": "token",
+    "security": [
+     {
+      "token": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CollectorReportBody"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CollectorDevices"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/connectors": {
    "get": {
     "operationId": "getConnectors",
@@ -7813,7 +8042,7 @@
       "name": "action",
       "in": "query",
       "required": false,
-      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `host.delete`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
+      "description": "Any of these, with commas between them: `auth.login`, `auth.login_failed`, `auth.lockout`, `auth.logout`, `auth.password`, `auth.second_factor_on`, `auth.second_factor_off`, `auth.recovery_codes`, `auth.passkey_add`, `auth.passkey_remove`, `auth.provider_link`, `auth.provider_unlink`, `auth.sessions_end`, `account.create`, `account.update`, `account.password`, `account.second_factor_off`, `case.open`, `case.update`, `case.comment`, `case.close`, `case.reopen`, `case.evidence`, `case.summary`, `case.task`, `action.create`, `action.update`, `action.delete`, `action.test`, `action.ask`, `action.approve`, `action.reject`, `action.run`, `alert.triage`, `alert.bulk_triage`, `rule.update`, `rule.create`, `rule.edit`, `rule.delete`, `token.create`, `token.revoke`, `key.create`, `key.revoke`, `ingest.upload`, `host.create`, `host.update`, `host.delete`, `device.create`, `device.update`, `device.delete`, `connector.create`, `connector.update`, `connector.delete`, `destination.create`, `destination.update`, `destination.delete`, `destination.test`, `events.expire`, `events.export`, `events.restore`, `events.release`, `search.save`, `search.delete`, `hunt.start`, `hunt.stop`, `exception.create`, `exception.update`, `exception.end`, `entity.update`, `entity.import`, `indicators.create`, `indicators.update`, `indicators.import`, `indicators.delete`, `audit.accept`, `secret.change`.",
       "schema": {
        "anyOf": [
         {
@@ -11305,6 +11534,65 @@
     ],
     "additionalProperties": false
    },
+   "CollectorDevices": {
+    "description": "What the collector is told: from whom to take messages, and what they are.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "description": "As its messages call it, and as the page of the hosts does."
+        },
+        "address": {
+         "$ref": "#/components/schemas/IpAddress",
+         "description": "IPv4 or IPv6 address, normalized (no brackets, no zone)."
+        },
+        "kind": {
+         "$ref": "#/components/schemas/DeviceKind"
+        },
+        "timezone": {
+         "type": "string",
+         "minLength": 1,
+         "description": "For the messages that do not say in which time zone their time is."
+        }
+       },
+       "required": [
+        "name",
+        "address",
+        "kind",
+        "timezone"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   },
+   "CollectorReportBody": {
+    "description": "What the collector says each time that it asks which devices there are.",
+    "type": "object",
+    "properties": {
+     "refused": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/RefusedAddressInput"
+      }
+     }
+    },
+    "required": [
+     "refused"
+    ],
+    "additionalProperties": false
+   },
    "ConfirmBody": {
     "description": "`POST /api/auth/second-factor/draft` and `POST /api/auth/recovery-codes`: the password again, and a code for an account that has the second factor on.",
     "type": "object",
@@ -13435,6 +13723,160 @@
      "explained",
      "events"
     ],
+    "additionalProperties": false
+   },
+   "Device": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "As its messages call it, and as the page of the hosts does."
+     },
+     "address": {
+      "$ref": "#/components/schemas/IpAddress",
+      "description": "IPv4 or IPv6 address, normalized (no brackets, no zone)."
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DeviceKind"
+     },
+     "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For the messages that do not say in which time zone their time is."
+     },
+     "createdAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     },
+     "createdBy": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "address",
+     "kind",
+     "timezone",
+     "createdAt",
+     "createdBy"
+    ],
+    "additionalProperties": false
+   },
+   "DeviceAddress": {
+    "type": "string"
+   },
+   "DeviceCreateBody": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "$ref": "#/components/schemas/HostName",
+      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`)."
+     },
+     "address": {
+      "$ref": "#/components/schemas/DeviceAddress"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DeviceKind"
+     },
+     "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    },
+    "required": [
+     "name",
+     "address",
+     "kind",
+     "timezone"
+    ],
+    "additionalProperties": false
+   },
+   "DeviceKind": {
+    "type": "string",
+    "enum": [
+     "fortigate",
+     "linux",
+     "other"
+    ]
+   },
+   "DeviceList": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Device"
+      }
+     },
+     "collector": {
+      "type": "object",
+      "properties": {
+       "on": {
+        "type": "boolean",
+        "description": "Whether the installation has a collector, which `./deploy/ambar syslog on` gives it."
+       },
+       "working": {
+        "type": "boolean",
+        "description": "Whether it asked which devices there are in the last minute: it asks every few seconds."
+       },
+       "lastSeenAt": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/UtcTimestamp"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When it last asked; null when it has not since the server started."
+       },
+       "port": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535,
+        "description": "Where it listens, over TCP and over UDP."
+       },
+       "refused": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/RefusedAddress",
+         "description": "Who else sent something in the last hour, the last ones first. A firewall has many addresses, and the one that it sends from may not be the one that somebody wrote."
+        },
+        "description": "Who else sent something in the last hour, the last ones first. A firewall has many addresses, and the one that it sends from may not be the one that somebody wrote."
+       }
+      },
+      "required": [
+       "on",
+       "working",
+       "lastSeenAt",
+       "port",
+       "refused"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "items",
+     "collector"
+    ],
+    "additionalProperties": false
+   },
+   "DevicePatchBody": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "$ref": "#/components/schemas/DeviceAddress"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DeviceKind"
+     },
+     "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     }
+    },
     "additionalProperties": false
    },
    "Disk": {
@@ -17731,6 +18173,41 @@
     ],
     "additionalProperties": false
    },
+   "RefusedAddress": {
+    "description": "An address that sent something and is of no device: nothing of it was taken.",
+    "type": "object",
+    "properties": {
+     "address": {
+      "$ref": "#/components/schemas/IpAddress",
+      "description": "IPv4 or IPv6 address, normalized (no brackets, no zone)."
+     },
+     "lastSeenAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     }
+    },
+    "required": [
+     "address",
+     "lastSeenAt"
+    ],
+    "additionalProperties": false
+   },
+   "RefusedAddressInput": {
+    "description": "An address that sent something and is of no device: nothing of it was taken.",
+    "type": "object",
+    "properties": {
+     "address": {
+      "$ref": "#/components/schemas/IpAddress",
+      "description": "IPv4 or IPv6 address, normalized (no brackets, no zone)."
+     },
+     "lastSeenAt": {
+      "$ref": "#/components/schemas/UtcTimestamp"
+     }
+    },
+    "required": [
+     "address",
+     "lastSeenAt"
+    ]
+   },
    "ReleaseBody": {
     "description": "`POST /api/archive/release`: they are not needed any more.",
     "type": "object",
@@ -20029,6 +20506,24 @@
       ],
       "additionalProperties": false,
       "description": "More arrives than it can take, and those who send are told to wait."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "const": "collector_away"
+       },
+       "since": {
+        "$ref": "#/components/schemas/UtcTimestamp"
+       }
+      },
+      "required": [
+       "code",
+       "since"
+      ],
+      "additionalProperties": false,
+      "description": "Nobody takes what the devices send by syslog: the collector does not ask any more."
      },
      {
       "type": "object",

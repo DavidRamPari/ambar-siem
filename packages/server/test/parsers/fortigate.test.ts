@@ -409,6 +409,12 @@ describe('fortigate parser', () => {
       expect(event.fields['syslog.product']).toBeUndefined();
     });
 
+    it('is of the one host that its sender is, and keeps what the device calls itself (S65)', () => {
+      const event = parse(JSON.stringify({ message: traffic('accept'), host: 'firewall.lima' }));
+      expect(event.host).toBe('firewall.lima');
+      expect(event.fields).toMatchObject({ devname: 'fw-01', 'observer.name': 'fw-01' });
+    });
+
     it("rejects a device name or a header host outside its sender's hosts (S16-R08)", () => {
       const envelope = (message: string, hosts: string[]) =>
         JSON.stringify({ message, transport: 'udp', peer: '10.20.0.1', hosts });

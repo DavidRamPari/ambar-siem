@@ -544,7 +544,10 @@
         "indicators_delete": "Lista de amenazas eliminada",
         "audit_accept": "Cambios del registro anotados",
         "secret_change": "Clave del servidor cambiada",
-        "host_delete": "Host quitado"
+        "host_delete": "Host quitado",
+        "device_create": "Equipo agregado",
+        "device_update": "Equipo cambiado",
+        "device_delete": "Equipo quitado"
       },
       "emptyHint": "Los inicios de sesión, la clasificación y los cambios aparecen aquí a medida que ocurren.",
       "loading": "Cargando el registro de auditoría…"
@@ -618,6 +621,7 @@
       "disk_low": "Queda poco disco",
       "token_spent": "Un token envió demasiado",
       "ingest_busy": "Llega más de lo que cabe",
+      "collector_away": "Sin recolector de syslog",
       "lines_unread": "Líneas que no se leen",
       "certificate_ending": "Vence el certificado",
       "hosts_silent_one": "{{count}} host sin datos",
@@ -674,6 +678,12 @@
         "text_one": "En los últimos diez minutos les dijo {{count}} vez a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde.",
         "text_other": "En los últimos diez minutos les dijo {{count}} veces a los que envían que esperen. Guardan lo que no pudieron enviar, así que las alertas llegan tarde.",
         "action": "Ver cuánto envía cada host"
+      },
+      "collector_away": {
+        "title": "Nadie recibe lo que envían los firewalls",
+        "text": "Desde hace {{time}} el recolector de syslog no le pregunta nada al servidor. Lo que los equipos envían por UDP se pierde, y por TCP espera en ellos.",
+        "what": "En el servidor, «./deploy/ambar check» dice cómo está.",
+        "action": "Ver los hosts"
       },
       "lines_unread": {
         "title": "Hay líneas que no puede leer",
@@ -3022,7 +3032,8 @@
       "system": "Sistema",
       "systems": {
         "linux": "Linux",
-        "windows": "Windows"
+        "windows": "Windows",
+        "device": "Firewall u otro"
       },
       "sources": "Qué recolectar",
       "sourcesHint": "Elige uno de los dos, el diario de systemd o auth.log. El diario está en casi cualquier Linux de hoy y trae lo mismo, más los eventos de Sysmon para Linux donde está instalado. auth.log es para una máquina sin systemd. Con ambos, cada inicio de sesión quedaría guardado y contado dos veces.",
@@ -3099,6 +3110,79 @@
       "hint": "Todavía no envía nada. Puede faltar instalarlo, o la máquina usa otro nombre en sus logs.",
       "remove": "Quitar",
       "removed": "{{host}} ya no está en la lista"
+    },
+    "device": {
+      "description": "Para lo que no puede tener nada instalado, como un firewall o un switch. Envía sus registros por syslog, y Ámbar los recibe solo de las direcciones que agregas aquí.",
+      "steps": {
+        "describe": "Qué es, nombre y dirección",
+        "install": "Decirle que envíe"
+      },
+      "kind": "Qué es",
+      "kinds": {
+        "fortigate": "FortiGate",
+        "linux": "NAS u otro Linux",
+        "other": "Otro"
+      },
+      "kindHints": {
+        "fortigate": "Ámbar lee sus mensajes y tiene reglas para ellos: quién prueba contraseñas en la VPN, quién entra a administrarlo y qué cambia.",
+        "linux": "Un NAS o un equipo en el que no se puede instalar nada. Si se puede, elige «Linux» arriba: trae más, y lo que envía va cifrado.",
+        "other": "Un switch, un punto de acceso u otro firewall. Lo que envía se guarda y se puede buscar, pero ninguna de las reglas que trae Ámbar lo mira."
+      },
+      "name": "Nombre",
+      "nameHint": "Como quieras llamarlo, sin espacios. Todo lo que llegue desde su dirección queda con este nombre.",
+      "address": "Dirección desde la que envía",
+      "addressHint": "La IP que tiene en la red de este servidor.",
+      "addressInvalid": "Escribe una sola dirección IP, como 10.20.0.1.",
+      "timezone": "Zona horaria de su reloj",
+      "timezoneHint": "Para los mensajes que no dicen la suya.",
+      "nameTaken": "Ya hay un equipo con ese nombre.",
+      "addressTaken": "Otro equipo ya envía desde esa dirección.",
+      "addressTakenBy": "{{host}} ya envía desde esa dirección.",
+      "full": "No caben más equipos: puede haber {{max}} como mucho.",
+      "submit": "Agregar",
+      "adding": "Agregando…",
+      "connect": "Conectar {{host}}",
+      "ready": "Falta que {{host}} envíe",
+      "from": "{{kind}}, desde {{address}}.",
+      "offTitle": "Enciende la recepción de syslog",
+      "offText": "Está apagada hasta que alguien la pide. En el servidor, en la carpeta de Ámbar:",
+      "offThen": "Ámbar se reinicia y tarda un minuto. Este panel lo dice cuando esté.",
+      "onTitle": "La recepción de syslog está encendida",
+      "onText": "En el puerto {{port}}, por TCP y por UDP.",
+      "quietTitle": "El recolector de syslog no da señales",
+      "quietText": "Está encendido, pero dejó de preguntarle al servidor {{when}}. En el servidor, esto dice qué le pasa:",
+      "quietNever": "Está encendido, pero todavía no le ha preguntado nada al servidor. Si acaba de arrancar, espera un momento. Si no, en el servidor esto dice qué le pasa:",
+      "sendTitle": "Dile a {{host}} que envíe",
+      "inConsole": "En su consola (CLI), con una cuenta de administrador:",
+      "inConsoleOther": "Si ya envía sus registros a otro servidor, escribe syslogd2 en lugar de syslogd. Con syslogd dejaría de enviárselos.",
+      "inItsPage": "En su página de administración busca «syslog», «registro remoto» o «servidor de registros», y escribe:",
+      "server": "Servidor",
+      "port": "Puerto",
+      "protocol": "Protocolo",
+      "protocolValue": "TCP, o UDP si no lo tiene",
+      "format": "Formato",
+      "formatValue": "RFC 5424, o RFC 3164 (BSD)",
+      "rsyslog": "Si tiene rsyslog, guarda esto en {{file}} y reinícialo:",
+      "onlyHere": "{{server}} es esta misma máquina. En su lugar escribe el nombre o la dirección con que {{host}} llega a este servidor.",
+      "clear": "No va cifrado: quien pueda escuchar esa red lo lee. Por UDP, además, un mensaje se puede perder y cualquiera de la red puede enviar uno falso.",
+      "arrive": "Esperando sus primeros mensajes. Este panel lo dice cuando lleguen.",
+      "arriveRefused": "Llegan mensajes y Ámbar no los puede leer. En la página Hosts, al abrir {{host}}, ves cuáles son y por qué.",
+      "others": "Llega algo desde una dirección que no es de ningún equipo. Si es {{host}}, úsala:",
+      "use": "Usar esta dirección",
+      "useOf": "Usar esta dirección, {{address}}",
+      "moved": "{{host}} envía desde {{address}}",
+      "how": "Cómo envía",
+      "bySyslog": "{{kind}}, por syslog desde {{address}}",
+      "changeOf": "Cambiar cómo envía {{host}}",
+      "save": "Guardar cómo envía",
+      "stepsOf": "Ver los pasos para conectar {{host}}",
+      "notYet": "Todavía no envía nada. Falta decirle que lo haga, o envía desde otra dirección.",
+      "stop": "Dejar de recibirlo",
+      "stopSure": "Lo que ya envió se queda. Desde ahora nadie recibe un aviso cuando no envía.",
+      "stopNothing": "Todavía no envió nada, así que desaparece de la lista.",
+      "stopYes": "Sí, dejar de recibirlo",
+      "stopNo": "No",
+      "stopped": "Ya no se recibe nada de {{host}}"
     }
   },
   "connectors": {

@@ -176,6 +176,8 @@ const envSchema = z
     ),
     LOG_LEVEL: optionalString.pipe(z.enum(LOG_LEVELS).default('info')),
     INGEST_TOKEN: optionalString.pipe(z.string().default(DEV_INGEST_TOKEN)),
+    SYSLOG_TOKEN: optionalString,
+    SYSLOG_PORT: intVar(1, 65_535, 514),
     RULES_DIR: optionalString.pipe(z.string().default('./rules')),
     CONTENT_DIR: optionalString.pipe(z.string().default('./content')),
     TRUST_PROXY: optionalString.pipe(
@@ -256,6 +258,14 @@ const envSchema = z
         code: 'custom',
         path: [`${name}_PREVIOUS`],
         message: `is the one that ${name} takes the place of: both are needed, and not the same`,
+      });
+    }
+    // With the same one, what the collector sends could be of any host.
+    if (env.SYSLOG_TOKEN === env.INGEST_TOKEN) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SYSLOG_TOKEN'],
+        message: 'must be another one than INGEST_TOKEN',
       });
     }
     if (env.SESSION_IDLE_MINUTES > env.SESSION_MAX_HOURS * 60) {
@@ -351,10 +361,12 @@ const envSchema = z
         message: `must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters in production`,
       });
     }
-    if (env.METRICS_TOKEN !== undefined && env.METRICS_TOKEN.length < MIN_PRODUCTION_TOKEN_LENGTH) {
+    for (const name of ['METRICS_TOKEN', 'SYSLOG_TOKEN'] as const) {
+      const token = env[name];
+      if (token === undefined || token.length >= MIN_PRODUCTION_TOKEN_LENGTH) continue;
       ctx.addIssue({
         code: 'custom',
-        path: ['METRICS_TOKEN'],
+        path: [name],
         message: `must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters in production`,
       });
     }
@@ -380,6 +392,8 @@ export interface Config {
   databaseUrl: string;
   logLevel: (typeof LOG_LEVELS)[number];
   ingestToken: string;
+  /** The syslog collector of the installation (S65): its token, or null without one, and where it listens. */
+  syslog: { token: string | null; port: number };
   /** Absolute path; relative values are resolved against the repository root. */
   rulesDir: string;
   /** Absolute path; relative values are resolved against the repository root. */
@@ -529,6 +543,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     databaseUrl: parsed.DATABASE_URL,
     logLevel: parsed.LOG_LEVEL,
     ingestToken: parsed.INGEST_TOKEN,
+    syslog: { token: parsed.SYSLOG_TOKEN ?? null, port: parsed.SYSLOG_PORT },
     rulesDir: resolveDir(parsed.RULES_DIR),
     contentDir: resolveDir(parsed.CONTENT_DIR),
     trustProxy: parseTrustProxy(parsed.TRUST_PROXY) ?? false,

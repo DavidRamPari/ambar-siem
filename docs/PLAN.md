@@ -70,6 +70,9 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S60 | The rule that a guide was read with | S31 | done (PR #104) |
 | S61 | What the reviews said that could be better | S27, S33, S40 | done (PR #105) |
 | S62 | Whoever tries one user after another | S2, S13, S60 | done (PR #106) |
+| S63 | The accounts of the whole organization | S13, S17, S62 | done (PR #107) |
+| S64 | Who comes in by the firewall | S16, S24, S27 | done (PR #108) |
+| S65 | The firewall, connected from the dashboard | S14, S16, S43, S64 | done (PR #109) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1785,3 +1788,32 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S64.** Any other firewall, a VPN that is not of the firewall, and trying it with a real one.
+
+## S65 — The firewall, connected from the dashboard
+
+**Depends on.** S16, whose collector it runs, S14 and S54 for the page of the hosts, S43 for the installation, S46 and S58 for what stops, and S64, whose rules need it ([decisions/S65.md](decisions/S65.md)).
+
+**Owns.** `packages/shared/src/devices.ts`; `packages/collector/src/managed.ts`; `db/devices.ts`, `routes/devices.ts`, `health/collector.ts` and migration 037 in the server; `AddDevice.tsx`, `DeviceFields.tsx`, `DeviceSection.tsx`, `InstallSteps.tsx`, `device-commands.ts` and `device-draft.ts` in `packages/web/src/features/hosts/`; the service `syslog` of `deploy/`; and `docs/decisions/S65.md`.
+
+**Goal.** Whoever looks after a small organization connects its firewall in five minutes, without writing a configuration, and knows when it stops.
+
+**Build.**
+
+1. The devices that send syslog, with their address and what they are, and the collector that asks for them.
+2. One host for each address, whatever name the messages give.
+3. `./deploy/ambar syslog on` and `off`.
+4. Adding one from the dashboard, what to write in it, and whether its first messages are here.
+5. Who else sends, for whoever wrote the address that was not.
+6. The collector that does not work, in the page of Health and as an alert.
+
+**Acceptance.**
+
+- A firewall that is added in the dashboard, with no other file, raises the alert of a VPN whose accounts somebody tries; one that is taken out is not listened to.
+- What the devices send while the server is stopped arrives when it is back.
+- With the token of the collector nothing can be written but events of the devices that there are.
+- One device that writes without end does not use the limits of another.
+- The dashboard answers after the server gets another address.
+- The form and its steps have no accessibility violations, and are in both languages and on a phone.
+- No gate drops.
+
+**Not in S65.** TLS in this collector, rules for any other firewall, and trying it with a real FortiGate.

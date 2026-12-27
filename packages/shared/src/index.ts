@@ -6,6 +6,7 @@ export * from './api.js';
 export * from './attack.js';
 export * from './playbook.js';
 export * from './hosts.js';
+export * from './devices.js';
 export * from './exceptions.js';
 export * from './hunts.js';
 export * from './connectors.js';

@@ -58,6 +58,60 @@ For whoever can look, also with a key.
 
 Answers `200`: [UnreadLines](#unreadlines).
 
+### `GET /api/devices`
+
+The devices that send syslog, and whether the collector of the installation works.
+
+For whoever can look, also with a key.
+
+Answers `200`: [DeviceList](#devicelist).
+
+### `POST /api/devices`
+
+Take syslog from one more device: a firewall, a switch.
+
+For administrators.
+
+Body: [DeviceCreateBody](#devicecreatebody).
+
+Answers `201`: [Device](#device).
+
+### `PATCH /api/devices/{name}`
+
+Change what a device is, or the address that it sends from.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+
+Body: [DevicePatchBody](#devicepatchbody).
+
+Answers `200`: [Device](#device).
+
+### `DELETE /api/devices/{name}`
+
+Take no more syslog from a device. What it sent stays.
+
+For administrators.
+
+| In the path | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+
+Answers `204`, with nothing in it.
+
+### `POST /api/collector/devices`
+
+What the syslog collector asks every few seconds, with `SYSLOG_TOKEN`: from whom to take messages. It says who else sent some.
+
+For a program, with its token.
+
+Body: [CollectorReportBody](#collectorreportbody).
+
+Answers `200`: [CollectorDevices](#collectordevices).
+
 ### `GET /api/connectors`
 
 The connectors, which read from a service by themselves.
@@ -329,6 +383,26 @@ The key that signs is made by the server and shown once: null when it was not ma
 | `approvers` (optional) | `other` or `anyone` |  |
 | `credentials` (optional) | [WebhookCredentials](#webhookcredentials) |  |
 | `enabled` (optional) | `true` or `false` |  |
+
+### CollectorDevices
+
+What the collector is told: from whom to take messages, and what they are.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of object |  |
+| `items[].name` | text | As its messages call it, and as the page of the hosts does. |
+| `items[].address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
+| `items[].kind` | `fortigate`, `linux` or `other` |  |
+| `items[].timezone` | text | For the messages that do not say in which time zone their time is. |
+
+### CollectorReportBody
+
+What the collector says each time that it asks which devices there are.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `refused` | list of [RefusedAddressInput](#refusedaddressinput) (20 at most) |  |
 
 ### ConnectorCreateBody
 
@@ -698,6 +772,46 @@ It is one of these:
 | `settings` (optional) | object |  |
 | `credentials` (optional) | [WebhookCredentials](#webhookcredentials) |  |
 
+### Device
+
+| Field | What it is | |
+| --- | --- | --- |
+| `name` | text | As its messages call it, and as the page of the hosts does. |
+| `address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
+| `kind` | `fortigate`, `linux` or `other` |  |
+| `timezone` | text | For the messages that do not say in which time zone their time is. |
+| `createdAt` | time |  |
+| `createdBy` | text |  |
+
+### DeviceCreateBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `address` | text |  |
+| `kind` | `fortigate`, `linux` or `other` |  |
+| `timezone` | text (64 characters at most) |  |
+
+### DeviceList
+
+| Field | What it is | |
+| --- | --- | --- |
+| `items` | list of [Device](#device) |  |
+| `collector` | object |  |
+| `collector.on` | `true` or `false` | Whether the installation has a collector, which `./deploy/ambar syslog on` gives it. |
+| `collector.working` | `true` or `false` | Whether it asked which devices there are in the last minute: it asks every few seconds. |
+| `collector.lastSeenAt` | time or `null` | When it last asked; null when it has not since the server started. |
+| `collector.port` | number from 1 to 65,535 | Where it listens, over TCP and over UDP. |
+| `collector.refused` | list of [RefusedAddress](#refusedaddress) | Who else sent something in the last hour, the last ones first. A firewall has many addresses, and the one that it sends from may not be the one that somebody wrote. |
+
+### DevicePatchBody
+
+| Field | What it is | |
+| --- | --- | --- |
+| `address` (optional) | text |  |
+| `kind` (optional) | `fortigate`, `linux` or `other` |  |
+| `timezone` (optional) | text (64 characters at most) |  |
+
 ### EmailCredentials
 
 | Field | What it is | |
@@ -824,6 +938,24 @@ Settings of a Microsoft 365 connector: the tenant and the application registered
 | `contentTypes` | list of `Audit.AzureActiveDirectory`, `Audit.Exchange`, `Audit.SharePoint` or `Audit.General` (4 at most) |  |
 | `domains` | list of text (50 at most) |  |
 | `pollSeconds` | number from 60 to 3,600 | `300` when it is not said. |
+
+### RefusedAddress
+
+An address that sent something and is of no device: nothing of it was taken.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
+| `lastSeenAt` | time |  |
+
+### RefusedAddressInput
+
+An address that sent something and is of no device: nothing of it was taken.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
+| `lastSeenAt` | time |  |
 
 ### ShipperConfig
 

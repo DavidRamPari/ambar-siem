@@ -89,6 +89,8 @@ export const statusProblemSchema = z.discriminatedUnion('code', [
   z.object({ code: z.literal('token_spent'), names: z.array(z.string()).min(1) }),
   /** More arrives than it can take, and those who send are told to wait. */
   z.object({ code: z.literal('ingest_busy'), refused: count }),
+  /** Nobody takes what the devices send by syslog: the collector does not ask any more (S65). */
+  z.object({ code: z.literal('collector_away'), since: utcTimestampSchema }),
   z.object({
     code: z.literal('lines_unread'),
     hosts: z.array(unreadSchema).min(1).max(MAX_STATUS_HOSTS),

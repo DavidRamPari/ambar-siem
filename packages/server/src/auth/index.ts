@@ -193,7 +193,7 @@ export function createAuth({
     ready,
     sessions,
     streams,
-    verifyIngestToken: createIngestTokenVerifier(pool, config.ingestToken),
+    verifyIngestToken: createIngestTokenVerifier(pool, config.ingestToken, config.syslog.token),
     authRouter,
     adminRouter,
     trackStreams: streams.track,

@@ -1,0 +1,50 @@
+/**
+ * What is written in a device so that it sends its messages (S65). Ámbar shows it and somebody
+ * types it there: nothing of Ámbar's enters a device.
+ */
+
+/** Where the collector of the installation listens, as the device reaches it. */
+export interface SyslogTarget {
+  server: string;
+  port: number;
+}
+
+/** The dashboard is opened with the name of the same machine that takes the messages. */
+export const ownServer = (): string => window.location.hostname.replace(/^\[|\]$/g, '');
+
+/** What starts the collector, in the folder of Ámbar on its server. */
+export const SYSLOG_ON = 'sudo ./deploy/ambar syslog on';
+/** What says why it does not work. */
+export const SYSLOG_CHECK = 'sudo ./deploy/ambar check\nsudo ./deploy/ambar compose logs syslog';
+
+/**
+ * For the console of a FortiGate. `reliable` is TCP, each message with its length before it.
+ * With `source-ip` it sends from the address that was added, whichever of its interfaces it uses.
+ */
+export function fortigateCommands({ server, port }: SyslogTarget, address: string): string {
+  return [
+    'config log syslogd setting',
+    '    set status enable',
+    `    set server "${server}"`,
+    '    set mode reliable',
+    `    set port ${port}`,
+    `    set source-ip "${address}"`,
+    '    set format default',
+    'end',
+  ].join('\n');
+}
+
+export const RSYSLOG_FILE = '/etc/rsyslog.d/90-ambar.conf';
+
+/** For a Linux with rsyslog: over TCP, and what does not get there waits in its memory. */
+export function rsyslogConfiguration({ server, port }: SyslogTarget): string {
+  return [
+    '*.* action(type="omfwd"',
+    `    target="${server}" port="${port}"`,
+    '    protocol="tcp" TCP_Framing="octet-counted"',
+    '    template="RSYSLOG_SyslogProtocol23Format"',
+    '    queue.type="LinkedList"',
+    '    queue.size="10000"',
+    '    action.resumeRetryCount="-1")',
+  ].join('\n');
+}

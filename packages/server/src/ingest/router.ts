@@ -1,8 +1,9 @@
 /**
  * Ingest endpoints (ARCHITECTURE §9):
  *
- * - `POST /api/ingest`: for agents and scripts. Bearer token (`INGEST_TOKEN`, compared in
- *   constant time, or an active token created in the dashboard), body `text/plain` lines or
+ * - `POST /api/ingest`: for agents, scripts and the syslog collector. Bearer token
+ *   (`INGEST_TOKEN` or `SYSLOG_TOKEN`, compared in constant time, or an active token created
+ *   in the dashboard), body `text/plain` lines or
  *   `application/x-ndjson`, at most 5 MB once decoded, optionally `Content-Encoding: gzip`.
  *   `ack=stored` answers once the events are stored and leaves their evaluation to the
  *   reorder buffer (ARCHITECTURE §6.2). A scoped token sends only its sources and hosts.
@@ -29,9 +30,10 @@ import { recordAudit } from '../auth/audit.js';
 import { withTransaction } from '../db/sql.js';
 import { authOf, originOf } from '../auth/guard.js';
 import type { Auth } from '../auth/index.js';
+import type { IngestCredential } from '../auth/ingest-tokens.js';
 import { allow } from '../auth/roles.js';
 import type { AppDeps } from '../deps.js';
-import { ENV_TOKEN } from '../health/room.js';
+import { DEVICE_KEY, ENV_TOKEN } from '../health/room.js';
 import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { parserInputOf } from '../parsers/index.js';
@@ -110,10 +112,21 @@ function placeOf(locals: Record<string, unknown>): InProgressPlace | undefined {
   return locals.inProgressPlace as InProgressPlace | undefined;
 }
 
-/** The key of a request's budgets: the stored token's id, or one key for `INGEST_TOKEN`. */
-function budgetKey(locals: Record<string, unknown>): string {
-  return credentialOf(locals)?.id ?? ENV_TOKEN;
+/**
+ * The key of a request's budgets: the stored token's id, or one key for `INGEST_TOKEN`. The
+ * collector has one for each device, so that a firewall that writes without end does not use what
+ * is of another (S65). A host that is of no device has the key of nobody, and is refused after.
+ */
+function budgetKey({ query }: Request, locals: Record<string, unknown>): string {
+  const credential = credentialOf(locals);
+  if (credential?.collector !== true) return credential?.id ?? ENV_TOKEN;
+  const host = typeof query.host === 'string' ? query.host : '';
+  return `${DEVICE_KEY}${allowsHost(credential, host) ? host.toLowerCase() : ''}`;
 }
+
+/** Who delivers: the collector has a kind of its own (ARCHITECTURE §8.1, S65). */
+const kindOf = (kind: StreamKind, credential: IngestCredential | undefined): StreamKind =>
+  credential?.collector === true ? 'collector' : kind;
 
 /**
  * At most `max` requests past the checks at once: reading their body, waiting for the
@@ -143,7 +156,7 @@ function limitInProgress(
   const take: RequestHandler = (req, res, next) => {
     // The client left while its token was checked: nothing to read and nobody to answer.
     if (req.socket.destroyed) return;
-    const key = budgetKey(res.locals);
+    const key = budgetKey(req, res.locals);
     const held = byToken.get(key) ?? 0;
     // A full server is busy for everyone (503); a token past its share while there is room
     // is told that it is the one sending too much (429).
@@ -230,7 +243,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       host: query.host,
       timezone: query.tz,
       receivedAt: new Date(),
-      stream: { kind, tokenId: credential?.id ?? null },
+      stream: { kind: kindOf(kind, credential), tokenId: credential?.id ?? null },
       ack: kind === 'upload' ? 'evaluated' : query.ack,
       undecoded: decoded.rejections,
       // A line that names its own host is held to the token's hosts too (S10-07).
@@ -248,7 +261,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       throw err;
     }
     if (kind === 'token' && typeof body === 'string') {
-      deps.room.add(budgetKey(res.locals), Buffer.byteLength(body));
+      deps.room.add(budgetKey(req, res.locals), Buffer.byteLength(body));
     }
     res.json(mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES));
   };
@@ -277,13 +290,13 @@ function auditUpload(deps: AppDeps): BeforeIngest {
  * token that brought all it can today. Whoever sends keeps what it has and asks again.
  */
 function needsRoom({ room }: Pick<AppDeps, 'room'>, kind: StreamKind): RequestHandler {
-  return async (_req, res, next) => {
+  return async (req, res, next) => {
     if (await room.isFull()) {
       res.set('Retry-After', String(FULL_RETRY_AFTER_SECONDS));
       sendProblem(res, problem(503, DISK_FULL));
       return;
     }
-    const wait = kind === 'token' ? room.wait(budgetKey(res.locals)) : 0;
+    const wait = kind === 'token' ? room.wait(budgetKey(req, res.locals)) : 0;
     if (wait > 0) {
       sendRateLimited(res, wait, TOKEN_SPENT);
       return;
@@ -300,8 +313,8 @@ export function createIngestRouter(
   // Requests without a valid token, per client address; authenticated ones, per token.
   const failures = createWindowCounter(rateLimits.auth);
   const perToken = createWindowCounter(rateLimits.ingest);
-  const limitPerToken: RequestHandler = (_req, res, next) => {
-    const key = budgetKey(res.locals);
+  const limitPerToken: RequestHandler = (req, res, next) => {
+    const key = budgetKey(req, res.locals);
     const wait = perToken.wait(key);
     if (wait > 0) {
       deps.health.toldToWait();

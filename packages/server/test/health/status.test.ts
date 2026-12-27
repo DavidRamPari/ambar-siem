@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
 import { createEventDay, dayName, startOfDay } from '../../src/db/event-days.js';
 import type { CertificateDates } from '../../src/health/certificate.js';
+import { createCollectorHeard } from '../../src/health/collector.js';
 import { createHealth, type Health, type HealthOptions } from '../../src/health/index.js';
 import { createRounds } from '../../src/health/rounds.js';
 import {
@@ -497,6 +498,39 @@ describe('each thing that goes wrong is said', () => {
     shown = { from: at(0), to: at(90) };
     for (let i = 0; i < 10; i += 1) await health.sampleOnce();
     expect(await said()).toEqual([]);
+  });
+
+  it('nobody who takes what the devices send by syslog (S65)', async () => {
+    const { deps } = server();
+    let clock = Date.now();
+    const now = () => new Date(clock);
+    const collector = createCollectorHeard({ on: true, now });
+    const health = healthOf(deps, { now, collector });
+    const said = async () => (await health.read()).problems;
+    const start = now().toISOString();
+    clock += 10 * MINUTE;
+    // Without devices nobody sends anything.
+    await health.sampleOnce();
+    expect(await said()).toEqual([]);
+    await db.pool.query(
+      `INSERT INTO devices (name, address, kind, timezone, created_by)
+       VALUES ('fw-01', '10.20.0.1', 'fortigate', 'UTC', 'ana')`,
+    );
+    clock += MINUTE;
+    await health.sampleOnce();
+    expect(await said()).toEqual([{ code: 'collector_away', since: start }]);
+    expect((await signsNow(db.pool, now())).map(({ sign }) => sign)).toEqual(['collector_away']);
+    collector.heard([]);
+    expect(await said()).toEqual([]);
+    // Whoever starts it again is not a problem, and an installation without one has none.
+    const last = now().toISOString();
+    clock += 3 * MINUTE - 1;
+    expect(await said()).toEqual([]);
+    clock += 1;
+    expect(await said()).toEqual([{ code: 'collector_away', since: last }]);
+    const without = healthOf(deps, { now, collector: createCollectorHeard({ on: false, now }) });
+    clock += 10 * MINUTE;
+    expect((await without.read()).problems).toEqual([]);
   });
 
   it('a secret of before that somebody left in the configuration (S56)', async () => {

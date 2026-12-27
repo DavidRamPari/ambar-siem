@@ -10,7 +10,7 @@
  * microseconds or nanoseconds, by its length), else `date` and `time` with `tz`, else the
  * header, else the receive time. Host: `devname`, else the header's, else the request's;
  * a name the message gives outside the hosts its sender may name (the envelope's `hosts`)
- * rejects it (S16-R08).
+ * rejects it (S16-R08), and a sender that is one host (its `host`, S65) is that one.
  *
  * | Log | action | category | outcome |
  * | --- | --- | --- | --- |
@@ -46,9 +46,9 @@ import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js
 import { buildEvent, normalizeIp, parsePort, reject } from '../common.js';
 import {
   HOST_NOT_ALLOWED_FOR_SENDER_REASON,
+  hostOf,
   readSyslogHeader,
   readSyslogInput,
-  senderMayName,
   syslogFields,
 } from '../syslog/index.js';
 import { parseRfc3339Time } from '../time.js';
@@ -291,10 +291,8 @@ export function parseFortigate(raw: string, ctx: IngestContext): ParseResult {
   const devname = present(pairs.get('devname'));
   /** The host the message itself names: its device name, else its header's. */
   const named = devname !== undefined && DEVICE_NAME.test(devname) ? devname : header.hostname;
-  if (named !== undefined && !senderMayName(meta, named)) {
-    return reject(HOST_NOT_ALLOWED_FOR_SENDER_REASON);
-  }
-  const host = named ?? ctx.host;
+  const host = hostOf(meta, named, ctx.host);
+  if (host === undefined) return reject(HOST_NOT_ALLOWED_FOR_SENDER_REASON);
   const kind = classifyFortigate(pairs);
   const type = lower(pairs.get('type'));
   const vpn = kind.action.startsWith('vpn_');

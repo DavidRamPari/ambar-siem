@@ -544,7 +544,10 @@
         "indicators_delete": "Threat list deleted",
         "audit_accept": "Changes of the log noted",
         "secret_change": "Secret of the server changed",
-        "host_delete": "Host taken out"
+        "host_delete": "Host taken out",
+        "device_create": "Device added",
+        "device_update": "Device changed",
+        "device_delete": "Device taken out"
       },
       "emptyHint": "Sign-ins, triage and changes show up here as they happen.",
       "loading": "Loading the audit log…"
@@ -618,6 +621,7 @@
       "disk_low": "Little disk space left",
       "token_spent": "A token sent too much",
       "ingest_busy": "More arrives than fits",
+      "collector_away": "No syslog collector",
       "lines_unread": "Lines nobody can read",
       "certificate_ending": "Its certificate ends",
       "hosts_silent_one": "{{count}} host without data",
@@ -674,6 +678,12 @@
         "text_one": "In the last ten minutes it told those who send to wait {{count}} time. They keep what they could not send, so the alerts come late.",
         "text_other": "In the last ten minutes it told those who send to wait {{count}} times. They keep what they could not send, so the alerts come late.",
         "action": "See how much each host sends"
+      },
+      "collector_away": {
+        "title": "Nobody takes what the firewalls send",
+        "text": "For {{time}} the syslog collector has not asked the server anything. What devices send over UDP is lost, and over TCP it waits in them.",
+        "what": "On the server, “./deploy/ambar check” says how it is.",
+        "action": "See the hosts"
       },
       "lines_unread": {
         "title": "There are lines that it cannot read",
@@ -3022,7 +3032,8 @@
       "system": "System",
       "systems": {
         "linux": "Linux",
-        "windows": "Windows"
+        "windows": "Windows",
+        "device": "Firewall or other"
       },
       "sources": "What to collect",
       "sourcesHint": "Choose one of the two, the systemd journal or auth.log. Nearly any Linux of today has the journal, and it brings the same, with the events of Sysmon for Linux where it is installed. auth.log is for a machine without systemd. With both, every sign-in would be stored and counted twice.",
@@ -3099,6 +3110,79 @@
       "hint": "It does not send anything yet. It may not be installed, or the machine uses another name in its logs.",
       "remove": "Take it out",
       "removed": "{{host}} is not in the list any more"
+    },
+    "device": {
+      "description": "For what can have nothing installed, such as a firewall or a switch. It sends its logs by syslog, and Ámbar takes them only from the addresses that you add here.",
+      "steps": {
+        "describe": "What it is, name and address",
+        "install": "Tell it to send"
+      },
+      "kind": "What it is",
+      "kinds": {
+        "fortigate": "FortiGate",
+        "linux": "NAS or other Linux",
+        "other": "Other"
+      },
+      "kindHints": {
+        "fortigate": "Ámbar reads its messages and has rules for them: who tries passwords in the VPN, who gets in to manage it and what they change.",
+        "linux": "A NAS, or a machine on which nothing can be installed. When it can, choose “Linux” above: it brings more, and what it sends is encrypted.",
+        "other": "A switch, an access point or another firewall. What it sends is kept and can be searched, but none of the rules that Ámbar brings looks at it."
+      },
+      "name": "Name",
+      "nameHint": "Whatever you want to call it, without spaces. All that comes from its address has this name.",
+      "address": "Address that it sends from",
+      "addressHint": "The IP that it has in the network of this server.",
+      "addressInvalid": "Write one IP address, such as 10.20.0.1.",
+      "timezone": "Time zone of its clock",
+      "timezoneHint": "For the messages that do not say theirs.",
+      "nameTaken": "There is a device with that name already.",
+      "addressTaken": "Another device sends from that address already.",
+      "addressTakenBy": "{{host}} sends from that address already.",
+      "full": "There is no room for more devices: {{max}} at most.",
+      "submit": "Add",
+      "adding": "Adding…",
+      "connect": "Connect {{host}}",
+      "ready": "Now {{host}} has to send",
+      "from": "{{kind}}, from {{address}}.",
+      "offTitle": "Turn syslog on",
+      "offText": "It is off until somebody asks for it. On the server, in the folder of Ámbar:",
+      "offThen": "Ámbar starts again and it takes a minute. This panel says so when it is on.",
+      "onTitle": "Syslog is on",
+      "onText": "At the port {{port}}, over TCP and over UDP.",
+      "quietTitle": "The syslog collector gives no sign",
+      "quietText": "It is on, but it stopped asking the server {{when}}. On the server, this says what is wrong with it:",
+      "quietNever": "It is on, but it has not asked the server anything yet. If it has just started, wait a moment. If not, on the server this says what is wrong with it:",
+      "sendTitle": "Tell {{host}} to send",
+      "inConsole": "In its console (CLI), with an administrator account:",
+      "inConsoleOther": "If it sends its logs to another server already, write syslogd2 instead of syslogd. With syslogd it would stop sending them there.",
+      "inItsPage": "In its administration page look for “syslog”, “remote logging” or “log server”, and write:",
+      "server": "Server",
+      "port": "Port",
+      "protocol": "Protocol",
+      "protocolValue": "TCP, or UDP when it does not have it",
+      "format": "Format",
+      "formatValue": "RFC 5424, or RFC 3164 (BSD)",
+      "rsyslog": "If it has rsyslog, save this in {{file}} and start it again:",
+      "onlyHere": "{{server}} is this same machine. In its place write the name or the address with which {{host}} reaches this server.",
+      "clear": "It is not encrypted: whoever can listen to that network reads it. Over UDP a message can also be lost, and anybody in the network can send a false one.",
+      "arrive": "Waiting for its first messages. This panel says so when they arrive.",
+      "arriveRefused": "Messages arrive and Ámbar cannot read them. In the page Hosts, when you open {{host}}, you see which ones and why.",
+      "others": "Something arrives from an address that is of no device. If it is {{host}}, use it:",
+      "use": "Use this address",
+      "useOf": "Use this address, {{address}}",
+      "moved": "{{host}} sends from {{address}}",
+      "how": "How it sends",
+      "bySyslog": "{{kind}}, by syslog from {{address}}",
+      "changeOf": "Change how {{host}} sends",
+      "save": "Save how it sends",
+      "stepsOf": "See the steps to connect {{host}}",
+      "notYet": "It does not send anything yet. Nobody told it to, or it sends from another address.",
+      "stop": "Take no more from it",
+      "stopSure": "What it sent stays. From now on nobody is told when it does not send.",
+      "stopNothing": "It has not sent anything yet, so it leaves the list.",
+      "stopYes": "Yes, take no more from it",
+      "stopNo": "No",
+      "stopped": "Nothing more is taken from {{host}}"
     }
   },
   "connectors": {

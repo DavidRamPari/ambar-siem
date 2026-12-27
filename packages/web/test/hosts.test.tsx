@@ -335,7 +335,7 @@ describe('hosts page', () => {
     const group = screen.getByRole('group', { name: 'What to collect' });
     // On the page the boxes come before the name, and so they do from the keyboard.
     expect(group.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    screen.getByRole('button', { name: 'Windows' }).focus();
+    screen.getByRole('button', { name: 'Firewall or other' }).focus();
     await user.tab();
     // The journal goes first, and is chosen: nearly any Linux of today has it (S54).
     const journal = within(group).getByRole('checkbox', { name: /^journald/ });
@@ -378,6 +378,8 @@ describe('hosts page', () => {
     expect(screen.getByRole('button', { name: 'Windows' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Windows' })).toHaveAttribute('aria-pressed', 'true');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Firewall or other' })).toHaveFocus();
     // What to collect comes next (S14b-R03): the logs every Windows has are ticked, and
     // Sysmon, installed separately, is not (S14c-02). Untick Defender, then tick Sysmon.
     expect(screen.getByRole('group', { name: 'Windows logs' })).toHaveAccessibleDescription(

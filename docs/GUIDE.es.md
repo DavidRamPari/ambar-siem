@@ -166,6 +166,8 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, **Ver los pasos** enseña otra vez cómo instalarlo, con otra clave, y el servicio de Fluent Bit de esa máquina dice en su propio log qué falla: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
 
+**Un firewall o un switch no envía nada.** Ábrelo en **Hosts** y mira **Ver los pasos**. Dicen si la recepción de syslog está encendida, qué hay que escribir en el equipo y si llega algo desde una dirección que no es de ninguno. Muchas veces es el mismo, que envía desde otra de las suyas, y ahí mismo se cambia.
+
 **Parte de lo que envía no se puede leer.** Ninguna regla mira esas líneas y ninguna búsqueda las encuentra. **Hosts** las cuenta, y el número resalta cuando hay alguna de hoy. Abre el host para ver por qué, y las primeras y las últimas tal como llegaron. Muchas veces son la salida de un programa que escribe sus errores en varias líneas, o un log cuyo formato cambió con una actualización. Una sola línea que está casi bien merece una mirada: puede que alguien quisiera que no se leyera.
 
 **Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos, y un controlador de dominio puede no decir quién prueba contraseñas hasta que alguien se lo pide, que es el último paso de **Agregar un host**. Después [provoca una](#comprueba-que-funciona).
@@ -178,7 +180,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Un nombre tiene algo como `‹U+202E›`.** Es un carácter que no se ve, o que da la vuelta a las letras que le siguen, y Ámbar lo escribe para que sepas que está ahí. Un nombre no lo tiene por casualidad: alguien quería que pareciera otro.
 
-**Una máquina ya no está.** Un host todavía no se puede borrar desde la página. Revoca su token en **Seguridad**, y pon **Alertar tras** en nunca, para que no dé una alerta por no enviar.
+**Una máquina ya no está.** Un host todavía no se puede borrar desde la página. Revoca su token en **Seguridad**, y pon **Alertar tras** en nunca, para que no dé una alerta por no enviar. Un equipo que envía por syslog no tiene token: **Dejar de recibirlo**, en su página, hace las dos cosas.
 
 **Alguien no puede entrar.** Un administrador le da otra contraseña para la primera vez, en **Cuentas**. Si es el único administrador, `sudo ./deploy/ambar accounts temporary-password <usuario>` lo hace desde la máquina.
 

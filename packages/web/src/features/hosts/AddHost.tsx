@@ -8,7 +8,8 @@
  * downloads or runs an installer.
  *
  * Direction D (S50): an assistant in a side panel, opened from "Add a host" at the top
- * right, in the two steps the flow has: describe the host, then install and verify.
+ * right, in the two steps the flow has: describe the host, then install and verify. What sends
+ * syslog and takes no Fluent Bit has a form and steps of its own (S65, `AddDevice.tsx`).
  */
 import {
   BUILT_IN_WINDOWS_CHANNELS,
@@ -18,13 +19,14 @@ import {
   fluentBitCommands,
   hostCreateBodySchema,
   windowsAuditCommands,
+  type Device,
   type HostCreated,
   type ShipperSystem,
   type SourceType,
   type WindowsChannel,
 } from '@centinela/shared';
 import { clsx } from 'clsx';
-import { CircleCheck, Download, LockKeyhole, Plus } from 'lucide-react';
+import { Download, LockKeyhole, Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
@@ -33,11 +35,13 @@ import { CopyTextButton } from '../../components/ui/CopyButton';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { Checkbox, Segmented, TextField } from '../../components/ui/Fields';
 import { Drawer, DrawerFooter } from '../../components/ui/Drawer';
-import { ErrorState } from '../../components/ui/States';
+import { ErrorState, LoadingState } from '../../components/ui/States';
 import { useSingleFlight } from '../../lib/single-flight';
 import { downloadText } from '../../lib/download';
+import { AddDeviceForm, DeviceSteps } from './AddDevice';
+import { Arrival, Commands, Step } from './InstallSteps';
 import { acceptableServerUrl, hostNameCommand, onlyHere, withSource } from './form';
-import { useCreateHost, useHosts } from './hooks';
+import { useCreateHost, useDevices } from './hooks';
 
 type Invalid = 'name' | 'sources' | 'serverUrl';
 
@@ -57,8 +61,11 @@ const OFFERED = [...SHIPPER_SOURCES.linux].sort(
 
 const STEPS = ['describe', 'install'] as const;
 
+/** What is added: a machine with Fluent Bit, or a device that sends syslog. */
+type What = ShipperSystem | 'device';
+
 /** The assistant's steps, as a list with the current one marked (and the done one ticked). */
-function Steps({ current }: { current: 0 | 1 }) {
+function Steps({ current, device }: { current: 0 | 1; device: boolean }) {
   const { t } = useTranslation();
   return (
     <ol className="mt-2.5 grid grid-cols-2 gap-1.5" aria-label={t('hosts.add.stepsLabel')}>
@@ -75,7 +82,7 @@ function Steps({ current }: { current: 0 | 1 }) {
                 : 'border-line text-muted',
           )}
         >
-          {t(`hosts.add.steps.${step}`)}
+          {device ? t(`hosts.device.steps.${step}`) : t(`hosts.add.steps.${step}`)}
         </li>
       ))}
     </ol>
@@ -99,25 +106,61 @@ export function AddHostDrawer({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [what, setWhat] = useState<What>('linux');
   const [created, setCreated] = useState<Created | null>(null);
-  const step = created ? 1 : 0;
+  const [added, setAdded] = useState<Device | null>(null);
+  const devices = useDevices();
+  // Which of the two it was is in the list of the devices.
+  const known = devices.data?.items.find(({ name }) => name === again);
+  const device = added ?? known;
+  const looking = again !== undefined && devices.isPending;
+  const step = created || device ? 1 : 0;
+  const choice = (
+    <Segmented
+      label={t('hosts.add.system')}
+      options={(['linux', 'windows', 'device'] as const).map((value) => ({
+        value,
+        label: t(`hosts.add.systems.${value}`),
+      }))}
+      value={what}
+      onChange={setWhat}
+    />
+  );
   return (
     <Drawer
       narrow
       eyebrow={t('hosts.add.stepOf', { step: step + 1, total: STEPS.length })}
-      title={again === undefined ? t('hosts.add.title') : t('hosts.again.title', { host: again })}
-      head={<Steps current={step} />}
+      title={
+        again === undefined
+          ? t('hosts.add.title')
+          : known
+            ? t('hosts.device.connect', { host: again })
+            : t('hosts.again.title', { host: again })
+      }
+      head={<Steps current={step} device={device !== undefined || what === 'device'} />}
       onClose={onClose}
     >
-      {created ? (
+      {looking ? (
+        <LoadingState />
+      ) : device ? (
+        <DeviceSteps device={device} onDone={onClose} />
+      ) : created ? (
         <HostReady
           created={created.result}
           system={created.system}
           channels={created.channels}
           onDone={onClose}
         />
+      ) : what === 'device' ? (
+        <AddDeviceForm choice={choice} onCancel={onClose} onAdded={setAdded} />
       ) : (
-        <AddHostForm again={again} onCancel={onClose} onCreated={setCreated} />
+        <AddHostForm
+          again={again}
+          system={what}
+          choice={choice}
+          onCancel={onClose}
+          onCreated={setCreated}
+        />
       )}
     </Drawer>
   );
@@ -125,10 +168,15 @@ export function AddHostDrawer({
 
 function AddHostForm({
   again,
+  system,
+  choice,
   onCancel,
   onCreated,
 }: {
   again: string | undefined;
+  system: ShipperSystem;
+  /** Which system it is, which is asked for above the rest. */
+  choice: ReactNode;
   onCancel: () => void;
   onCreated: (created: Created) => void;
 }) {
@@ -136,17 +184,12 @@ function AddHostForm({
   const create = useCreateHost();
   const flight = useSingleFlight();
   const [name, setName] = useState(again ?? '');
-  const [system, setSystem] = useState<ShipperSystem>('linux');
-  const [sources, setSources] = useState<SourceType[]>(LINUX_SOURCES);
+  const [ofLinux, setOfLinux] = useState<SourceType[]>(LINUX_SOURCES);
+  const sources: SourceType[] = system === 'windows' ? ['windows_event'] : ofLinux;
   const [channels, setChannels] = useState<WindowsChannel[]>([...BUILT_IN_WINDOWS_CHANNELS]);
   const [serverUrl, setServerUrl] = useState(defaultServerUrl);
   const [invalid, setInvalid] = useState<Invalid | null>(null);
   const sourcesHintId = useId();
-
-  function chooseSystem(next: ShipperSystem) {
-    setSystem(next);
-    setSources(next === 'windows' ? ['windows_event'] : LINUX_SOURCES);
-  }
 
   function toggle<T extends string>(list: T[], value: T, checked: boolean): T[] {
     return checked ? [...list, value] : list.filter((item) => item !== value);
@@ -190,15 +233,7 @@ function AddHostForm({
       <p className="text-small text-muted">
         {t(again === undefined ? 'hosts.add.description' : 'hosts.again.description')}
       </p>
-      <Segmented
-        label={t('hosts.add.system')}
-        options={(['linux', 'windows'] as const).map((value) => ({
-          value,
-          label: t(`hosts.add.systems.${value}`),
-        }))}
-        value={system}
-        onChange={chooseSystem}
-      />
+      {choice}
       {system === 'linux' ? (
         // Ticking the journal clears the auth log and the other way round, which nothing
         // announces: the hint that says so is read with the group, not only printed under it.
@@ -214,7 +249,7 @@ function AddHostForm({
                     : t(`sources.${source}`)
                 }
                 checked={sources.includes(source)}
-                onChange={(event) => setSources(withSource(sources, source, event.target.checked))}
+                onChange={(event) => setOfLinux(withSource(ofLinux, source, event.target.checked))}
               />
             ))}
           </div>
@@ -291,32 +326,6 @@ function AddHostForm({
         </div>
       </DrawerFooter>
     </form>
-  );
-}
-
-/** One step of the installation: its letter in a circle, a title and what to do. */
-function Step({
-  letter,
-  title,
-  children,
-}: {
-  letter: string;
-  title: string;
-  children?: ReactNode;
-}) {
-  return (
-    <li className="grid grid-cols-[26px_minmax(0,1fr)] gap-2.5">
-      <span
-        aria-hidden="true"
-        className="grid size-[26px] place-items-center rounded-full border border-line-strong bg-hover text-small font-extrabold text-fg"
-      >
-        {letter}
-      </span>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <h3 className="py-[3px] leading-5 font-bold text-fg">{title}</h3>
-        {children}
-      </div>
-    </li>
   );
 }
 
@@ -435,65 +444,16 @@ function HostReady({
           </Step>
         )}
       </ol>
-      <Arrival host={host} />
+      <Arrival
+        host={host}
+        waiting={t('hosts.ready.arrive')}
+        refused={t('hosts.ready.arriveRefused', { host })}
+      />
       <DrawerFooter>
         <div className="flex justify-end">
           <Button onClick={onDone}>{t('hosts.ready.done')}</Button>
         </div>
       </DrawerFooter>
     </div>
-  );
-}
-
-/** What is typed on the host, with a button to take it there. */
-function Commands({ text }: { text: string }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <CodeBlock text={text} className="bg-code! text-caption!" />
-      <CopyTextButton size="sm" value={text} label={t('hosts.ready.copyCommands')} />
-    </>
-  );
-}
-
-/** How often it is asked whether the host has arrived, while somebody waits for it. */
-const ARRIVAL_MS = 5_000;
-
-/** Whether its first events are here, which this says by itself (S54). */
-function Arrival({ host }: { host: string }) {
-  const { t } = useTranslation();
-  const seen = useHosts(ARRIVAL_MS).data?.items.find(
-    ({ name }) => name.toLowerCase() === host.toLowerCase(),
-  );
-  const arrived = seen !== undefined && seen.eventsLast24h > 0;
-  const refused = !arrived && (seen?.linesRejected ?? 0) > 0;
-  return (
-    <p
-      role="status"
-      className={clsx(
-        'flex items-start gap-2 rounded-control border px-3 py-2.5 text-small',
-        arrived
-          ? 'border-line bg-hover font-bold text-fg'
-          : refused
-            ? 'border-line bg-hover text-fg'
-            : 'border-dashed border-line-strong text-muted',
-      )}
-    >
-      {arrived ? (
-        <CircleCheck
-          aria-hidden="true"
-          strokeWidth={2}
-          className="mt-0.5 size-4 shrink-0 text-ok"
-        />
-      ) : null}
-      {t(
-        arrived
-          ? 'hosts.ready.arrived'
-          : refused
-            ? 'hosts.ready.arriveRefused'
-            : 'hosts.ready.arrive',
-        { host },
-      )}
-    </p>
   );
 }

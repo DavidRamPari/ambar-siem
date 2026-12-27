@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { Connectors } from './connectors/index.js';
 import type { Countries } from './context/countries.js';
 import type { SearchLimits } from './db/search-reader.js';
+import type { CollectorHeard } from './health/collector.js';
 import type { Health } from './health/index.js';
 import type { Room } from './health/room.js';
 import type { Hunts } from './hunts.js';
@@ -42,6 +43,8 @@ export interface AppDeps {
   health: Health;
   /** What keeps the disk from filling with events (S41). */
   room: Room;
+  /** When the syslog collector of the installation asked for the last time (S65). */
+  collector: CollectorHeard;
   /** Whether the audit log and the history of the cases are as they were written (S41). */
   records: Records;
   /** Connectors (S17); absent, they are off as without `CONNECTOR_SECRET_KEY`. */

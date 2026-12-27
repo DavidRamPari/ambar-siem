@@ -19,6 +19,8 @@ const PUBLIC = new Set([
   'GET /api/health',
   'GET /api/metrics',
   'POST /api/ingest',
+  // The syslog collector shows its own token, and a session opens nothing there (S65).
+  'POST /api/collector/devices',
   'POST /api/auth/login',
   'GET /api/auth/setup',
   'POST /api/auth/setup',
@@ -120,6 +122,12 @@ describe('protected routes', () => {
       .type('text/plain')
       .send('')
       .expect(200);
+    const collector = await request(app)
+      .post('/api/collector/devices')
+      .set('Cookie', session.cookie)
+      .set('Authorization', `Bearer ${DEV_INGEST_TOKEN}`)
+      .send({ refused: [] });
+    expectProblem(collector, 401);
     expectProblem(await request(app).post('/api/auth/login').send({}), 400);
     await request(app).post('/api/auth/login/passkey/challenge').expect(200);
     expectProblem(await request(app).post('/api/auth/login/passkey').send({}), 400);

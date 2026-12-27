@@ -13,6 +13,8 @@ const LOSING: ReadonlySet<StatusProblem['code']> = new Set([
   'disk_low',
   'token_spent',
   'ingest_busy',
+  // What a firewall sends over UDP is gone (S65).
+  'collector_away',
   'lines_unread',
   // An alert comes and nobody is told (S54).
   'notices_stuck',

@@ -4,6 +4,7 @@
  * (docs/decisions/S43.md).
  */
 import { execFile, execFileSync } from 'node:child_process';
+import { createSocket } from 'node:dgram';
 import { readdirSync } from 'node:fs';
 import {
   chmod,
@@ -32,7 +33,8 @@ import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certifica
 const FAKE_DOCKER = `#!/bin/bash
 printf '%s\\n' "$*" >> "$FAKE/calls"
 case "$*" in
-  *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies"; : > "$FAKE/database"; rm -f "$FAKE/stopped" ;;
+  *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies"; echo "with $COMPOSE_PROFILES" >> "$FAKE/profiles"; : > "$FAKE/database"; rm -f "$FAKE/stopped" ;;
+  'info --format {{.SecurityOptions}}') cat "$FAKE/security" 2>/dev/null ;;
   'info --format'*) echo "$FAKE" ;;
   'volume inspect ambar_database') [ -e "$FAKE/database" ] ;;
   *' exec -T proxy cat '*) cat "$FAKE/root.crt" ;;
@@ -67,6 +69,7 @@ const composeSchema = z.object({
     z.string(),
     z.object({
       ports: z.array(z.string()).optional(),
+      profiles: z.array(z.string()).optional(),
       environment: z.record(z.string(), z.string()).optional(),
       cap_drop: z.array(z.string()).optional(),
       cap_add: z.array(z.string()).optional(),
@@ -82,6 +85,16 @@ async function listen(): Promise<{ port: string; close: () => Promise<void> }> {
   return {
     port: String((server.address() as AddressInfo).port),
     close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
+}
+
+/** The same over UDP. */
+async function listenUdp(): Promise<{ port: string; close: () => Promise<void> }> {
+  const socket = createSocket('udp4');
+  await new Promise<void>((resolve) => socket.bind(0, '127.0.0.1', resolve));
+  return {
+    port: String(socket.address().port),
+    close: () => new Promise((resolve) => socket.close(() => resolve())),
   };
 }
 
@@ -240,8 +253,12 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       archiveDir: null,
     });
     expect(config.connectors.secretKey).toHaveLength(32);
-    // Only the proxy listens outside, and the database has no way out.
-    expect(Object.entries(services).filter(([, { ports }]) => ports)).toHaveLength(1);
+    // Only the proxy listens outside until somebody turns syslog on, and the database has no way out.
+    const open = Object.entries(services).filter(([, { ports }]) => ports);
+    expect(open.map(([name, { profiles }]) => [name, profiles])).toEqual([
+      ['proxy', undefined],
+      ['syslog', ['syslog']],
+    ]);
     expect(services['proxy']?.ports?.map(filled)).toContain(`${port}:443`);
     expect(networks['data']).toEqual({ internal: true });
     // Nothing else is missing in what was written.
@@ -529,6 +546,130 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     expect(out).toContain('✗ others can read deploy/.env');
   });
 
+  describe('syslog', () => {
+    /** The profiles with which it was started each time. */
+    const profiles = async () =>
+      (await readFile(join(fake, 'profiles'), 'utf8')).trimEnd().split('\n');
+    /** Free over TCP and over UDP, most likely. */
+    async function freePort(): Promise<string> {
+      const free = await listenUdp();
+      await free.close();
+      return free.port;
+    }
+
+    it('is off until somebody turns it on, and then the collector has its own token', async () => {
+      await install();
+      expect((await settings())['SYSLOG_TOKEN']).toBeUndefined();
+      const syslog = await freePort();
+      const { code, out } = await ambar(['syslog', 'on', '--port', syslog]);
+      expect(out).toContain(`Syslog is taken at siem.lan, port ${syslog}, over TCP and UDP`);
+      expect(out).toContain('It is not encrypted');
+      expect(out).not.toContain('Docker runs without root');
+      expect(code).toBe(0);
+      const { SYSLOG_TOKEN: token, SYSLOG_PORT: port, ...rest } = await settings();
+      expect(token).toMatch(/^[0-9a-f]{64}$/);
+      expect(port).toBe(syslog);
+      expect(out).not.toContain(token);
+      expect(await modeOf('.env')).toBe('600');
+      expect(await profiles()).toEqual(['with ', 'with syslog']);
+      // And the server takes both.
+      const config = loadConfig({
+        ...rest,
+        SYSLOG_TOKEN: token,
+        SYSLOG_PORT: port,
+        DATABASE_URL: 'postgres://ambar@postgres/ambar',
+        NODE_ENV: 'production',
+      });
+      expect(config.syslog).toEqual({ token, port: Number(syslog) });
+      expect((await ambar(['check'])).out).toContain('✓ syslog is running');
+    });
+
+    it('goes on with its token when it is turned on again, or moved to another port', async () => {
+      await install();
+      const first = await listen();
+      // Whoever has it is its own collector the second time, and somebody else at the beginning.
+      expect((await ambar(['syslog', 'on', '--port', first.port])).out).toContain(
+        `Another program uses the port ${first.port} for syslog`,
+      );
+      expect((await settings())['SYSLOG_TOKEN']).toBeUndefined();
+      await first.close();
+      await ambar(['syslog', 'on', '--port', first.port]);
+      const { SYSLOG_TOKEN: token } = await settings();
+      const own = createServer();
+      await new Promise<void>((resolve) => own.listen(Number(first.port), '127.0.0.1', resolve));
+      const again = await ambar(['syslog', 'on']);
+      await new Promise<void>((resolve) => own.close(() => resolve()));
+      expect(again.code).toBe(0);
+      expect(await settings()).toMatchObject({ SYSLOG_TOKEN: token, SYSLOG_PORT: first.port });
+      const other = await freePort();
+      await ambar(['syslog', 'on', '--port', other]);
+      expect(await settings()).toMatchObject({ SYSLOG_TOKEN: token, SYSLOG_PORT: other });
+    });
+
+    it('sees that a program has the port over UDP too', async () => {
+      await install();
+      const busy = await listenUdp();
+      const { code, out } = await ambar(['syslog', 'on', '--port', busy.port]);
+      await busy.close();
+      expect(code).toBe(1);
+      expect(out).toContain('./deploy/ambar syslog on --port 1514');
+      expect((await settings())['SYSLOG_TOKEN']).toBeUndefined();
+    });
+
+    it('is turned off, and nothing listens any more', async () => {
+      await install();
+      expect((await ambar(['syslog', 'off'])).out).toContain('It is off already.');
+      await ambar(['syslog', 'on', '--port', await freePort()]);
+      const { code, out } = await ambar(['syslog', 'off'], 'es_PE.UTF-8');
+      expect(code).toBe(0);
+      expect(out).toContain('Ya no se recibe nada de lo que mandan los equipos.');
+      expect(
+        (await calls()).filter((call) => call.endsWith(' rm --stop --force syslog')),
+      ).toHaveLength(1);
+      const { SYSLOG_TOKEN: token, SYSLOG_PORT: port, ...rest } = await settings();
+      expect([token, port]).toEqual(['', '']);
+      expect((await profiles()).at(-1)).toBe('with');
+      const config = loadConfig({
+        ...rest,
+        SYSLOG_TOKEN: token,
+        SYSLOG_PORT: port,
+        DATABASE_URL: 'postgres://ambar@postgres/ambar',
+        NODE_ENV: 'production',
+      });
+      expect(config.syslog).toEqual({ token: null, port: 514 });
+      expect((await ambar(['check'])).out).not.toContain('syslog');
+    });
+
+    it('says what a Docker without root hides', async () => {
+      await install();
+      await write('security', '[name=seccomp,profile=builtin name=rootless name=cgroupns]\n');
+      const { out } = await ambar(['syslog', 'on', '--port', await freePort()]);
+      expect(out).toContain('Docker runs without root here');
+    });
+
+    it.each([
+      [[], 'It is ./deploy/ambar syslog on, or ./deploy/ambar syslog off'],
+      [['maybe'], 'It is ./deploy/ambar syslog on, or ./deploy/ambar syslog off'],
+      [['on', '--port'], '--port needs a value'],
+      [['on', '--port', '70000'], 'from 1 to 65535'],
+      [['on', '--host', 'x'], 'There is no option --host'],
+      [['off', '--port', '514'], 'There is no option --port'],
+    ])('says what is wrong with syslog %j, and changes nothing', async (args, says) => {
+      await install();
+      const before = await settings();
+      const { code, out } = await ambar(['syslog', ...args]);
+      expect(code).toBe(1);
+      expect(out).toContain(says);
+      expect(await settings()).toEqual(before);
+    });
+
+    it('needs an installation', async () => {
+      const { code, out } = await ambar(['syslog', 'on']);
+      expect(code).toBe(1);
+      expect(out).toContain('Ámbar is not installed here yet');
+    });
+  });
+
   describe('the copies', () => {
     /** A folder with a copy of an installation, which had other secrets. */
     async function copied(
@@ -673,6 +814,32 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         'build',
         'up --wait-timeout 3600 --remove-orphans',
       ]);
+    });
+
+    it('leaves the devices sending where they sent, and in another machine as in the copy', async () => {
+      const busy = await listen();
+      const syslog = `SYSLOG_TOKEN=${'a'.repeat(64)}\nSYSLOG_PORT=${busy.port}\n`;
+      const from = await copied(undefined, undefined, syslog);
+      const stopped = await ambar(['restore', from]);
+      expect(stopped.code).toBe(1);
+      expect(stopped.out).toContain(`Another program uses the port ${busy.port} for syslog`);
+      expect(await exists('.env')).toBe(false);
+      await busy.close();
+      expect((await ambar(['restore', from])).code).toBe(0);
+      expect(await settings()).toMatchObject({
+        SYSLOG_TOKEN: 'a'.repeat(64),
+        SYSLOG_PORT: busy.port,
+      });
+      // This installation moved it to another port after the copy, and the devices with it.
+      const other = await listenUdp();
+      await other.close();
+      await ambar(['syslog', 'on', '--port', other.port]);
+      expect((await ambar(['restore', from, '--replace'])).code).toBe(0);
+      expect((await settings())['SYSLOG_PORT']).toBe(other.port);
+      // And one that has none does not begin to listen for a copy that had it.
+      await ambar(['syslog', 'off']);
+      expect((await ambar(['restore', from, '--replace'])).code).toBe(0);
+      expect(await settings()).toMatchObject({ SYSLOG_TOKEN: '', SYSLOG_PORT: '' });
     });
 
     it('says that the archive of events is not in the copies, when there was one', async () => {

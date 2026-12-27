@@ -65,6 +65,9 @@ senders:
     # plain TCP, UDP or TLS without a client CA. `['*']` takes any certificate the client
     # CA signed, and so lets every holder of one pass for this sender.
     # certificate_names: [fw-01.example.internal]
+    # For a device that writes its address for a name, or none: all that it sends is of `host`,
+    # whatever name its messages give, and `hosts` is not given.
+    # single_host: true
     # For timestamps without an offset.
     timezone: America/Lima
   - name: linux-servers

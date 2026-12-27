@@ -3,12 +3,18 @@
  * Bodies are validated with the shared schemas, as the server does. Adding a host creates
  * a token through the auth mock, so the Security page lists it, and answers with a
  * shortened configuration: the real one is made by the server (`shippers/fluent-bit.ts`).
+ * The devices that send syslog (S65) are here too, with a collector that works.
  */
 import {
   DEFAULT_SILENT_AFTER_SECONDS,
+  deviceCreateBodySchema,
+  devicePatchBodySchema,
   hostCreateBodySchema,
   hostNameSchema,
   hostPatchBodySchema,
+  type Device,
+  type DeviceCreateBody,
+  type DeviceList,
   type HostCreated,
   type HostSummary,
   type UnreadLines,
@@ -151,11 +157,51 @@ function initialUnread(now = Date.now()): Readonly<Record<string, UnreadLines['i
 let hosts = initialHosts();
 let unread = initialUnread();
 let authority: HostCreated['authority'] = null;
+let devices: Device[] = [];
+type Collector = Omit<DeviceList['collector'], 'lastSeenAt'>;
+const WORKING: Collector = { on: true, working: true, port: 514, refused: [] };
+let collector = WORKING;
 
 export function resetHostsMock(): void {
   hosts = initialHosts();
   unread = initialUnread();
   authority = null;
+  devices = [];
+  collector = WORKING;
+}
+
+/** Tests: the collector of the installation is off, does not answer or hears somebody else. */
+export function mockCollector(change: Partial<Collector>): void {
+  collector = { ...collector, ...change };
+}
+
+/** The devices that the mock lists now (tests read it). */
+export function mockDevices(): readonly Device[] {
+  return devices;
+}
+
+/** A device that was added, and that has sent something already when `events` says how much. */
+export function addMockDevice(body: DeviceCreateBody, events = 0): Device {
+  const { name, kind } = body;
+  const device = { ...body, createdAt: new Date().toISOString(), createdBy: mockActor() };
+  devices.push(device);
+  let of = hosts.find((one) => one.name === name);
+  if (!of) {
+    of = host({ name, declared: true, status: 'waiting' });
+    hosts.push(of);
+  }
+  if (events > 0) {
+    const now = new Date().toISOString();
+    Object.assign(of, {
+      status: 'ok',
+      sources: [kind === 'fortigate' ? 'fortigate' : 'syslog'],
+      firstSeenAt: now,
+      lastSeenAt: now,
+      lastEventAt: now,
+      eventsLast24h: events,
+    } satisfies Partial<HostSummary>);
+  }
+  return device;
 }
 
 /** The hosts the mock lists now (tests read it). */
@@ -167,6 +213,20 @@ function problem(status: number, title: string, detail: string) {
   return HttpResponse.json(
     { type: 'about:blank', title, status, detail },
     { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
+}
+
+/** A change that another device does not let, by what of it is taken. */
+function taken(path: 'name' | 'address') {
+  return HttpResponse.json(
+    {
+      type: 'about:blank',
+      title: 'Conflict',
+      status: 409,
+      detail: 'Another device has it',
+      errors: [{ path, message: 'is taken' }],
+    },
+    { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
   );
 }
 
@@ -243,6 +303,7 @@ export function createHostsHandlers() {
         return problem(409, 'Conflict', 'It has sent something, so it stays');
       }
       hosts.splice(index, 1);
+      devices = devices.filter((device) => device.name !== found.name);
       revokeMockTokens(`host ${found.name}`.slice(0, 100));
       audit({ actor: mockActor(), action: 'host.delete', target: found.name, details: {} });
       return new HttpResponse(null, { status: 204 });
@@ -278,6 +339,83 @@ export function createHostsHandlers() {
         authority,
       };
       return HttpResponse.json(created, { status: 201 });
+    }),
+
+    http.get('/api/devices', () => {
+      if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
+      const answer: DeviceList = {
+        items: devices.toSorted((a, b) => a.name.localeCompare(b.name)),
+        collector: {
+          ...collector,
+          lastSeenAt: collector.working ? new Date(Date.now() - 4_000).toISOString() : null,
+          refused: collector.refused.filter(
+            ({ address }) => !devices.some((device) => device.address === address),
+          ),
+        },
+      };
+      return HttpResponse.json(answer);
+    }),
+
+    http.post('/api/devices', async ({ request }) => {
+      if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
+      const body = deviceCreateBodySchema.safeParse(await jsonBody(request));
+      if (!body.success) return problem(400, 'Bad Request', 'Invalid body');
+      const { name, address, kind, timezone } = body.data;
+      if (devices.some((device) => device.name.toLowerCase() === name.toLowerCase())) {
+        return taken('name');
+      }
+      if (devices.some((device) => device.address === address)) return taken('address');
+      const device = addMockDevice(body.data);
+      audit({
+        actor: mockActor(),
+        action: 'device.create',
+        target: name,
+        details: { address, kind, timezone },
+      });
+      return HttpResponse.json(device, { status: 201 });
+    }),
+
+    http.patch('/api/devices/:name', async ({ params, request }) => {
+      if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
+      const body = devicePatchBodySchema.safeParse(await jsonBody(request));
+      if (!body.success) return problem(400, 'Bad Request', 'Invalid body');
+      const found = devices.find(({ name }) => name === params.name);
+      if (!found) return problem(404, 'Not Found', 'Device not found');
+      const { address, kind, timezone } = body.data;
+      if (devices.some((device) => device !== found && device.address === address)) {
+        return taken('address');
+      }
+      const changed: Device = {
+        ...found,
+        address: address ?? found.address,
+        kind: kind ?? found.kind,
+        timezone: timezone ?? found.timezone,
+      };
+      devices = devices.map((device) => (device === found ? changed : device));
+      audit({
+        actor: mockActor(),
+        action: 'device.update',
+        target: found.name,
+        details: { ...body.data },
+      });
+      return HttpResponse.json(changed);
+    }),
+
+    http.delete('/api/devices/:name', ({ params }) => {
+      if (!mockSignedIn()) return problem(401, 'Unauthorized', 'Sign in to continue');
+      const found = devices.find(({ name }) => name === params.name);
+      if (!found) return problem(404, 'Not Found', 'Device not found');
+      devices = devices.filter((device) => device !== found);
+      const sent = hosts.find(({ name }) => name === found.name);
+      if (sent?.lastSeenAt === null) hosts = hosts.filter((one) => one !== sent);
+      else if (sent) sent.silentAfterSeconds = null;
+      audit({
+        actor: mockActor(),
+        action: 'device.delete',
+        target: found.name,
+        details: { address: found.address, kind: found.kind },
+      });
+      return new HttpResponse(null, { status: 204 });
     }),
   ];
 }

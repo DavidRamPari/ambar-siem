@@ -1,5 +1,6 @@
 # Ámbar for an organization (docs/INSTALL.md). `./deploy/ambar install` writes deploy/.env and
-# starts this. Only the two ports of the proxy are open; the database has no way out.
+# starts this. Only the two ports of the proxy are open, and that of syslog when somebody asks for
+# it; the database has no way out.
 name: ambar
 
 x-service: &service
@@ -132,6 +133,30 @@ services:
     depends_on: [web]
     networks: [outside]
 
+  # What firewalls and other devices send, from the addresses that were added in the dashboard and
+  # from nobody else. `./deploy/ambar syslog on` turns it on. It waits for no other service: what
+  # the devices send while the server starts is on its disk.
+  syslog:
+    <<: *service
+    profiles: [syslog]
+    image: ambar-collector
+    build:
+      context: ..
+      dockerfile: packages/collector/Dockerfile
+    read_only: true
+    tmpfs: ['/tmp']
+    cap_drop: [ALL]
+    command: ['node', 'packages/collector/dist/main.js', '--managed']
+    environment:
+      COLLECTOR_SERVER: http://server:3000
+      COLLECTOR_TOKEN: ${SYSLOG_TOKEN:-}
+    ports:
+      - '${SYSLOG_PORT:-514}:5514/tcp'
+      - '${SYSLOG_PORT:-514}:5514/udp'
+    volumes:
+      - messages:/var/lib/centinela-collector
+    networks: [outside]
+
   # A copy of everything each night, which it brings back in a database of its own to see that it
   # is good (backup.sh).
   backup:
@@ -178,6 +203,8 @@ volumes:
   countries:
   # The authority of the installation and the certificates.
   proxy:
+  # What the devices sent and the server does not have yet.
+  messages:
   # The copies, when BACKUP_DIR says no folder, and the database in which each one is tried.
   backups:
   trial:

@@ -12,7 +12,7 @@ Para verlo antes, [la demo](https://davidrampari.github.io/ambar-siem/) corre en
 - **Disco para los eventos.** Treinta y cinco máquinas escriben unos 10 GB al mes, así que 90 días de ellas son 30 GB ([CAPACITY.md](CAPACITY.md)).
 - **Otro lugar para las copias:** otro disco o una carpeta de la red, con la décima parte de eso ([Copias](#copias)).
 - **Docker Engine con su complemento compose,** de [su página oficial](https://docs.docker.com/engine/install/), y `git`.
-- **Los puertos 443 y 80,** a los que tienen que llegar los equipos que abren el panel y las máquinas que envían sus logs. No se abre nada más.
+- **Los puertos 443 y 80,** a los que tienen que llegar los equipos que abren el panel y las máquinas que envían sus logs. No se abre nada más, salvo el 514 si pides [recibir lo de un firewall](#el-firewall-y-lo-que-no-puede-tener-nada-instalado).
 - **Un nombre,** como `siem.empresa.lan`, en el DNS de la red. Una dirección también sirve, pero el día que cambie hay que decirle la nueva a cada máquina.
 - **La hora correcta.** Lo que Ámbar dice de cuándo pasó algo vale lo que vale su reloj, así que la máquina tiene que usar NTP, y también las que envían logs.
 
@@ -94,7 +94,7 @@ Cuando se renueve, pon los nuevos en `deploy/certificate/certificate.pem` y `dep
 
 El panel dice lo que falta:
 
-1. **Conectar una máquina.** Eliges qué envía, y Ámbar te da la configuración de [Fluent Bit](https://fluentbit.io/) lista para usar. La máquina donde está Ámbar debería ser una de ellas.
+1. **Conectar una máquina.** Eliges qué envía, y Ámbar te da la configuración de [Fluent Bit](https://fluentbit.io/) lista para usar. La máquina donde está Ámbar debería ser una de ellas. [El firewall](#el-firewall-y-lo-que-no-puede-tener-nada-instalado) se conecta de otra manera.
 2. **Elegir dónde avisarte** de las alertas: correo, Slack, Teams, Telegram o un programa tuyo.
 3. **Activar el segundo factor** de tu cuenta, y después agregar una llave de acceso.
 4. **Darle una cuenta a cada persona.** Dos administradores son mejor que uno, para el día en que uno pierda la contraseña.
@@ -102,6 +102,24 @@ El panel dice lo que falta:
 `sudo ./deploy/ambar check` dice si todo funciona, también su certificado. Pregunta desde la propia máquina, así que no ve el DNS ni un firewall en el camino: abre Ámbar también desde otro equipo. La página **Estado** dice qué llega, qué se pierde y cuánto espacio queda.
 
 Qué hacer con Ámbar desde entonces, cada mañana y cuando pasa algo, está en [GUIDE.es.md](GUIDE.es.md).
+
+## El firewall, y lo que no puede tener nada instalado
+
+En un firewall, un switch o un NAS no se puede instalar Fluent Bit, pero casi todos saben enviar sus registros por syslog. Ámbar los recibe con un programa aparte, que está apagado hasta que lo pides:
+
+```bash
+sudo ./deploy/ambar syslog on
+```
+
+Abre el puerto 514 de esta máquina, por TCP y por UDP. Si otro programa lo usa, `syslog on --port 1514`. Después, en **Hosts**, con **Agregar un host** y **Firewall u otro**, dices qué es, cómo llamarlo y desde qué dirección envía, y el panel te da lo que hay que escribir en él. En un FortiGate son ocho líneas de su consola.
+
+- **Solo recibe de los equipos que agregaste.** Lo que llega desde otra dirección se descarta. El panel la muestra mientras esperas los primeros mensajes de uno, porque muchas veces es el mismo equipo, que envía desde otra de las suyas.
+- **Una dirección es un equipo.** Todo lo que llega desde ella queda con el nombre que le pusiste, diga lo que diga el mensaje. Una máquina que reenvía lo de otras necesita el recolector con [su propia configuración](../packages/collector/collector.example.yml) (en inglés).
+- **No va cifrado.** Quien pueda escuchar la red entre el equipo y esta máquina lee lo que envía. Por UDP, además, cualquiera de esa red puede enviar un mensaje con la dirección de otro. Usa TCP cuando el equipo lo tenga y, si puedes, una red en la que solo entren quienes administran. Con TLS también se puede, con el recolector configurado a mano ([SECURITY.md](SECURITY.md#syslog-collector), en inglés).
+- **Si el servidor se detiene,** el recolector guarda en su disco lo que sigue llegando, hasta 1 GB, y lo entrega cuando vuelve. Si es él quien se detiene, la página **Estado** lo dice, y a los ocho minutos sale una alerta.
+- **Con su dirección IPv4.** Docker esconde desde qué dirección IPv6 llega un mensaje. Si corre sin `root`, puede esconder también las IPv4, y [su documentación](https://docs.docker.com/engine/security/rootless/troubleshoot/) dice cómo cambiarlo (en inglés).
+
+`sudo ./deploy/ambar syslog off` lo apaga y cierra el puerto. Lo que los equipos enviaron se queda.
 
 ## Cuidarlo
 
@@ -182,7 +200,7 @@ Cada diez millones de eventos tardan unos minutos. Sin Ámbar, los archivos son 
 
 ## Qué queda abierto
 
-Solo escucha el proxy: el 443, y el 80 para llevar a la dirección correcta a quien la escribe sin `https://`. La base de datos está en una red propia, de la que no sale nada y a la que nadie llega desde afuera.
+Solo escucha el proxy: el 443, y el 80 para llevar a la dirección correcta a quien la escribe sin `https://`. Con `syslog on` escucha también el recolector, en el 514, y solo a las direcciones que alguien agregó. La base de datos está en una red propia, de la que no sale nada y a la que nadie llega desde afuera.
 
 Docker abre sus puertos antes de que se lean las reglas de `ufw`, así que `ufw deny 443` no hace nada aquí. Para elegir quién llega al panel, usa el firewall de tu red, o la [cadena `DOCKER-USER`](https://docs.docker.com/engine/network/packet-filtering-firewalls/) de la máquina.
 
@@ -216,6 +234,7 @@ Empieza por `sudo ./deploy/ambar check`. Dice qué está mal, y dónde mirar.
 | El enlace dice que su código no es el correcto | Copia otra vez el enlace entero, de `sudo ./deploy/ambar check` |
 | La copia no es buena | `sudo ./deploy/ambar compose logs backup` tiene el motivo. Los más comunes son un disco que no está montado y uno que está lleno |
 | Una máquina no aparece | En esa máquina, `sudo curl --cacert /var/lib/fluent-bit/ambar/ambar-ca.crt https://siem.empresa.lan/api/health` tiene que responder `ok`, sin `--cacert` cuando no fue la instalación quien firmó el certificado. Si responde, mira el log de Fluent Bit |
+| No llega nada de un firewall | En **Hosts**, abre el equipo y mira los pasos: dicen si la recepción está encendida, y desde qué otra dirección llega algo. Si no llega nada, hay otro firewall en el camino, o el equipo no tiene por dónde salir a esta máquina |
 | Eventos con otra hora | El reloj o la zona horaria de esa máquina. La página Estado dice cuál es |
 
 Para lo demás, `sudo ./deploy/ambar compose logs server` y [un issue](https://github.com/DavidRamPari/ambar-siem/issues). Lee lo que pegas antes de enviarlo: el log puede tener nombres y direcciones de tu red. Un problema de seguridad va [en privado](SECURITY.md#reporting-a-vulnerability).

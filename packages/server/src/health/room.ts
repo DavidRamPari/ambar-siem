@@ -10,6 +10,8 @@ import { diskRoom, type DiskRoom } from './disk.js';
 
 /** The token of the configuration, which has no row of its own. */
 export const ENV_TOKEN = 'INGEST_TOKEN';
+/** Before the name of a device: the collector brings what all of them send, and each has its limit. */
+export const DEVICE_KEY = 'device:';
 
 /** How long what was read of the disk is good for: no more than some megabytes arrive meanwhile. */
 const READ_EVERY_MS = 5_000;

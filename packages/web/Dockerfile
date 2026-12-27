@@ -26,7 +26,8 @@ RUN npm run build -w packages/web
 
 # nginx-unprivileged runs as uid 101 and listens on 8080.
 FROM ${NGINX_IMAGE} AS runtime
-ENV API_UPSTREAM=http://server:3000
+# With the second one the image says to nginx who knows the names here (default.conf.template).
+ENV API_UPSTREAM=http://server:3000 NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY packages/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY packages/web/nginx/security-headers.conf /etc/nginx/snippets/centinela-security-headers.conf
 COPY --from=build /app/packages/web/dist /usr/share/nginx/html
