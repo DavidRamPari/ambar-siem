@@ -762,7 +762,7 @@ describe('migration 012 (S20): what a search looks things up in', () => {
     expect(await words('GET /a.b?x=<Tag>&c', { path: 'C:\\new\\t.exe', note: 'one\ntwo' })).toEqual(
       ['b', 'c', 'exe', 'get', 'new', 'one', 't', 'tag', 'two', 'x'],
     );
-    // A word longer than PostgreSQL keeps is there in pieces.
+    // Of a word longer than PostgreSQL keeps, there is how it begins.
     expect(await words('z'.repeat(5000), {})).toEqual(['z'.repeat(200)]);
     // A value with no letter and no long number is there with its name too.
     const short = { LogonType: 7, "it's": '10.0.0.9', Empty: '', EventID: 4625, Image: 'a.7' };
@@ -1541,5 +1541,69 @@ describe('migration 039: a host that is not going to send any more (S67)', () =>
       { name: 'web-02', silent_after_seconds: 86_400 },
     ]);
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['039_retired-hosts']);
+  });
+});
+
+describe('migration 040: the words of a long text (S69)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  /** The words of every event, in order, with where each one is. */
+  const wordsOfAll = async () =>
+    new Map(
+      (
+        await db.pool.query<{ message: string; words: string }>(
+          `SELECT e.message, event_words(e.source, e.host, e.category, e.action, e.outcome,
+                    e.user_name, e.src_ip, e.src_port, e.message, e.fields)::text AS words
+             FROM events e ORDER BY e.ts, e.id`,
+        )
+      ).rows.map(({ message, words }) => [message, words]),
+    );
+
+  it('are the same as before, but for a long word, of which there is how it begins', async () => {
+    const letters = (n: number) => 'abcdefghij'.repeat(Math.ceil(n / 10)).slice(0, n);
+    const filler = 'word '.repeat(600);
+    const signs = [
+      'C:\\new\\table\\\\u0041.exe "quoted\\" \\"twice\\\\" \\',
+      'one\ntwo\rthree\tfour\bfive\fsix\u0001seven\u001beight\u007fnine',
+      '\\n \\\n \\\\n \\\\\n \\u0001 \\\u0001',
+      '1e5abc 1.5e-3x a/b/c a@b.c ñandú straße İstanbul ΣΊΣΥΦΟΣ 漢字かな ไทยไม่มีช่องว่าง e\u0301te\u0301',
+      '«a»…—‹b›\u00a0c\u2028d\u200be\ufefff',
+      `<script>alert('x')</script>&amp;%41%20+plus=~#!*$^\`|{}[]();,`,
+    ];
+    const short = signs.flatMap((text) => [text, `${text} ${filler}`, `${text} ${filler} ñ`]);
+    const exact = [`${letters(200)} ${filler}`, `${letters(200)} ${filler} ñ`];
+    const events = [
+      ...[...corpus().values()].flat().filter((_, i) => i % 13 === 0),
+      ...[...short, ...exact].map((text, i) =>
+        testEvent({ message: `case ${i} ${text}`.slice(0, 8192), fields: { a: text, b: i } }),
+      ),
+    ];
+    const long = [
+      `long 1 ${letters(201)} ${filler}`,
+      `long 2 (${letters(5000)}) ${filler} ñ`,
+      `long 3 «${letters(5000)}»${letters(300)} ${filler}`,
+    ];
+    await createEventStore(db.pool).insertMany([
+      ...events,
+      ...long.map((message) => testEvent({ message, fields: {} })),
+    ]);
+    const now = await wordsOfAll();
+    await downPast(db, '040_long-words');
+    const before = await wordsOfAll();
+    for (const message of long) {
+      const words = now.get(message) ?? '';
+      expect(words).toContain(`'${letters(200)}'`);
+      expect(before.get(message)).toContain(`'${letters(200)}'`);
+      expect(Math.max(...[...words.matchAll(/'(\w+)'/g)].map(([, w = '']) => w.length))).toBe(200);
+      now.delete(message);
+      before.delete(message);
+    }
+    expect(now.size).toBeGreaterThan(500);
+    expect(now).toEqual(before);
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['040_long-words']);
   });
 });
