@@ -5,7 +5,7 @@
  */
 import { Worker } from 'node:worker_threads';
 import type { Pool } from 'pg';
-import { readAside, type SetAside } from '../db/set-aside.js';
+import { readAside, type Said, type SetAside } from '../db/set-aside.js';
 import type { Logger } from '../logger.js';
 import type { Guard } from '../pipeline/types.js';
 import { Hands, digestOfLine } from './hands.js';
@@ -36,16 +36,21 @@ export interface WatchOptions {
 }
 
 const keyOf = (...parts: Array<string | number>): string => parts.join('\0');
+/** An event without what each arrival gives it: the same line read again says the same. */
+const sayingOf = ({ source, host, ts, message }: Said): string => keyOf(source, host, ts, message);
 
 /** What is known of what was set aside, ready to be asked for each line. */
 export function indexOf(rows: readonly SetAside[]) {
   const lines = new Map<string, Set<string>>();
   const events = new Set<string>();
+  /** What those events say, for when their lines come again. */
+  const again = new Set<string>();
   const times = new Map<string, number[]>();
   /** Until when nothing of a log is read. */
   const closed = new Map<string, number>();
-  for (const { source, host, length, digest, eventId, at } of rows) {
+  for (const { source, host, length, digest, eventId, at, said } of rows) {
     if (eventId !== null) events.add(eventId);
+    if (said !== undefined && said !== null) again.add(sayingOf(said));
     if (digest !== null && length !== null) {
       const key = keyOf(source, length);
       lines.set(key, (lines.get(key) ?? new Set()).add(digest));
@@ -59,7 +64,9 @@ export function indexOf(rows: readonly SetAside[]) {
       closed.set(log, at.getTime() + HOUR_MS);
     }
   }
-  return { lines, events, closed };
+  /** Whether an event says what one of those says. */
+  const says = (event: Said): boolean => again.has(sayingOf(event));
+  return { lines, events, again, says, closed };
 }
 
 export function createWatch(options: WatchOptions): Watch {
@@ -97,6 +104,7 @@ export function createWatch(options: WatchOptions): Watch {
       return known.lines.get(keyOf(source, text.length))?.has(digestOfLine(text)) ?? false;
     },
     isEventAside: (id) => known.events.size > 0 && known.events.has(id),
+    isEventAgain: (event) => known.again.size > 0 && known.says(event),
 
     start() {
       if (worker !== undefined) return;

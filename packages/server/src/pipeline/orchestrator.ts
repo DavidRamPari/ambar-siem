@@ -656,6 +656,11 @@ export function createOrchestrator(
         rejected.push({ line: lineNumber, reason: result.reason });
         continue;
       }
+      if (guard?.isEventAgain(result.event)) {
+        // The rules did not finish with its event, and it is not stored a second time.
+        rejected.push({ line: lineNumber, reason: SET_ASIDE_REASON });
+        continue;
+      }
       if (ctx.acceptsHost !== undefined && !ctx.acceptsHost(result.event.host)) {
         rejected.push({ line: lineNumber, reason: HOST_NOT_ALLOWED_REASON });
         continue;

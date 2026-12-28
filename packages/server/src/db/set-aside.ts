@@ -34,6 +34,15 @@ export async function putAside(
   ]);
 }
 
+/** What an event says, by which its line is known when it comes again. */
+export interface Said {
+  source: string;
+  host: string;
+  /** As an event has it: ISO 8601, in UTC. */
+  ts: string;
+  message: string;
+}
+
 export interface SetAside {
   source: string;
   host: string;
@@ -41,17 +50,40 @@ export interface SetAside {
   digest: string | null;
   eventId: string | null;
   at: Date;
+  /** Of an event that is still stored, for the server that starts. */
+  said?: Said | null;
 }
 
 const SELECT = `SELECT source, host, length, digest, event_id AS "eventId", at FROM set_aside`;
 
+interface KnownRow extends SetAside {
+  eventSource: string | null;
+  eventHost: string | null;
+  eventTs: Date | null;
+  message: string | null;
+}
+
+// An event is known by its id, which another one has when its line comes again: the server ended
+// before it answered whoever sent it, so the same line is sent to the one that starts.
+const KNOWN = `
+SELECT aside.source, aside.host, aside.length, aside.digest, aside.event_id AS "eventId", aside.at,
+       event.source AS "eventSource", event.host AS "eventHost", event.ts AS "eventTs",
+       event.message
+  FROM set_aside AS aside
+  LEFT JOIN events AS event ON event.id = aside.event_id
+ WHERE aside.tenant_id = $1 AND aside.version = $2
+ ORDER BY aside.at, aside.id`;
+
 /** What this version could not finish with, the oldest first. */
 export async function readAside(pool: Pool, version: string): Promise<SetAside[]> {
-  const { rows } = await pool.query<SetAside>(
-    `${SELECT} WHERE tenant_id = $1 AND version = $2 ORDER BY at, id`,
-    [DEFAULT_TENANT_ID, version],
-  );
-  return rows;
+  const { rows } = await pool.query<KnownRow>(KNOWN, [DEFAULT_TENANT_ID, version]);
+  return rows.map(({ eventSource, eventHost, eventTs, message, ...row }) => ({
+    ...row,
+    said:
+      eventSource === null || eventHost === null || eventTs === null || message === null
+        ? null
+        : { source: eventSource, host: eventHost, ts: eventTs.toISOString(), message },
+  }));
 }
 
 /** What was set aside since then, whatever the version, the newest first. */

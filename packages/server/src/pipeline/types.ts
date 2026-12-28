@@ -267,4 +267,10 @@ export interface Guard {
   /** Whether it left the server stuck before. */
   isLineAside(source: string, host: string, text: string): boolean;
   isEventAside(id: string): boolean;
+  /**
+   * Whether an event that was just read says what one of those says. The rules look at an event
+   * after it is stored, and sometimes before whoever sent it has its answer: then the same line
+   * comes again, and its event has another id.
+   */
+  isEventAgain(event: Pick<NormalizedEvent, 'source' | 'host' | 'ts' | 'message'>): boolean;
 }
