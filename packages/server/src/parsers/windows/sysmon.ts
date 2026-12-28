@@ -29,13 +29,15 @@
  * | 23       | `file_delete`              | file          | `file_delete`                      |
  * | 24       | `clipboard_change`         | other         | `clipboard_capture`                |
  * | 25       | `process_tampering`        | process       | `process_tampering`                |
- * | 26       | `file_delete_detected`     | file          | `file_delete_detected`             |
+ * | 26       | `file_delete_detected`     | file          | `file_delete_detected`, `file_delete` |
  * | 27, 28   | `file_block_executable`, `file_block_shredding` | file (failure) | same names |
  * | 29       | `file_executable_detected` | file          | `file_executable_detected`         |
  * | 255      | `sysmon_error`             | configuration (failure) | `sysmon_error`           |
  *
  * Every Sysmon event also has the logsource `{product: windows, service: sysmon}`. `dns` is not
- * Sysmon's in the taxonomy: it is the category of the rules for any log of DNS.
+ * Sysmon's in the taxonomy: it is the category of the rules for any log of DNS. Nor is event 26 a
+ * `file_delete` there: it is what a configuration asks for that does not want a copy of each file
+ * that is deleted, which is what event 23 keeps, and it says the same with the same fields (S76).
  */
 import type { EventCategory, FieldValue, Outcome } from '@centinela/shared';
 import { normalizeIp, parsePort } from '../common.js';
@@ -83,7 +85,7 @@ const SYSMON: Readonly<Record<number, WindowsKind>> = {
   23: kind('file_delete', 'file', ['file_delete']),
   24: kind('clipboard_change', 'other', ['clipboard_capture']),
   25: kind('process_tampering', 'process', ['process_tampering']),
-  26: kind('file_delete_detected', 'file', ['file_delete_detected']),
+  26: kind('file_delete_detected', 'file', ['file_delete_detected', 'file_delete']),
   27: kind('file_block_executable', 'file', ['file_block_executable'], 'failure'),
   28: kind('file_block_shredding', 'file', ['file_block_shredding'], 'failure'),
   29: kind('file_executable_detected', 'file', ['file_executable_detected']),

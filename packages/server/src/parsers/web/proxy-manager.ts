@@ -22,9 +22,9 @@ import { absent, webRequest, type WebLine } from './request.js';
  * Up to the quote of the address. What is between the time and the status is what the server
  * behind answered, and there may be more than one: `502, 200`. It is of nginx, and short.
  */
-const HEAD = /^\[([^[\]]*)\] (?:[A-Z0-9:,. -]{1,200}? )?(\d{3}) - (\S+) (\S+) (\S+) "/;
+const HEAD = /^\[([^[\]]*)\] (?:[A-Z0-9:,. -]{1,200}? )?(\d{3}) - ([^ ]+) ([^ ]+) ([^ ]+) "/;
 /** What comes after, each where the one before ended. */
-const QUOTED = /((?:[^"\\]|\\.)*)"/y;
+const QUOTED = /((?:[^"\\]|\\.)*)"/sy;
 const CLIENT = / \[Client ([^\]]*)\]/y;
 const LENGTH = / \[Length (\d+|-)\]/y;
 const THE_REST = / \[Gzip [^\]]*\](?: \[Sent-to [^\]]*\])? "/y;

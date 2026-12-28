@@ -1,0 +1,18 @@
+2026-12-27T22:50:43.613173-05:00 host01 sudo:     root : PWD=/tmp ; USER=user01 ; COMMAND=/usr/bin/id  
+2026-12-27T22:50:43.621482-05:00 host01 sudo:     root : PWD=/tmp ; USER=user01 ; COMMAND=/usr/bin/id a b
+2026-12-27T22:50:43.628133-05:00 host01 sudo:     root : PWD=/tmp ; USER=user01 ; COMMAND=/usr/bin/id plain
+2026-12-27T22:50:43.637351-05:00 host01 sudo:     root : PWD=/tmp/dir x ; USER=user01 ; COMMAND=/usr/bin/id
+2026-12-27T22:50:43.700547-05:00 host01 sudo:   user01 : user NOT in sudoers ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id x y
+2026-12-27T22:50:43.752805-05:00 host01 sudo:   user01 : user NOT in sudoers ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id
+2026-12-27T22:50:43.764532-05:00 host01 useradd[18553]: new group: name=user09 x, GID=30035
+2026-12-27T22:50:43.764656-05:00 host01 useradd[18553]: new user: name=user09 x, UID=30035, GID=30035, home=/home/user09 x, shell=/bin/sh, from=none
+2026-12-27T22:50:43.775249-05:00 host01 usermod[18561]: add 'user09 x' to group 'sudo'
+2026-12-27T22:50:43.775270-05:00 host01 usermod[18561]: add 'user09 x' to shadow group 'sudo'
+2026-12-27T22:50:43.783697-05:00 host01 gpasswd[18568]: user user09 x removed by root from group sudo
+2026-12-27T22:50:43.789148-05:00 host01 gpasswd[18574]: user user09 x added by root to group sudo
+2026-12-27T22:50:43.793842-05:00 host01 gpasswd[18580]: user user09 x removed by root from group sudo
+2026-12-27T22:50:43.803031-05:00 host01 userdel[18586]: delete user 'user09 x'
+2026-12-27T22:50:43.803129-05:00 host01 userdel[18586]: removed group 'user09 x' owned by 'user09 x'
+2026-12-27T22:50:43.803145-05:00 host01 userdel[18586]: removed shadow group 'user09 x' owned by 'user09 x'
+2026-12-27T22:50:44.959438-05:00 host01 sshd[18598]: Invalid user admin\342\200\250 from 127.0.0.1 port 58192
+2026-12-27T22:50:44.962514-05:00 host01 sshd[18598]: Connection closed by invalid user admin\\342\\200\\250 127.0.0.1 port 58192 [preauth]
