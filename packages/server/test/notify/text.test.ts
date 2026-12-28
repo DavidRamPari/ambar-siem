@@ -7,8 +7,10 @@ import { shortText, textOf, type Text } from '../../src/notify/text.js';
 
 const id = (n: number) => `01930f6e-8a4b-7c2d-9e1f-${n.toString(16).padStart(12, '0')}`;
 const URL = 'https://ambar.example.org';
+/** When the messages of these tests are written. */
+const WRITTEN = new Date('2026-12-28T12:00:00.000Z');
 const say = (content: Content, language: MessageLanguage, dashboardUrl: string | null = URL) =>
-  textOf(content, { language, timeZone: 'America/Lima', dashboardUrl });
+  textOf(content, { language, timeZone: 'America/Lima', dashboardUrl }, WRITTEN);
 const both = (content: Content): Text[] => [say(content, 'en'), say(content, 'es')];
 
 const alert = (n: number, more: object = {}) => ({
@@ -53,6 +55,33 @@ describe('new alerts', () => {
     ]);
     // Without an address of the dashboard there is nothing to open.
     expect(say(content, 'en', null).link).toBeNull();
+  });
+
+  it('say their year when they are of events of long ago, as of a log that somebody uploads', () => {
+    // Ten months or more from when the message is written: a day and its month are not enough.
+    const old = alert(1, { level: 'high', host: 'old-01', at: '2025-11-01T15:00:45.000Z' });
+    const one: Content = { kind: 'alerts', total: 1, levels: { high: 1 }, alerts: [old] };
+    expect(both(one).map(({ lines }) => lines[1])).toEqual([
+      'Nov 1, 2025, 10:00',
+      '1 nov 2025, 10:00',
+    ]);
+    const two: Content = {
+      kind: 'alerts',
+      total: 2,
+      levels: { high: 2 },
+      alerts: [old, alert(2, { level: 'high', at: '2026-03-05T15:00:00.000Z' })],
+    };
+    expect(both(two).map(({ lines }) => lines)).toEqual([
+      [
+        'High: Linux Reverse Shell Indicator (old-01), Nov 1, 2025, 10:00',
+        // Nine months and some days: it can only be of this year.
+        'High: Linux Reverse Shell Indicator (app-01), Mar 5, 10:00',
+      ],
+      [
+        'Alta: Linux Reverse Shell Indicator (old-01), 1 nov 2025, 10:00',
+        'Alta: Linux Reverse Shell Indicator (app-01), 5 mar, 10:00',
+      ],
+    ]);
   });
 
   it('are several by their number, with the highest ones named', () => {
