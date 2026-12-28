@@ -235,9 +235,22 @@ export const windowsChannelSchema = z.enum(WINDOWS_CHANNELS);
 export type WindowsChannel = z.infer<typeof windowsChannelSchema>;
 
 /**
- * The channels a Windows has without installing anything. Fluent Bit does not start when a
- * channel it was told to read is missing, so the form ticks these and leaves Sysmon, which
- * is installed separately, to whoever has it (S14c-02).
+ * The channel of each choice, as Windows names it. `powershell` is Windows PowerShell's:
+ * PowerShell 7 writes to `PowerShellCore/Operational`, which exists only where its event
+ * provider was registered.
+ */
+export const WINDOWS_CHANNEL_NAMES: Readonly<Record<WindowsChannel, string>> = {
+  security: 'Security',
+  system: 'System',
+  powershell: 'Microsoft-Windows-PowerShell/Operational',
+  defender: 'Microsoft-Windows-Windows Defender/Operational',
+  sysmon: 'Microsoft-Windows-Sysmon/Operational',
+};
+
+/**
+ * The channels a Windows has without installing anything, which the form ticks. Sysmon, which is
+ * installed separately, is left to whoever has it (S14c-02). One that is not there is said by a
+ * command of the steps, and the others are read (S78).
  */
 export const BUILT_IN_WINDOWS_CHANNELS: readonly WindowsChannel[] = [
   'security',
@@ -314,19 +327,27 @@ export const FLUENT_BIT_STATE_DIR: Readonly<Record<ShipperSystem, string>> = {
   windows: 'C:\\ProgramData\\fluent-bit\\ambar',
 };
 
-/** Where its configuration stays, and its service reads it (S54). */
+/** The name of the file with what a host sends, as it is downloaded and as it stays. */
+export const SHIPPER_FILE = 'ambar.yaml';
+/** Where it stays, and its service reads it (S54). */
 export const FLUENT_BIT_FILE: Readonly<Record<ShipperSystem, string>> = {
-  linux: '/etc/fluent-bit/fluent-bit.yaml',
-  windows: 'C:\\ProgramData\\fluent-bit\\fluent-bit.yaml',
+  linux: `/etc/fluent-bit/${SHIPPER_FILE}`,
+  windows: `${FLUENT_BIT_STATE_DIR.windows}\\${SHIPPER_FILE}`,
 };
+
+/**
+ * The service that reads it. A machine that has Fluent Bit for something else goes on with the
+ * service of the package and with the file of that one (S78): until then the steps made it read
+ * Ámbar's, and what it sent somewhere else stopped without a word.
+ */
+export const FLUENT_BIT_SERVICE = 'ambar-fluent-bit';
 
 /**
  * Where the official Linux packages install Fluent Bit. A host that reads its journal
  * leaves out the entries this program wrote, its own messages (S14b-R01).
  */
 export const FLUENT_BIT_LINUX_PROGRAM = '/opt/fluent-bit/bin/fluent-bit';
-/** What is told to the service of the package goes in this folder. */
-const FLUENT_BIT_LINUX_UNIT = '/etc/systemd/system/fluent-bit.service.d';
+const FLUENT_BIT_LINUX_UNIT = `/etc/systemd/system/${FLUENT_BIT_SERVICE}.service`;
 /** Where its installer for Windows leaves it. Neither of the two is on the PATH. */
 const FLUENT_BIT_WINDOWS_PROGRAM = 'C:\\Program Files\\fluent-bit\\bin\\fluent-bit.exe';
 
@@ -336,6 +357,20 @@ const FLUENT_BIT_WINDOWS_PROGRAM = 'C:\\Program Files\\fluent-bit\\bin\\fluent-b
  * authority, and not the whole machine.
  */
 export const AUTHORITY_FILE = 'ambar-ca.crt';
+
+/**
+ * What takes out what the steps of before 0.5 left: the service of the package, which read
+ * Ámbar's file. Two that read the same logs would send everything twice, and a rule that counts
+ * would reach its number with half of it. It does nothing in a machine where they were not run.
+ */
+const TAKE_OUT_THE_ONE_OF_BEFORE: Readonly<Record<ShipperSystem, string>> = (() => {
+  const unit = '/etc/systemd/system/fluent-bit.service.d/ambar.conf';
+  const file = 'C:\\ProgramData\\fluent-bit\\fluent-bit.yaml';
+  return {
+    linux: `if [ -e ${unit} ]; then sudo systemctl disable --now fluent-bit; sudo rm ${unit} /etc/fluent-bit/fluent-bit.yaml; fi`,
+    windows: `if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*${file}*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Remove-Item "${file}" }`,
+  };
+})();
 
 export interface FluentBitCommands {
   /** The file goes to its place, and only administrators read it and what waits to be sent. */
@@ -352,47 +387,70 @@ export interface FluentBitCommands {
  * in the folder where the files were downloaded. Windows commands are for PowerShell run as an
  * administrator.
  */
-export function fluentBitCommands(system: ShipperSystem): FluentBitCommands {
+export function fluentBitCommands(
+  system: ShipperSystem,
+  channels: readonly WindowsChannel[] = [],
+): FluentBitCommands {
   const dir = FLUENT_BIT_STATE_DIR[system];
   const file = FLUENT_BIT_FILE[system];
+  const service = FLUENT_BIT_SERVICE;
   if (system === 'linux') {
-    const unit = FLUENT_BIT_LINUX_UNIT;
-    const run = `${FLUENT_BIT_LINUX_PROGRAM} -c ${file}`;
+    const unit = [
+      '[Unit]',
+      'Description=What this machine sends to Ambar',
+      'After=network.target',
+      '',
+      '[Service]',
+      `ExecStart=${FLUENT_BIT_LINUX_PROGRAM} -c ${file}`,
+      'Restart=always',
+      '',
+      '[Install]',
+      'WantedBy=multi-user.target',
+      '',
+    ].join('\\n');
     return {
       place: [
         `sudo install -d -m 700 ${dir}`,
-        `sudo install -D -m 600 fluent-bit.yaml ${file} && rm fluent-bit.yaml`,
+        `sudo install -D -m 600 ${SHIPPER_FILE} ${file} && rm ${SHIPPER_FILE}`,
       ].join('\n'),
       authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/`,
       check: `sudo ${FLUENT_BIT_LINUX_PROGRAM} --dry-run -c ${file}`,
-      // The service of the package reads another file, so it is told to read this one.
       service: [
-        `sudo install -d ${unit}`,
-        `printf '[Service]\\nExecStart=\\nExecStart=${run}\\n' | sudo tee ${unit}/ambar.conf`,
+        TAKE_OUT_THE_ONE_OF_BEFORE.linux,
+        `printf '${unit}' | sudo tee ${FLUENT_BIT_LINUX_UNIT}`,
         'sudo systemctl daemon-reload',
-        'sudo systemctl enable fluent-bit',
-        'sudo systemctl restart fluent-bit',
+        `sudo systemctl enable ${service}`,
+        `sudo systemctl restart ${service}`,
       ].join('\n'),
     };
   }
-  const folder = file.slice(0, file.lastIndexOf('\\'));
   // Well-known SIDs (Administrators, SYSTEM): group names change with the language.
   const only = ['*S-1-5-32-544', '*S-1-5-18'].map((sid) => `"${sid}:(OI)(CI)F"`);
   return {
     place: [
       `New-Item -ItemType Directory -Force "${dir}"`,
-      `icacls "${folder}" /inheritance:r /grant:r ${only.join(' ')}`,
-      `Move-Item -Force fluent-bit.yaml "${file}"`,
+      `icacls "${dir}" /inheritance:r /grant:r ${only.join(' ')}`,
+      `Move-Item -Force ${SHIPPER_FILE} "${file}"`,
       // A file that is moved keeps who could read it, until it is told to do as its folder.
       `icacls "${file}" /reset`,
     ].join('\n'),
     authority: `Copy-Item ${AUTHORITY_FILE} "${dir}"`,
-    check: `& "${FLUENT_BIT_WINDOWS_PROGRAM}" --dry-run -c "${file}"`,
+    check: [
+      // Names the ones that this Windows does not have, of which nothing is going to come.
+      ...(channels.length === 0
+        ? []
+        : [
+            '$logs = wevtutil el',
+            `${channels.map((channel) => `"${WINDOWS_CHANNEL_NAMES[channel]}"`).join(', ')} | Where-Object { $_ -notin $logs }`,
+          ]),
+      `& "${FLUENT_BIT_WINDOWS_PROGRAM}" --dry-run -c "${file}"`,
+    ].join('\n'),
     service: [
-      // One of its installers makes a service that reads another file.
-      'if (Get-Service fluent-bit -ErrorAction Ignore) { Stop-Service fluent-bit; sc.exe delete fluent-bit }',
-      `New-Service fluent-bit -StartupType Automatic -BinaryPathName '"${FLUENT_BIT_WINDOWS_PROGRAM}" -c "${file}"'`,
-      'Start-Service fluent-bit',
+      TAKE_OUT_THE_ONE_OF_BEFORE.windows,
+      // It is there already when a host is added again.
+      `if (Get-Service ${service} -ErrorAction Ignore) { Stop-Service ${service}; sc.exe delete ${service} }`,
+      `New-Service ${service} -StartupType Automatic -BinaryPathName '"${FLUENT_BIT_WINDOWS_PROGRAM}" -c "${file}"'`,
+      `Start-Service ${service}`,
     ].join('\n'),
   };
 }
@@ -400,21 +458,22 @@ export function fluentBitCommands(system: ShipperSystem): FluentBitCommands {
 /**
  * The commands that take out of a machine what the ones above left in it (S67): the service, the
  * configuration with its key, its place in each log and what waited to be sent. The program
- * stays: whoever put it there knows whether something else uses it.
+ * stays: whoever put it there knows whether something else uses it. A machine that was added
+ * before 0.5 has other names, and the first line is for that one.
  */
 export function fluentBitRemoval(system: ShipperSystem): string {
-  const file = FLUENT_BIT_FILE[system];
+  const service = FLUENT_BIT_SERVICE;
   return system === 'linux'
     ? [
-        'sudo systemctl disable --now fluent-bit',
-        `sudo rm -r ${FLUENT_BIT_LINUX_UNIT}/ambar.conf ${file} ${FLUENT_BIT_STATE_DIR.linux}`,
+        TAKE_OUT_THE_ONE_OF_BEFORE.linux,
+        `sudo systemctl disable --now ${service}`,
+        `sudo rm -rf ${FLUENT_BIT_LINUX_UNIT} ${FLUENT_BIT_FILE.linux} ${FLUENT_BIT_STATE_DIR.linux}`,
         'sudo systemctl daemon-reload',
       ].join('\n')
     : [
-        'Stop-Service fluent-bit',
-        'sc.exe delete fluent-bit',
-        // The whole folder is of these commands: the program is in another one.
-        `Remove-Item -Recurse -Force "${file.slice(0, file.lastIndexOf('\\'))}"`,
+        TAKE_OUT_THE_ONE_OF_BEFORE.windows,
+        `if (Get-Service ${service} -ErrorAction Ignore) { Stop-Service ${service}; sc.exe delete ${service} }`,
+        `Remove-Item -Recurse -Force "${FLUENT_BIT_STATE_DIR.windows}"`,
       ].join('\n');
 }
 
@@ -437,8 +496,22 @@ const AUDITED = [
   ['0CCE9240', 'Kerberos Service Ticket Operations'],
 ] as const;
 
-const turnOn = (key: string, value: string) =>
-  `reg add "HKLM\\SOFTWARE\\${key}" /v ${value} /t REG_DWORD /d 1 /f`;
+/** What makes Windows write down each command whole, and each script of PowerShell. */
+const WHOLE_COMMANDS =
+  '"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit" /v ProcessCreationIncludeCmdLine_Enabled';
+const WHOLE_SCRIPTS =
+  '"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging" /v EnableScriptBlockLogging';
+const turnOn = (value: string) => `reg add ${value} /t REG_DWORD /d 1 /f`;
+
+/**
+ * For whoever asked for them only because of Ámbar (S78): a command or a script can have a password
+ * in it, and nobody reads that log any more. Nobody can say from here what the machine had before,
+ * so they are offered and not among the commands that take Ámbar out. The rest of what is asked
+ * for has names and hours, which a Windows is better off writing down.
+ */
+export const WINDOWS_WRITES_NO_MORE = [WHOLE_SCRIPTS, WHOLE_COMMANDS]
+  .map((value) => `reg delete ${value} /f`)
+  .join('\n');
 
 /**
  * The commands that make a Windows write down what the rules look at in the channels that it sends
@@ -458,21 +531,11 @@ export function windowsAuditCommands(channels: readonly WindowsChannel[]): strin
       '}',
     );
     if (programs) {
-      lines.push(
-        turnOn(
-          'Microsoft\\Windows\\CurrentVersion\\Policies\\System\\Audit',
-          'ProcessCreationIncludeCmdLine_Enabled',
-        ),
-      );
+      lines.push(turnOn(WHOLE_COMMANDS));
     }
   }
   if (channels.includes('powershell')) {
-    lines.push(
-      turnOn(
-        'Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging',
-        'EnableScriptBlockLogging',
-      ),
-    );
+    lines.push(turnOn(WHOLE_SCRIPTS));
   }
   return lines.length === 0 ? null : lines.join('\n');
 }

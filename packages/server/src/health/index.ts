@@ -189,7 +189,9 @@ export function createHealth(options: HealthOptions): Health {
     const stuckIn = await setAsideSince(pool, new Date(at.getTime() - ASIDE_SIGN_MS));
     const unheard = await unheardConnectors(at);
     const away = await collectorAway();
-    if (certificate !== null && samples % CERTIFICATE_EVERY === 0) {
+    // Not with the first sample: the proxy starts after the server, and until it is there its name
+    // is nobody's. Docker then asks the network for it, where another machine can be called so (S78).
+    if (certificate !== null && samples % CERTIFICATE_EVERY === 1) {
       // Who does not answer now may be starting: what it showed before is still so.
       dates = (await readDates(certificate)) ?? dates;
     }

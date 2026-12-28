@@ -3139,7 +3139,7 @@
         "defender": "Microsoft Defender",
         "sysmon": "Sysmon (installed separately)"
       },
-      "channelsHint": "Tick Sysmon only where it is installed, and untick Microsoft Defender where it was removed: Fluent Bit does not start if one of these logs is missing. PowerShell records every script only with script block logging turned on; without it, only the ones it finds suspicious.",
+      "channelsHint": "Tick Sysmon only where it is installed. PowerShell records every script only with script block logging turned on; without it, only the ones it finds suspicious.",
       "serverUrl": "Ámbar's address, as this host reaches it",
       "serverUrlHint": "Use https: the configuration carries the host’s token. Plain http works only when Fluent Bit runs on this same machine (localhost).",
       "serverUrlInvalid": "Use an https address with no user, password, query or fragment; plain http only for localhost.",
@@ -3159,13 +3159,14 @@
       "title": "Now install it on {{host}}",
       "warning": "The configuration holds the host’s token, and Ámbar shows it only now: download it or copy it before you close this panel. You can revoke the token in Security.",
       "config": "Fluent Bit configuration for {{host}}",
-      "download": "Download fluent-bit.yaml",
+      "download": "Download ambar.yaml",
       "copy": "Copy the configuration",
       "done": "Done",
       "installLink": "Fluent Bit installation page",
       "verifyLinux": "Install it from the package repository for your distribution, and before trusting the repository check that its signing key has the fingerprint the page shows.",
       "verifyWindows": "Download the installer, then compare what Get-FileHash prints for it with the SHA256 the page lists for that file.",
       "check": "Check that Fluent Bit understands it:",
+      "checkLogs": "When it names a log first, this Windows does not have it, and nothing of that log will come. The others are read all the same.",
       "arrive": "Waiting for its first events. This panel says so when they arrive.",
       "arriveRefused": "Lines arrive and Ámbar refuses them: the machine uses another name in its logs. Add it again with that name and take this one out.",
       "scoped": "Token created for this host only.",
@@ -3178,6 +3179,7 @@
       "place": "Leave it where only administrators can read it:",
       "asAdministrator": "These commands and the ones after them go in PowerShell, opened as an administrator.",
       "service": "Leave it on, also when the machine starts again:",
+      "serviceText": "It is a service of its own, {{service}}. If Fluent Bit does something else in this machine already, that goes on as it is.",
       "auditTitle": "Tell Windows what to write down",
       "auditText": "By itself it does not write everything that the rules look at. This asks for sign-ins that fail, changes in accounts and groups, and new services and tasks. On a domain controller, also for the sign-ins of the whole domain.",
       "auditPrograms": "You did not choose Sysmon, so it also asks for the programs that start and how they were called.",
@@ -3271,6 +3273,9 @@
       "arrive": "Waiting for its first messages. This panel says so when they arrive.",
       "arriveRefused": "Messages arrive and Ámbar cannot read them. In the page Hosts, when you open {{host}}, you see which ones and why.",
       "others": "Something arrives from an address that is of no device. If it is {{host}}, use it:",
+      "fromDocker": "Something arrives from {{address}}, which is Docker in this same machine and no device. It happens to what comes over IPv6, to what this machine sends to itself, and to everything when Docker runs without root. Tell {{host}} to send to the IPv4 address of this server.",
+      "unheard": "The collector cannot listen to {{host}}, so nothing of it is going to arrive. On the server, this says why:",
+      "unheardIpv6": "Nothing of {{host}} is going to arrive: its address is of IPv6, and the machine of Ámbar has none. Change it for the IPv4 address from which it sends.",
       "use": "Use this address",
       "useOf": "Use this address, {{address}}",
       "moved": "{{host}} sends from {{address}}",
@@ -3311,12 +3316,12 @@
       "gone": "If the machine does not exist any more, there is nothing to do.",
       "places": {
         "linux": {
-          "before": "In its terminal. It stops Fluent Bit and deletes its configuration, with the key, and what waited to be sent:",
+          "before": "In its terminal. It stops the service that sends and deletes its configuration, with the key, and what waited to be sent:",
           "after": "The program stays. If nothing else uses it there, uninstall the package fluent-bit."
         },
         "windows": {
-          "before": "In PowerShell, as an administrator. It removes the service of Fluent Bit and deletes its configuration, with the key, and what waited to be sent:",
-          "after": "The program stays. If nothing else uses it there, uninstall it in Settings, Apps. Windows goes on writing in its own log what it was asked to, and that does no harm."
+          "before": "In PowerShell, as an administrator. It removes the service that sends and deletes its configuration, with the key, and what waited to be sent:",
+          "after": "The program stays. If nothing else uses it there, uninstall it in Settings, Apps. Windows goes on writing in its own logs what it was asked to. Most of it is good to have, but a whole command or script can have a password in it. If those were turned on only for Ámbar, this turns them off:"
         },
         "fortigate": {
           "before": "In its console (CLI), to make it stop sending:",

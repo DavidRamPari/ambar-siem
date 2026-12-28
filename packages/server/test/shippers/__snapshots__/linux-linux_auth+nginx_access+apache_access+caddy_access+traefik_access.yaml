@@ -8,7 +8,7 @@ pipeline:
   inputs:
     - name: tail
       tag: "ambar.apache_access"
-      path: "/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log"
+      path: "/var/log/apache[2]/*access*.log,/var/log/http[d]/*access*.log,/var/log/http[d]/*access_log"
       exclude_path: "*.gz,*.bz2,*.xz,*.zst,*.zip"
       key: message
       path_key: file

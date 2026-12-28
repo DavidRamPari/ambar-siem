@@ -166,7 +166,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 ## Cuando algo no es como esperas
 
-**Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, **Ver los pasos** enseña otra vez cómo instalarlo, con otra clave, y el servicio de Fluent Bit de esa máquina dice en su propio log qué falla: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
+**Un host no envía nada.** En **Hosts**, mira cuándo se supo de él por última vez. Si es nunca, **Ver los pasos** enseña otra vez cómo instalarlo, con otra clave, y el servicio `ambar-fluent-bit` de esa máquina dice en su propio log qué falla: la dirección, el certificado o el token. Si dejó de enviar, puede estar apagado, o alguien lo detuvo, y eso conviene saberlo.
 
 **Un host envía, y le falta un log.** **Hosts** dice cuál: se eligió al agregarlo y nunca ha llegado una línea. Casi siempre está en otra carpeta, o su servidor no lo escribe hasta que se lo piden, como Caddy y Traefik. Abre el host, que dice en qué archivo de esa máquina se cambia la ruta. Un servidor web que corre en un contenedor tiene que dejar su log en una carpeta de la máquina.
 

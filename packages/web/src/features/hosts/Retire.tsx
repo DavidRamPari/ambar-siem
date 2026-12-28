@@ -4,6 +4,7 @@
  * else could send in its name is told, because it is of others too.
  */
 import {
+  WINDOWS_WRITES_NO_MORE,
   fluentBitRemoval,
   type HostSummary,
   type SourceType,
@@ -171,6 +172,7 @@ function PlaceSteps({ place }: { place: Place }) {
       {place === 'mikrotik' || place === 'syslog'
         ? null
         : small(t(`hosts.retire.places.${place}.after`))}
+      {place === 'windows' ? <Commands text={WINDOWS_WRITES_NO_MORE} /> : null}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   alertSchema,
   deviceCreateBodySchema,
   fluentBitCommands,
+  fluentBitRemoval,
   hostCreateBodySchema,
   hostNameParamsSchema,
   hostNameSchema,
@@ -193,16 +194,17 @@ describe('Fluent Bit setup commands', () => {
     expect(fluentBitCommands('linux')).toEqual({
       place: [
         'sudo install -d -m 700 /var/lib/fluent-bit/ambar',
-        'sudo install -D -m 600 fluent-bit.yaml /etc/fluent-bit/fluent-bit.yaml && rm fluent-bit.yaml',
+        'sudo install -D -m 600 ambar.yaml /etc/fluent-bit/ambar.yaml && rm ambar.yaml',
       ].join('\n'),
       authority: 'sudo install -m 644 ambar-ca.crt /var/lib/fluent-bit/ambar/',
-      check: 'sudo /opt/fluent-bit/bin/fluent-bit --dry-run -c /etc/fluent-bit/fluent-bit.yaml',
+      check: 'sudo /opt/fluent-bit/bin/fluent-bit --dry-run -c /etc/fluent-bit/ambar.yaml',
       service: [
-        'sudo install -d /etc/systemd/system/fluent-bit.service.d',
-        String.raw`printf '[Service]\nExecStart=\nExecStart=/opt/fluent-bit/bin/fluent-bit -c /etc/fluent-bit/fluent-bit.yaml\n' | sudo tee /etc/systemd/system/fluent-bit.service.d/ambar.conf`,
+        // What the steps of before 0.5 left, which would send everything twice.
+        'if [ -e /etc/systemd/system/fluent-bit.service.d/ambar.conf ]; then sudo systemctl disable --now fluent-bit; sudo rm /etc/systemd/system/fluent-bit.service.d/ambar.conf /etc/fluent-bit/fluent-bit.yaml; fi',
+        String.raw`printf '[Unit]\nDescription=What this machine sends to Ambar\nAfter=network.target\n\n[Service]\nExecStart=/opt/fluent-bit/bin/fluent-bit -c /etc/fluent-bit/ambar.yaml\nRestart=always\n\n[Install]\nWantedBy=multi-user.target\n' | sudo tee /etc/systemd/system/ambar-fluent-bit.service`,
         'sudo systemctl daemon-reload',
-        'sudo systemctl enable fluent-bit',
-        'sudo systemctl restart fluent-bit',
+        'sudo systemctl enable ambar-fluent-bit',
+        'sudo systemctl restart ambar-fluent-bit',
       ].join('\n'),
     });
   });
@@ -211,18 +213,42 @@ describe('Fluent Bit setup commands', () => {
     expect(fluentBitCommands('windows')).toEqual({
       place: [
         String.raw`New-Item -ItemType Directory -Force "C:\ProgramData\fluent-bit\ambar"`,
-        String.raw`icacls "C:\ProgramData\fluent-bit" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`,
-        String.raw`Move-Item -Force fluent-bit.yaml "C:\ProgramData\fluent-bit\fluent-bit.yaml"`,
-        String.raw`icacls "C:\ProgramData\fluent-bit\fluent-bit.yaml" /reset`,
+        String.raw`icacls "C:\ProgramData\fluent-bit\ambar" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`,
+        String.raw`Move-Item -Force ambar.yaml "C:\ProgramData\fluent-bit\ambar\ambar.yaml"`,
+        String.raw`icacls "C:\ProgramData\fluent-bit\ambar\ambar.yaml" /reset`,
       ].join('\n'),
       authority: String.raw`Copy-Item ambar-ca.crt "C:\ProgramData\fluent-bit\ambar"`,
-      check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\ProgramData\fluent-bit\fluent-bit.yaml"`,
+      check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\ProgramData\fluent-bit\ambar\ambar.yaml"`,
       service: [
-        'if (Get-Service fluent-bit -ErrorAction Ignore) { Stop-Service fluent-bit; sc.exe delete fluent-bit }',
-        String.raw`New-Service fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\ProgramData\fluent-bit\fluent-bit.yaml"'`,
-        'Start-Service fluent-bit',
+        String.raw`if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*C:\ProgramData\fluent-bit\fluent-bit.yaml*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Remove-Item "C:\ProgramData\fluent-bit\fluent-bit.yaml" }`,
+        'if (Get-Service ambar-fluent-bit -ErrorAction Ignore) { Stop-Service ambar-fluent-bit; sc.exe delete ambar-fluent-bit }',
+        String.raw`New-Service ambar-fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\ProgramData\fluent-bit\ambar\ambar.yaml"'`,
+        'Start-Service ambar-fluent-bit',
       ].join('\n'),
     });
+  });
+
+  it('name the logs that a Windows does not have, before Fluent Bit reads the file', () => {
+    expect(
+      fluentBitCommands('windows', ['security', 'defender', 'sysmon']).check.split('\n'),
+    ).toEqual([
+      '$logs = wevtutil el',
+      '"Security", "Microsoft-Windows-Windows Defender/Operational", "Microsoft-Windows-Sysmon/Operational" | Where-Object { $_ -notin $logs }',
+      expect.stringContaining('--dry-run'),
+    ]);
+  });
+
+  // Somebody may send logs to another place with Fluent Bit already: its service and its file are
+  // not touched by the steps nor by the ones that take Ámbar out (S78).
+  it.each(['linux', 'windows'] as const)('touch nothing of another Fluent Bit on %s', (system) => {
+    const { place, authority, check, service } = fluentBitCommands(system);
+    const all = [place, authority, check, service, fluentBitRemoval(system)].join('\n').split('\n');
+    // These look first whether that service reads the file of an Ámbar of before.
+    const guarded = all.filter((line) => /^if [([].*(ambar\.conf|fluent-bit\.yaml)/.test(line));
+    expect(new Set(guarded).size).toBe(1);
+    const rest = all.filter((line) => !guarded.includes(line)).join('\n');
+    expect(rest).not.toMatch(/fluent-bit\.(yaml|conf|service\.d)/);
+    expect(rest).not.toMatch(/(systemctl [a-z -]+|Service|delete) fluent-bit\b/);
   });
 });
 

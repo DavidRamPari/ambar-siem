@@ -191,7 +191,7 @@ describe('hosts page', () => {
     const shown = [...document.querySelectorAll('pre')].map(({ textContent }) => textContent);
     expect(shown.slice(1)).toEqual([commands.place, commands.check, commands.service]);
     expect(screen.getAllByRole('button', { name: 'Copy the commands' })).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'Download fluent-bit.yaml' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download ambar.yaml' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy the configuration' })).toBeInTheDocument();
     expect(screen.getByText(/Waiting for its first events/)).toBeInTheDocument();
 
@@ -386,7 +386,7 @@ describe('hosts page', () => {
     // What to collect comes next (S14b-R03): the logs every Windows has are ticked, and
     // Sysmon, installed separately, is not (S14c-02). Untick Defender, then tick Sysmon.
     expect(screen.getByRole('group', { name: 'Windows logs' })).toHaveAccessibleDescription(
-      /Fluent Bit does not start if one of these logs is missing/,
+      /^Tick Sysmon only where it is installed\./,
     );
     for (const label of ['Security log', 'System log', 'PowerShell', 'Microsoft Defender']) {
       await user.tab();
@@ -422,6 +422,10 @@ describe('hosts page', () => {
       channels: ['security', 'system', 'powershell', 'sysmon'],
     });
     expect(screen.getByText(/compare what Get-FileHash prints/)).toBeInTheDocument();
+    // One that this Windows does not have is named before Fluent Bit is left on (S78).
+    expect(screen.getByText(/^\$logs = wevtutil el/)).toHaveTextContent(
+      '"Security", "System", "Microsoft-Windows-PowerShell/Operational", "Microsoft-Windows-Sysmon/Operational" | Where-Object',
+    );
     // What to ask Windows for goes by the logs that were chosen (S63).
     expect(screen.getByText(/go in PowerShell, opened as an administrator/)).toBeInTheDocument();
     expect(

@@ -14,9 +14,11 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 - el resumen de un caso escrito por una IA, que viene apagado;
 - aquello a lo que lo conectes: Microsoft 365, el proveedor con el que entran las personas, o un programa que hace lo que una persona aprobó. En [A dónde sale](INSTALL.es.md#a-dónde-sale) están todos.
 
-El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cada vez que traes una versión nueva, cambias uno de sus ajustes o enciendes o apagas syslog.
+El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cuando traes una versión nueva.
 
 **Qué cambia.** Nada por sí solo. No bloquea ni borra. Solo le pide algo a otro equipo, como bloquear una dirección en el firewall, si tú agregas esa acción y una persona la aprueba cada vez.
+
+Quien cambia una máquina eres tú, con los comandos que te da el panel. Un Linux recibe un programa, Fluent Bit, y un servicio propio que arranca con la máquina. Un Windows recibe lo mismo, y se le pide que anote más en sus propios registros: inicios de sesión, cuentas, programas y scripts. Un firewall recibe una dirección a la que mandar su registro. Cuando sacas una, el panel te da también los comandos para eso, y dice qué se queda.
 
 **A quién avisarle.** Los registros dicen quién trabajó, cuándo y con qué, y en casi cualquier país eso son datos personales. Pide permiso por escrito a quien dirige, cuéntales a las personas que usan esas máquinas, y deja acordado quién va a ver el panel y cuándo se borra todo.
 

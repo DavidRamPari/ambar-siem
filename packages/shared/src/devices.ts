@@ -92,6 +92,11 @@ export type Device = z.infer<typeof deviceSchema>;
 export const refusedAddressSchema = z.object({
   address: ipAddressSchema,
   lastSeenAt: utcTimestampSchema,
+  /**
+   * It is Docker, in the machine of the collector, and no device: what comes over IPv6 and what
+   * that machine sends to itself arrives from its address, so nobody can say whose it was (S78).
+   */
+  docker: z.boolean().optional(),
 });
 export type RefusedAddress = z.infer<typeof refusedAddressSchema>;
 
@@ -111,6 +116,8 @@ export const deviceListSchema = z.object({
      * and the one that it sends from may not be the one that somebody wrote.
      */
     refused: z.array(refusedAddressSchema),
+    /** The devices that it cannot listen to, as one of IPv6 in a machine that has none (S78). */
+    unheard: z.array(z.string()),
   }),
 });
 export type DeviceList = z.infer<typeof deviceListSchema>;
@@ -136,7 +143,10 @@ export type DevicePatchBody = z.infer<typeof devicePatchBodySchema>;
 
 /** What the collector says each time that it asks which devices there are. */
 export const collectorReportBodySchema = z
-  .object({ refused: z.array(refusedAddressSchema).max(MAX_REFUSED) })
+  .object({
+    refused: z.array(refusedAddressSchema).max(MAX_REFUSED),
+    unheard: z.array(hostNameSchema).max(MAX_DEVICES).optional(),
+  })
   .strict();
 export type CollectorReportBody = z.infer<typeof collectorReportBodySchema>;
 
