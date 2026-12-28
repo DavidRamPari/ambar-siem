@@ -31,7 +31,7 @@ import {
 import { wholeJson } from '../json-line.js';
 import { parseRfc3339Time } from '../time.js';
 import { classify, envelopeFromFields, type Envelope, type WindowsSource } from './classify.js';
-import { dataFields, splitAccount, textOf } from './fields.js';
+import { dataFields, splitAccount, textOf, wholeData } from './fields.js';
 import {
   dataSchema,
   flatEnvelopeSchema,
@@ -40,7 +40,7 @@ import {
   nestedEventSchema,
   winlogbeatEventSchema,
 } from './schema.js';
-import { auditFieldAliases, outcomeByStatus, securityParts } from './security.js';
+import { auditFieldAliases, logonProcessName, outcomeByStatus, securityParts } from './security.js';
 import { sysmonEcsFields } from './sysmon.js';
 
 export { SECURITY_EVENT_IDS } from './security.js';
@@ -129,15 +129,15 @@ function readFlat(value: Record<string, unknown>, label: string): WindowsRecord 
 /**
  * Fluent Bit's record. Only `EventData` holds the event's data: the envelope's other keys
  * (`Message`, `UserID`, `Qualifiers`, ...) describe the record, not the event, and stay in
- * the raw line. `StringInserts` are the data without their names, which no rule can
- * match; the configuration Centinela makes asks for `EventData` instead.
+ * the raw line. `StringInserts` are the data of an event that gives them no names, which Windows
+ * calls `Data`; the configuration Centinela makes asks for `EventData` where there are names.
  */
 function readFluentBit(value: Record<string, unknown>, label: string): WindowsRecord | string {
   const parsed = fluentBitEventSchema.safeParse(value);
   if (!parsed.success) return `not a ${label} event (EventID or EventData missing or invalid)`;
-  const { EventID, Computer, TimeCreated, ProviderName, Channel, Keywords, EventData } =
-    parsed.data;
-  const fields = dataFields(EventData);
+  const { EventID, Computer, TimeCreated, ProviderName, Channel, Keywords } = parsed.data;
+  const { EventData, StringInserts } = parsed.data;
+  const fields = dataFields(EventData ?? (StringInserts && { Data: StringInserts }));
   return {
     eventId: EventID,
     provider: stringOf(ProviderName),
@@ -248,10 +248,21 @@ export function parseWindowsEvent(
     }
   } else if (family === 'security') {
     const parts = securityParts(security, record.fields);
-    Object.assign(fields, parts.ecs, auditFieldAliases(record.fields));
+    Object.assign(
+      fields,
+      parts.ecs,
+      auditFieldAliases(record.fields),
+      logonProcessName(record.fields),
+    );
     user = parts.user;
     srcIp = parts.srcIp;
     srcPort = parts.srcPort;
+  }
+
+  // The rules for the Application log look for a text anywhere in the data, which they call `Data`,
+  // and since Windows 10 some of its events give each value a name.
+  if (logsources.some(({ service }) => service === 'application')) {
+    fields.Data ??= wholeData(record.fields);
   }
 
   // The envelope's values win over data keys of the same name, except `Channel` (above).
