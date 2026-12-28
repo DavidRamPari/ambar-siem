@@ -1,0 +1,173 @@
+/**
+ * The event log of Windows in its own format, `.evtx` (S73): what the Event Viewer saves, and what
+ * whoever looks into a machine takes from it. It is read here, in the browser, so the server goes
+ * on taking lines of text and nothing else. Each event comes out as a line of the JSON that the
+ * parser of Windows reads already (ARCHITECTURE §4.4, the nested shape).
+ *
+ * Whoever took a machine can write in its logs, so nothing here trusts a length or a place that the
+ * file gives. Each event is read on its own: one that leads nowhere is counted, and is not given.
+ */
+import { BinaryXml, MAX_DEPTH, type Element, type Filled } from './binary-xml';
+import { TYPE_NULL, TYPE_XML, readValue, type Json, type Value } from './values';
+
+const FILE_MARK = 'ElfFile\0';
+const CHUNK_MARK = 'ElfChnk\0';
+const CHUNK_SIZE = 65_536;
+/** What is before the first event of a chunk. */
+const CHUNK_HEAD = 512;
+const EVENT_MARK = 0x00002a2a;
+/** What is before the XML of an event: its mark, how long it is, its number and its time. */
+const EVENT_HEAD = 24;
+
+/**
+ * How much one event can say. A value can be a template with values of its own, and a template can
+ * put the same one in many places: with a few of those inside others, a few bytes would be more
+ * than there is room for.
+ */
+const MAX_NODES = 50_000;
+const MAX_BYTES = 4 * 1024 * 1024;
+
+/** A line that is of no event. The server refuses it, says so and counts it. */
+const UNREADABLE = 'null';
+
+const startsWith = (bytes: Uint8Array, mark: string) =>
+  [...mark].every((letter, index) => bytes[index] === letter.charCodeAt(0));
+
+export const isEvtx = async (file: Blob): Promise<boolean> =>
+  startsWith(new Uint8Array(await file.slice(0, FILE_MARK.length).arrayBuffer()), FILE_MARK);
+
+interface Named {
+  name: string;
+  json: Json;
+}
+/** The elements that some nodes have, and the texts that are not inside of any. */
+interface Content {
+  elements: Named[];
+  texts: Json[];
+}
+
+/** One value as it is, and several as the text that they make together. */
+function together(texts: readonly Json[]): Json | undefined {
+  return texts.length < 2
+    ? texts[0]
+    : texts.map((text) => (typeof text === 'string' ? text : JSON.stringify(text))).join('');
+}
+
+/** What there is of an event in its chunk, as JSON. */
+class EventReader {
+  readonly #view: DataView;
+  readonly #xml: BinaryXml;
+  #nodes = 0;
+  #bytes = 0;
+
+  constructor(view: DataView) {
+    this.#view = view;
+    this.#xml = new BinaryXml(view);
+  }
+
+  lineAt(at: number): string {
+    this.#nodes = 0;
+    this.#bytes = 0;
+    try {
+      const [event] = this.#contentOf(this.#xml.fragmentAt(at, false), 0).elements;
+      return event === undefined ? UNREADABLE : JSON.stringify({ [event.name]: event.json });
+    } catch {
+      return UNREADABLE;
+    }
+  }
+
+  #contentOf({ nodes, values }: Filled, depth: number): Content {
+    const content: Content = { elements: [], texts: [] };
+    for (const node of nodes) {
+      this.#nodes += 1;
+      if (depth > MAX_DEPTH || this.#nodes > MAX_NODES) throw new RangeError('too much');
+      if ('text' in node) {
+        content.texts.push(node.text);
+      } else if ('name' in node) {
+        content.elements.push(this.#elementOf(node, values, depth + 1));
+      } else {
+        const value = values[node.value];
+        if (value === undefined || value.type === TYPE_NULL) continue;
+        this.#bytes += value.size;
+        if (this.#bytes > MAX_BYTES) throw new RangeError('too much');
+        if (value.type === TYPE_XML) {
+          if (value.size === 0) continue;
+          const inside = this.#contentOf(this.#xml.fragmentAt(value.at, true), depth + 1);
+          content.elements.push(...inside.elements);
+          content.texts.push(...inside.texts);
+        } else {
+          content.texts.push(readValue(this.#view, value));
+        }
+      }
+    }
+    return content;
+  }
+
+  #elementOf(element: Element, values: readonly Value[], depth: number): Named {
+    let { name } = element;
+    const attributes: Record<string, Json> = {};
+    for (const { name: attribute, parts } of element.attributes) {
+      const said = together(this.#contentOf({ nodes: parts, values }, depth).texts);
+      if (said === undefined || attribute === 'xmlns') continue;
+      // `<Data Name="Image">` is what the event calls `Image`.
+      if (name === 'Data' && attribute === 'Name' && typeof said === 'string') name = said;
+      else attributes[attribute] = said;
+    }
+    const hasAttributes = Object.keys(attributes).length > 0;
+    const { elements, texts } = this.#contentOf({ nodes: element.children, values }, depth);
+    const text = together(texts);
+    if (elements.length === 0 && !hasAttributes) return { name, json: text ?? null };
+    const json = new Map<string, Json>();
+    if (hasAttributes) json.set('#attributes', attributes);
+    for (const child of elements) {
+      const before = json.get(child.name);
+      // Those that have the same name are a list.
+      if (before === undefined) json.set(child.name, child.json);
+      else if (Array.isArray(before)) before.push(child.json);
+      else json.set(child.name, [before, child.json]);
+    }
+    if (elements.length === 0 && text !== undefined) json.set('#text', text);
+    return { name, json: Object.fromEntries(json) };
+  }
+}
+
+/** The events of a chunk, each one in a line. */
+function* linesOf(chunk: Uint8Array): Generator<string> {
+  const view = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+  const events = new EventReader(view);
+  // Where what is free begins: past it there may be events of before, half written over.
+  const free = view.getUint32(48, true);
+  const end = free > CHUNK_HEAD && free < view.byteLength ? free : view.byteLength;
+  let at = CHUNK_HEAD;
+  while (at + EVENT_HEAD < end && view.getUint32(at, true) === EVENT_MARK) {
+    const size = view.getUint32(at + 4, true);
+    if (size <= EVENT_HEAD || at + size > end) return;
+    yield events.lineAt(at + EVENT_HEAD);
+    at += size;
+  }
+}
+
+/** Where the chunks are, the one with the oldest events first. */
+async function chunksOf(file: Blob): Promise<number[]> {
+  const head = new DataView(await file.slice(0, 128).arrayBuffer());
+  const chunks: { at: number; first: bigint }[] = [];
+  for (let at = head.getUint16(40, true); at + CHUNK_HEAD < file.size; at += CHUNK_SIZE) {
+    const start = await file.slice(at, at + 32).arrayBuffer();
+    if (!startsWith(new Uint8Array(start), CHUNK_MARK)) continue;
+    // The number of its first event. A log that is full goes on from its beginning.
+    chunks.push({ at, first: new DataView(start).getBigUint64(24, true) });
+  }
+  return chunks
+    .sort((a, b) => (a.first === b.first ? a.at - b.at : a.first < b.first ? -1 : 1))
+    .map(({ at }) => at);
+}
+
+/** Its events in lines, a chunk at a time, and how much of the file there is up to there. */
+export async function* eventsOf(file: Blob): AsyncGenerator<{ lines: string; read: number }> {
+  const chunks = await chunksOf(file);
+  for (const [n, at] of chunks.entries()) {
+    const chunk = new Uint8Array(await file.slice(at, at + CHUNK_SIZE).arrayBuffer());
+    const lines = [...linesOf(chunk)].map((line) => `${line}\n`).join('');
+    yield { lines, read: (n + 1) / chunks.length };
+  }
+}

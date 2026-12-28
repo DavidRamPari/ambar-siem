@@ -215,7 +215,7 @@ const envSchema = z
     SIGN_IN_DOMAIN: optionalString,
     SIGN_IN_SECOND_FACTOR: optionalString.pipe(z.enum(['ambar', 'provider']).default('ambar')),
     RATE_LIMIT_INGEST_PER_MINUTE: intVar(1, 100_000, 120),
-    RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 30),
+    RATE_LIMIT_UPLOAD_PER_MINUTE: intVar(1, 10_000, 120),
     RATE_LIMIT_AUTH_PER_MINUTE: intVar(1, 10_000, 30),
     RATE_LIMIT_KEY_PER_MINUTE: intVar(1, 100_000, 300),
     INGEST_MAX_PENDING: intVar(1, 1_000, 16),

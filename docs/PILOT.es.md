@@ -22,7 +22,7 @@ El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y 
 
 **Qué hace falta.** Una máquina Linux con 2 núcleos, 4 GB de memoria y 40 GB libres, que puede ser virtual, y permiso de administrador en las que vas a conectar. Para empezar bastan cinco a diez: el servidor al que se llega desde Internet, el controlador de dominio si lo hay, el firewall y dos o tres computadoras de personas.
 
-**Una idea antes de todo eso.** Con [Ámbar en tu propia computadora](../README.es.md#inicio-rápido), suelta en **Ingesta** los logs que tengas permiso de leer, de un servidor Linux o de una web, y mira qué encuentra. En esa máquina no se instala ni se cambia nada.
+**Una idea antes de todo eso.** Con [Ámbar en tu propia computadora](../README.es.md#inicio-rápido), suelta en **Ingesta** los logs que tengas permiso de leer, de un servidor Linux, de un Windows o de una web, y mira qué encuentra. En esa máquina no se instala ni se cambia nada.
 
 ## Las dos semanas
 

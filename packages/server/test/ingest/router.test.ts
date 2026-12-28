@@ -482,6 +482,12 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       const refused = await upload();
       expectProblem(refused, 429);
       expect(refused.headers['ratelimit-policy']).toBeDefined();
+
+      // To know which log a file is costs less, and a machine has many (S73).
+      const recognize = () =>
+        request(limited).post('/api/ingest/recognize').type('text/plain').send('');
+      for (let time = 0; time < 5; time += 1) await recognize().expect(200);
+      expectProblem(await recognize(), 429);
     });
   });
 });

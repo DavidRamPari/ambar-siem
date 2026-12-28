@@ -69,6 +69,45 @@ describe('a file in pieces', () => {
     expect(pieces.map(({ bytes }) => text(bytes))).toEqual(expected);
   });
 
+  it('gives the records of what Microsoft 365 exports, one in each line (S73)', async () => {
+    const records = Array.from({ length: 300 }, (_, n) => ({
+      Id: String(n),
+      Operation: 'UserLoggedIn',
+      Says: 'a "quoted" one, and\na line break; ñ',
+    }));
+    const quoted = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const table = (separator: string, names: string[], before = '') =>
+      `${before}${names.join(separator)}\r\n${records
+        .map((record) =>
+          names
+            .map((name) => (/AuditData/.test(name) ? quoted(JSON.stringify(record)) : 'x'))
+            .join(separator),
+        )
+        .join('\r\n')}`;
+    for (const file of [
+      table(',', ['RecordId', 'CreationDate', 'Operation', 'AuditData', 'AssociatedAdminUnits']),
+      `\uFEFF${table(';', ['RecordId', 'AuditData'])}\r\n`,
+      // What PowerShell writes, with every name between quotes.
+      table(',', ['"UserIds"', '"AuditData"'], '#TYPE Selected.Deserialized\r\n'),
+    ]) {
+      const pieces = await all(new Blob([file]), 1_000);
+      const lines = pieces
+        .map(({ bytes }) => text(bytes))
+        .join('')
+        .split('\n');
+      expect(lines.pop()).toBe('');
+      expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(records);
+      expect(pieces.at(-1)?.linesBefore).toBeLessThan(300);
+    }
+    // JSON with line breaks in it is one record all the same.
+    const spread = `AuditData\n${quoted(JSON.stringify(records[0], null, 2))}\n`;
+    const [piece] = await all(new Blob([spread]));
+    expect(JSON.parse(text(piece?.bytes ?? new Uint8Array()))).toEqual(records[0]);
+    // Another table is text like any other.
+    const [other] = await all(new Blob(['Name,Data\n1,2\n']));
+    expect(text(other?.bytes ?? new Uint8Array())).toBe('Name,Data\n1,2\n');
+  });
+
   it('fails on a compressed file that is broken', async () => {
     const broken = gzipSync(LOG).subarray(0, 200);
     await expect(all(new Blob([broken]))).rejects.toThrow();

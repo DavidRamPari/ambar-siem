@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { IngestSummary } from '@centinela/shared';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -151,6 +154,38 @@ describe('ingest page', () => {
     expect(screen.queryByText('2 files processed')).not.toBeInTheDocument();
   });
 
+  it('fits a hundred files, and puts first what nobody recognized (S73)', async () => {
+    const day = (n: number) => `2026-12-${String(n)}T06:25:01Z web-01 sshd[1]: Connection closed\n`;
+    const sent = takeUploads();
+    renderApp({ path: '/ingest', language: 'en' });
+    const one = (n: number) => new File([day(n)], `auth.log.${String(n)}`);
+    await choose(...Array.from({ length: 7 }, (_, n) => one(20 - n)));
+    expect(await screen.findByText('7 files, 385 B.')).toBeInTheDocument();
+    // What does not scroll takes no turn of the keyboard.
+    expect(files()).not.toHaveAttribute('tabindex');
+    await choose(new File(['a b c\n'], 'x.log', { lastModified: Date.parse('2026-12-16') }));
+    await typeOf('x.log');
+    expect(screen.getByText('8 files, 391 B.')).toHaveTextContent(
+      'One is not recognized: it is at the beginning.',
+    );
+    expect(files()).toHaveAttribute('tabindex', '0');
+    const names = () =>
+      within(files())
+        .getAllByRole('listitem')
+        .map((row) => row.querySelector('[title]')?.textContent);
+    const dates = [14, 15, 16, 17, 18, 19, 20].map((n) => `auth.log.${String(n)}`);
+    expect(names()).toEqual(['x.log', ...dates]);
+    // It stays there when somebody says which log it is, and goes when it is its turn.
+    await userEvent.selectOptions(await typeOf('x.log'), 'Syslog');
+    expect(names()[0]).toBe('x.log');
+    await press('Upload 8 files');
+    await result();
+    expect(sent.map(({ body }) => body.slice(8, 10).trim())).toEqual([
+      ...['14', '15', '', '16'],
+      ...['17', '18', '19', '20'],
+    ]);
+  });
+
   it('invents no machine and no time zone for a log (S71)', async () => {
     const sent = takeUploads();
     renderApp({ path: '/ingest', language: 'en' });
@@ -206,16 +241,56 @@ describe('ingest page', () => {
   it('says of what is no text what it is (S72)', async () => {
     renderApp({ path: '/ingest', language: 'en' });
     await choose(
-      new File(['ElfFile\0\0\0\0'], 'Security.evtx'),
       new File([new Uint8Array([80, 75, 3, 4, 0, 0])], 'logs.zip'),
       new File([], 'empty.log'),
       new File([new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2])], 'auth.log.2.gz'),
     );
     await waitFor(() => expect(rowOf('auth.log.2.gz')).toHaveTextContent('could not be read'));
-    expect(rowOf('Security.evtx')).toHaveTextContent('event log of Windows in its own format');
     expect(rowOf('logs.zip')).toHaveTextContent('It is not text.');
     expect(rowOf('empty.log')).toHaveTextContent('It is empty.');
     expect(within(files()).queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('takes the event log of Windows as it is, and what Microsoft 365 exports (S73)', async () => {
+    const sent = takeUploads();
+    renderApp({ path: '/ingest', language: 'en' });
+    const evtx = gunzipSync(readFileSync(join(import.meta.dirname, 'evtx/sysmon.evtx.gz')));
+    await choose(new File([new Uint8Array(evtx)], 'Sysmon.evtx'));
+    expect(await typeOf('Sysmon.evtx')).toHaveValue('sysmon');
+    // Each event says its machine.
+    expect(screen.getByLabelText('Host')).not.toBeRequired();
+    const record = JSON.stringify({ Workload: 'Exchange', Operation: 'New-InboxRule' });
+    const table = `RecordId,AuditData\r\n1,"${record.replaceAll('"', '""')}"\r\n`;
+    await choose(new File([table], 'AuditLog.csv'));
+    expect(await typeOf('AuditLog.csv')).toHaveValue('m365_audit');
+    expect(screen.getByText(/^Microsoft 365 is not a machine/)).toBeVisible();
+    await press('Upload 2 files');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Microsoft 365 is not a machine/);
+    await userEvent.type(screen.getByLabelText('Host'), 'contoso');
+    await press('Upload 2 files');
+    await result();
+    const bodies = sent.map(({ body }) => body.trim().split('\n'));
+    expect(bodies.find((lines) => lines.length === 1)).toEqual([record]);
+    const events = bodies.find((lines) => lines.length === 3) ?? [];
+    expect(events.map((line) => (JSON.parse(line) as { Event: object }).Event)).toHaveLength(3);
+  });
+
+  it('says where the logs of each system are (S73)', async () => {
+    const user = userEvent.setup();
+    renderApp({ path: '/ingest', language: 'en' });
+    const from = within(await screen.findByRole('group', { name: 'Where they come from' }));
+    expect(screen.getByText('/var/log/auth.log*')).toBeInTheDocument();
+    await user.click(from.getByRole('button', { name: 'Windows' }));
+    expect(screen.queryByText('/var/log/auth.log*')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Copy: wevtutil' }));
+    const commands = await navigator.clipboard.readText();
+    expect(commands).toContain('\nwevtutil epl Security Security.evtx /ow:true\n');
+    // The one name with a space.
+    expect(commands).toContain(
+      'epl "Microsoft-Windows-Windows Defender/Operational" Defender.evtx',
+    );
+    await user.click(from.getByRole('button', { name: 'Microsoft 365' }));
+    expect(screen.getByText(/In Microsoft Purview, open Audit/)).toBeInTheDocument();
   });
 
   it('takes the files that are dropped anywhere, and opens none (S72)', async () => {

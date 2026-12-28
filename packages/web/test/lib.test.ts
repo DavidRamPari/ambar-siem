@@ -132,6 +132,23 @@ describe('formatting', () => {
     expect(createFormatters('es-419').dateTime(iso)).toMatch(/oct/);
   });
 
+  it('says the year of what is not of these months (S73)', () => {
+    const DAY = 86_400_000;
+    const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+    for (const locale of ['en-US', 'es-419']) {
+      const format = createFormatters(locale);
+      for (const say of [
+        (iso: string) => format.shortDateTime(iso),
+        (iso: string) => format.eventTime(iso),
+      ]) {
+        expect(say(ago(200))).not.toMatch(/\d{4}/);
+        for (const days of [400, 2_000, -400]) {
+          expect(say(ago(days))).toContain(String(new Date(ago(days)).getFullYear()));
+        }
+      }
+    }
+  });
+
   it('writes the time as the logs do, on the 24-hour clock, in both languages (S50b-01)', () => {
     // Local times: 00:05 and 15:09 wherever the test runs.
     const midnight = new Date(2026, 9, 25, 0, 5, 7).toISOString();

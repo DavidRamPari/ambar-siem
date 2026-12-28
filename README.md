@@ -106,7 +106,7 @@ Sign in as admin / centinela-dev (development credentials).
 Open <http://localhost:8080> and sign in as `admin` with the password `centinela-dev`. The language of the dashboard is changed in the sidebar (Preferences). The data ends at the current hour: choose **Last 7 days** to see every scenario. `--wait` returns only when PostgreSQL and the server are healthy (migrations applied), so nothing races the database start-up.
 
 - Running the demo again refuses to load a second copy. To begin again, delete the database with `docker compose down -v` and repeat the last two commands.
-- To see what it finds in logs of your own, open **Ingest** and drop them there: an `auth.log`, the access log of a web server, also rotated and compressed. Nothing is installed on the machine that they come from.
+- To see what it finds in logs of your own, open **Ingest** and drop them there: an `auth.log`, the access log of a web server, also rotated and compressed, or the event log of a Windows (`.evtx`). Nothing is installed on the machine that they come from.
 - To watch a live alert arrive, keep the dashboard open and send twelve failed SSH sign-ins followed by a successful one from the same address:
 
   ```bash

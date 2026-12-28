@@ -80,6 +80,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S70 | A long text is read whole | S13, S30, S69 | done (PR #115) |
 | S71 | The other browsers | S50, S54, S67 | done (PR #119) |
 | S72 | The logs that one already has | S1, S50, S71 | done (PR #120) |
+| S73 | The files that are not lines | S13, S17, S72 | done (PR #124) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2022,3 +2023,29 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S72.** The `.evtx` files of Windows, and the export of Microsoft 365.
+
+## S73 — The files that are not lines
+
+**Depends on.** S13, whose parser takes the events of Windows, S17, which takes the ones of Microsoft 365, and S72, whose page it completes ([decisions/S73.md](decisions/S73.md)).
+
+**Owns.** `packages/web/src/features/ingest/evtx/`, `packages/web/src/features/ingest/table.ts`, `packages/web/test/evtx/`, and `docs/decisions/S73.md`.
+
+**Goal.** Whoever has the event log of a Windows, or what Microsoft 365 exports, drops it on the page as it is.
+
+**Build.**
+
+1. A reader of `.evtx` in the browser, with no library, which sends each event as the JSON that the parser of Windows takes.
+2. The records of the table that Purview or PowerShell exports.
+3. Where to find them, for each system.
+4. What came out of trying it with the logs of 278 attacks.
+
+**Acceptance.**
+
+- The logs with which SigmaHQ tests its rules give the same events as the JSON that it keeps beside them, and each one raises the alert of its rule.
+- The events of the 278 logs are the ones that another reader finds, and the matches of the rules are the ones that another engine finds, or somebody can say why not.
+- A file that is broken or made to do harm costs at most its own events, and the result says how many.
+- A hundred files fit in the page.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S73.** The network connections of the Security log, and PowerShell's older log.

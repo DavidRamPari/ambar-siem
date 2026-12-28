@@ -352,7 +352,7 @@ describe("windows_event: Fluent Bit's shape", () => {
     ).toBe('2026-10-22T02:14:07.501Z');
   });
 
-  it('classifies a record whose data came without names, and keeps no data field', () => {
+  it('classifies a record whose data came without names, and keeps them together', () => {
     const event = parse(
       fluentBit(4625, FAILED_LOGON_TYPED, { inserts: true, keywords: '0x8010000000000000' }),
     );
@@ -360,6 +360,8 @@ describe("windows_event: Fluent Bit's shape", () => {
     expect(event.user).toBeUndefined();
     expect(event.fields.TargetUserName).toBeUndefined();
     expect(event.fields.EventID).toBe(4625);
+    // What Windows calls `Data` when it has no names (S73).
+    expect(event.fields.Data).toBe(Object.values(FAILED_LOGON_TYPED).join('\n'));
   });
 
   it('reads a record whose Keywords Fluent Bit wrote as the number 0 (none in the event)', () => {
@@ -916,6 +918,56 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
       { product: 'windows', service: 'servicebus-client' },
       { product: 'windows', service: 'microsoft-servicebus-client' },
     ]);
+  });
+
+  it('reads data without names as Windows wrote it, whoever read the log (S73)', () => {
+    const path = 'C:\\Program Files\\Google\\Update\\1.3.33.23\\GoogleUpdateHelper.msi';
+    const values = [path, '2128', '(NULL)', ''];
+    const from = { provider: 'MsiInstaller', channel: 'Application' };
+    const text = values.join('\n');
+    for (const line of [
+      nested(1040, { Data: values, Binary: null }, from),
+      nested(1040, { Data: { '#text': values } }, from),
+      fluentBit(1040, { ...values }, { ...from, inserts: true }),
+    ]) {
+      const event = parse(line);
+      // As JSON it would have each `\\` twice, and be a share of the network for a rule.
+      expect(event.fields.Data).toBe(text);
+      expect(event.logsources).toEqual([{ product: 'windows', service: 'application' }]);
+    }
+    expect(parse(nested(1040, { Data: 'one' }, from)).fields.Data).toBe('one');
+    // An object without texts is JSON, as it always was, and one with no end is nothing.
+    expect(parse(nested(1040, { Data: { a: 1 } }, from)).fields.Data).toBe('{"a":1}');
+    const deep = `${'['.repeat(20_000)}${']'.repeat(20_000)}`;
+    const line = nested(1040, { Data: 'DEEP' }, from).replace('"DEEP"', deep);
+    expect(typeof parse(line).fields.Data).toBe('string');
+  });
+
+  it('gives what the Application log says with names in one text too (S73)', () => {
+    const from = { provider: 'Application Error', channel: 'Application' };
+    const said = { AppName: 'MsMpEng.exe', AppVersion: '4.18', ModuleName: 'mpengine.dll' };
+    const text = 'MsMpEng.exe\n4.18\nmpengine.dll';
+    expect(parse(nested(1000, said, from)).fields).toMatchObject({ ...said, Data: text });
+    const list = Object.entries(said).map(([Name, value]) => ({
+      '#attributes': { Name },
+      '#text': value,
+    }));
+    expect(parse(nested(1000, { Data: list }, from)).fields).toMatchObject({ ...said, Data: text });
+    // The other logs have only their names.
+    expect(parse(nested(7045, { ServiceName: 'x' }, { channel: 'System' })).fields.Data).toBe(
+      undefined,
+    );
+  });
+
+  it('takes away the spaces with which Windows fills a logon process (S73)', () => {
+    for (const [written, name] of [
+      ['NtLmSsp ', 'NtLmSsp'],
+      ['Advapi  ', 'Advapi'],
+      ['Kerberos', 'Kerberos'],
+    ]) {
+      const event = parse(nested(4624, { LogonProcessName: written, LogonType: '3' }));
+      expect(event.fields.LogonProcessName).toBe(name);
+    }
   });
 
   it('keeps the log a 104 event names as Channel, and its own channel apart', () => {

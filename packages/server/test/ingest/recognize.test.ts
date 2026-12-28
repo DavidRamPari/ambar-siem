@@ -51,6 +51,36 @@ describe('which log a file is', () => {
     );
   });
 
+  it('tells what Sysmon writes from any other log of Windows (S73)', () => {
+    const event = (Channel: string, Name: string, EventID: number) =>
+      JSON.stringify({
+        Event: {
+          System: {
+            Provider: { '#attributes': { Name } },
+            EventID,
+            Channel,
+            Computer: 'ws-0187',
+            TimeCreated: { '#attributes': { SystemTime: '2026-12-21T14:03:12.1234567Z' } },
+          },
+          EventData: { Image: 'C:\\Windows\\System32\\cmd.exe' },
+        },
+      });
+    const sysmon = event(
+      'Microsoft-Windows-Sysmon/Operational',
+      'Microsoft-Windows-Sysmon',
+      // One that Ámbar knows nothing about.
+      999,
+    );
+    const cleared = event('System', 'Microsoft-Windows-Eventlog', 104);
+    expect(recognize(sysmon).source).toBe('sysmon');
+    // Taken for Sysmon's, no rule would look at it.
+    expect(recognize(cleared).source).toBe('windows_event');
+    expect(recognize([sysmon, sysmon, cleared].join('\n')).source).toBe('windows_event');
+    // The flat one of a shipper does not say of whom it is.
+    const flat = { EventID: 1, UtcTime: '2026-10-21 14:41:10.004', Image: 'C:\\x.exe' };
+    expect(recognize(JSON.stringify(flat)).source).toBe('sysmon');
+  });
+
   it.each<[string, string, SourceType]>([
     [
       'a FortiGate',

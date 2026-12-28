@@ -421,10 +421,10 @@ describe('sysmon parser: hostile and malformed input', () => {
     expect(event.message).not.toContain('\u0000');
   });
 
-  it('turns objects and arrays in event data into JSON text', () => {
+  it('turns objects in event data into JSON text, and lists into their texts', () => {
     const event = parse(flat({ ...PROCESS_DATA, Details: { a: [1, 2] }, List: ['x', 'y'] }));
     expect(event.fields.Details).toBe('{"a":[1,2]}');
-    expect(event.fields.List).toBe('["x","y"]');
+    expect(event.fields.List).toBe('x\ny');
   });
 
   it('survives values nested too deeply to serialize again', () => {
