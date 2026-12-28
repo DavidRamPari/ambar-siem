@@ -244,14 +244,46 @@ export const JOURNAL_TIME_KEY = 'date';
 export const JOURNAL_OWN_ENTRIES = `_EXE ^${FLUENT_BIT_LINUX_PROGRAM}`;
 
 /**
+ * What an entry of the journal holds at most: the bytes of each text, those of all the names and
+ * texts of an entry together, and those of each text that a program wrote in an entry that is
+ * still longer. Fluent Bit writes a byte as up to six characters (a control character is
+ * `\u0001`), and the server reads a line of the journal of up to `MAX_JSON_LINE_LENGTH`
+ * characters, a megabyte: six times `JOURNAL_ENTRY_BYTES` is under it, with room for what goes
+ * between the fields. The last one is what the server keeps of a message.
+ */
+export const JOURNAL_TEXT_BYTES = 65_536;
+export const JOURNAL_ENTRY_BYTES = 131_072;
+export const JOURNAL_WRITTEN_BYTES = 8_192;
+
+/**
+ * What the parser reads of what a program writes in its entry (`parsers/journald.ts`). The fields
+ * that begin with `_` are written by journald and by nobody else, and all of them stay.
+ */
+export const JOURNAL_WRITTEN_FIELDS = [
+  'MESSAGE',
+  'PRIORITY',
+  'SYSLOG_FACILITY',
+  'SYSLOG_IDENTIFIER',
+  'SYSLOG_PID',
+  'SYSLOG_TIMESTAMP',
+] as const;
+
+/**
  * What keeps an entry of the journal from being endless (S69). Any user of a machine can write one
  * of a hundred megabytes, and one that does not compress is read whole. Fluent Bit then needs ten
  * times that in memory to send it, and what others wrote beside it waits or is lost. So each text
- * goes on up to 64 KB, a field that comes several times once, which is what the parser reads, and
- * of an entry that is still long only what journald and syslog say of it. Who wrote it, which
- * nobody but journald can say, always stays.
+ * goes on up to 64 KB, and a field that comes several times once, which is what the parser reads.
+ * Of an entry that is still long, only what journald says of it and the fields that the parser
+ * reads of what its program wrote go on; and when even those are long, only the beginning of
+ * these last ones. Who wrote it, which nobody but journald can say, always stays whole.
+ *
+ * Until the connect-and-leave review, every field whose name begins with `SYSLOG_` stayed, and
+ * any user can write a thousand of them: such an entry went on with 64 MB, and the server, which
+ * reads no line of the journal of more than a megabyte, did not make an event of it. The bound was
+ * also in bytes, and 180 KB of control characters are more than a megabyte once written.
  */
 const SHORTEN_ENTRIES = [
+  `local written = { ${JOURNAL_WRITTEN_FIELDS.map((name) => `${name} = true`).join(', ')} }`,
   'function shorten(tag, timestamp, record)',
   '  local changed, size = false, 0',
   '  for name, value in pairs(record) do',
@@ -260,17 +292,27 @@ const SHORTEN_ENTRIES = [
   '      record[name], changed = value, true',
   '    end',
   '    if type(value) == "string" then',
-  '      if #value > 65536 then',
-  '        value = value:sub(1, 65536)',
+  `      if #value > ${JOURNAL_TEXT_BYTES} then`,
+  `        value = value:sub(1, ${JOURNAL_TEXT_BYTES})`,
   '        record[name], changed = value, true',
   '      end',
-  '      size = size + #value',
+  '      size = size + #name + #value',
   '    end',
   '  end',
-  '  if size > 262144 then',
-  '    for name in pairs(record) do',
-  '      if not (name:find("^_") or name:find("^SYSLOG_") or name == "MESSAGE" or name == "PRIORITY") then',
+  `  if size > ${JOURNAL_ENTRY_BYTES} then`,
+  '    size = 0',
+  '    for name, value in pairs(record) do',
+  '      if name:sub(1, 1) ~= "_" and not written[name] then',
   '        record[name], changed = nil, true',
+  '      elseif type(value) == "string" then',
+  '        size = size + #name + #value',
+  '      end',
+  '    end',
+  '  end',
+  `  if size > ${JOURNAL_ENTRY_BYTES} then`,
+  '    for name, value in pairs(record) do',
+  `      if written[name] and type(value) == "string" and #value > ${JOURNAL_WRITTEN_BYTES} then`,
+  `        record[name], changed = value:sub(1, ${JOURNAL_WRITTEN_BYTES}), true`,
   '      end',
   '    end',
   '  end',
