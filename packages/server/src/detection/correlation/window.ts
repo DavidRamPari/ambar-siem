@@ -33,18 +33,19 @@ export class Window {
   constructor(readonly clock: number) {}
 
   add({ type }: CompiledCorrelation, match: CorrelationMatch, value: string | undefined): void {
+    const { times = 1 } = match;
     this.start = Math.min(this.start, match.time);
     this.newest = Math.max(this.newest, match.time);
-    this.matches += 1;
+    this.matches += times;
     if (type === 'temporal' || type === 'value_count') {
       // One more than a rule can ask for is enough to know that there are more.
       const named = type === 'temporal' ? match.ruleId : (value ?? '');
       if (this.distinct.size <= MAX_KEPT) this.distinct.add(named);
     } else {
       const number = numberOf(value) ?? 0;
-      this.sum += number;
+      this.sum += number * times;
       if (type === 'value_median' || type === 'value_percentile') {
-        (this.numbers ??= new Numbers()).add(number);
+        for (let i = 0; i < times; i += 1) (this.numbers ??= new Numbers()).add(number);
       }
     }
     this.refs.push(...match.events);

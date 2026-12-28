@@ -81,7 +81,7 @@ export class TallyState implements CorrelationWindows {
 
   add(match: CorrelationMatch, clock: number = match.time): readonly CorrelationFiring[] {
     const { rule } = this;
-    const { time, events } = match;
+    const { time, times = 1, events } = match;
     const said = readMatch(rule, match);
     if (said === null) return NONE;
     const sums = rule.type === 'value_sum';
@@ -104,7 +104,7 @@ export class TallyState implements CorrelationWindows {
     const { steps, last } = group;
     let at = steps.length;
     while (at > 0 && (steps[at - 1]?.time ?? 0) > time) at -= 1;
-    steps.splice(at, 0, { time, matches: 1, sum: number });
+    steps.splice(at, 0, { time, matches: times, sum: number * times });
     steps.splice(
       0,
       steps.findIndex((step) => step.time >= start),

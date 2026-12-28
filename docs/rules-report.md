@@ -117,7 +117,7 @@ None.
 
 ## Rules for no product
 
-SigmaHQ writes these for any product, with names of its own for the fields. The events of the sources below answer to them ([ARCHITECTURE §5.10](ARCHITECTURE.md#510-what-the-rules-call-a-field-s25)). A rule that asks for a field that none of them has can only match by something else that it looks for. The rules for a web server are not here, because Ámbar reads those logs with the names that the rules use.
+SigmaHQ writes these for any product, with names of its own for the fields. The events of the sources below answer to them ([ARCHITECTURE §5.10](ARCHITECTURE.md#510-what-the-rules-call-a-field-s25)). A rule that asks for a field that none of them has can only match by something else that it looks for. Each rule for a web server is tried with the lines that nginx, Apache, Caddy and Traefik write (S75).
 
 | Category | Rules | Sources | Fields that none of them has |
 | --- | ---: | --- | --- |
@@ -125,7 +125,8 @@ SigmaHQ writes these for any product, with names of its own for the fields. The 
 | `dns` | 11 | `fortigate`, `windows_event`, `sysmon` | — |
 | `firewall` | 1 | `fortigate` | — |
 | `proxy` | 55 | `fortigate` | `cs-cookie` (1) |
-| **Total** | **76** | | |
+| `webserver` | 89 | `nginx_access`, `apache_access`, `caddy_access`, `traefik_access` | `cs-content-type` (1) |
+| **Total** | **165** | | |
 
 ## Linux rules that read the parent process
 

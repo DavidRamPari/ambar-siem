@@ -10,6 +10,7 @@ import {
   type WebLogSource,
 } from '@centinela/shared';
 import type { IngestContext, ParseResult } from '../../pipeline/types.js';
+import { addressRead } from './address.js';
 import {
   buildEvent,
   LOG_FLAGS_FIELD,
@@ -191,6 +192,7 @@ export function webEvent(
     'url.query': request?.query,
     'url.original': request?.target,
     'url.query_decoded': request?.query === undefined ? undefined : decodeQuery(request.query),
+    'url.decoded': request && addressRead(request.stem, request.query),
     'http.response.status_code': status,
     'http.response.body.bytes': bytes,
     'http.request.referrer': referer,

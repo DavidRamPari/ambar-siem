@@ -82,6 +82,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S72 | The logs that one already has | S1, S50, S71 | done (PR #120) |
 | S73 | The files that are not lines | S13, S17, S72 | done (PR #124) |
 | S74 | Nothing stops it for good | S59, S68, S73 | done (PR #126) |
+| S75 | The rules of the web, on what a web server writes | S1, S25, S68 | done (PR #127) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2077,3 +2078,28 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S74.** A server that falls because it has no memory left, and the collector of syslog.
+
+## S75 — The rules of the web, on what a web server writes
+
+**Depends on.** S1, which reads the logs of the web servers, and S25, where a rule and a log can have two names for one thing ([decisions/S75.md](decisions/S75.md)).
+
+**Owns.** `packages/server/src/parsers/web/address.ts`, what is of web servers in `packages/server/src/detection/mapping.ts`, `packages/server/test/samples/web-lines.ts`, `packages/server/test/detection/web-rules.test.ts`, and `docs/decisions/S75.md`.
+
+**Goal.** Every rule for a web server sees what it looks for in the log of a real one, however it is written.
+
+**Build.**
+
+1. `cs-uri-query` is for the rules what comes after the `?` and also the whole address.
+2. An address is looked at as it came and as a server reads it, also the one of a FortiGate.
+3. The test events of every guide of these rules, written as each server writes them.
+4. A line that rsyslog folded counts for what it says.
+
+**Acceptance.**
+
+- Each rule for a web server matches the lines of what it looks for, in the four logs, or the test says what those logs do not have.
+- None matches the examples that its guide leaves out.
+- Each attack is seen in eight other ways of asking for the same.
+- 24 wrong passwords that rsyslog folded in eight lines raise the alert of a brute force.
+- No gate drops.
+
+**Not in S75.** The error logs, and an injection with a method that is not GET.
