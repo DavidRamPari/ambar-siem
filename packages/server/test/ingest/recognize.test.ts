@@ -1,6 +1,7 @@
 /** Which log a file is, by its first lines (S72): what real servers wrote, and what is no log. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { generate } from '@centinela/loggen';
 import { recognizedLogSchema, type SourceType } from '@centinela/shared';
 import request from 'supertest';
@@ -21,22 +22,50 @@ const written = (file: string) =>
     .filter((line) => !line.startsWith('#'))
     .join('\n');
 
+/** What real servers wrote, the name of its file and which log it is. */
+const REAL: Array<[string, string, SourceType]> = [
+  ['recorded/ubuntu-24.04-auth.log', 'auth.log', 'linux_auth'],
+  ['recorded/ubuntu-24.04-journal.ndjson', 'journal.json', 'journald'],
+  ['recorded/ubuntu-24.04-sysmon.log', 'syslog', 'sysmon_linux'],
+  ['web/written/npm-proxy.txt', 'proxy-host-1_access.log', 'nginx_access'],
+  ['web/written/caddy.txt', 'access.log', 'caddy_access'],
+  ['web/written/traefik.txt', 'access.log', 'traefik_access'],
+  ['web/written/traefik-text.txt', 'access.log', 'traefik_access'],
+  // nginx reads these too, so the name of the file says whose they are.
+  ['web/written/apache-vhosts.txt', 'other_vhosts_access.log', 'apache_access'],
+  ['web/written/apache-common.txt', 'ssl_access_log', 'apache_access'],
+  // Without that name they are the ones of nginx.
+  ['web/written/apache-vhosts.txt', 'access.log', 'nginx_access'],
+];
+
 describe('which log a file is', () => {
-  it.each<[string, string, SourceType]>([
-    ['recorded/ubuntu-24.04-auth.log', 'auth.log', 'linux_auth'],
-    ['recorded/ubuntu-24.04-journal.ndjson', 'journal.json', 'journald'],
-    ['recorded/ubuntu-24.04-sysmon.log', 'syslog', 'sysmon_linux'],
-    ['web/written/npm-proxy.txt', 'proxy-host-1_access.log', 'nginx_access'],
-    ['web/written/caddy.txt', 'access.log', 'caddy_access'],
-    ['web/written/traefik.txt', 'access.log', 'traefik_access'],
-    ['web/written/traefik-text.txt', 'access.log', 'traefik_access'],
-    // nginx reads these too, so the name of the file says whose they are.
-    ['web/written/apache-vhosts.txt', 'other_vhosts_access.log', 'apache_access'],
-    ['web/written/apache-common.txt', 'ssl_access_log', 'apache_access'],
-  ])('knows what a real server wrote in %s', (file, name, source) => {
+  it.each(REAL)('knows what a real server wrote in %s', (file, name, source) => {
     const found = recognize(written(file), name);
     expect(found.source).toBe(source);
     expect(found.read).toBeGreaterThan(0);
+  });
+
+  it.each(REAL)('knows it with the line ends of Windows too (%s, %s)', (file, name, source) => {
+    // A file that went through Windows has a carriage return before each line end: an auth.log
+    // was no log, and an access log of nginx was the one of Traefik (unseen review, R11).
+    const found = recognize(written(file).replaceAll('\n', '\r\n'), name);
+    expect(found.source).toBe(source);
+    expect(found).toEqual(recognize(written(file), name));
+  });
+
+  it.each([
+    ['saved on Windows', '{\r\n  "name": "ambar",\r\n  "version": "0.4.2"\r\n}\r\n', 4],
+    ['with carriage returns alone', '{\r  "name": "ambar",\r  "version": "0.4.2"\r}\r', 1],
+  ])('says of a file of JSON %s that it is no log, and ends', (_how, document, lines) => {
+    // Every parser reads its lines, which begin like JSON and have a space that JSON does not
+    // know (S68-R01). Nothing in this thread can stop a reading that goes on for ever, so the
+    // engine does.
+    const found: unknown = runInNewContext(
+      'read()',
+      { read: () => recognize(document, 'package.json') },
+      { timeout: 60_000 },
+    );
+    expect(found).toEqual({ source: null, lines, read: 0, from: null });
   });
 
   it('knows every file of the demonstration', () => {

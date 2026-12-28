@@ -23,6 +23,7 @@
  */
 import { closeJson } from '../parsers/json-line.js';
 import type { ParserInput, IngestSummary } from '../pipeline/types.js';
+import { withoutCarriageReturn } from './lines.js';
 
 export type BodyFormat = 'text' | 'ndjson';
 
@@ -63,6 +64,18 @@ export interface DecodedBody {
 
 type Decoded = { ok: true; text: string; file?: string } | { ok: false; reason: string };
 
+/**
+ * A text of NDJSON as one line. A line is always one physical line: newlines would shift line
+ * numbers. The line breaks at its end are where it ends, as a shipper may send them, and the ones
+ * inside it mean the same as a space. A loop for the end, and no regex: `[\r\n]+$` would scan
+ * again a long run of them in the middle of a text at every start.
+ */
+function oneLine(text: string): string {
+  let end = text.length;
+  while (end > 0 && (text[end - 1] === '\n' || text[end - 1] === '\r')) end -= 1;
+  return (end === text.length ? text : text.slice(0, end)).replace(/[\r\n]+/g, ' ');
+}
+
 function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
   let value: unknown;
   try {
@@ -71,9 +84,8 @@ function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
     return { ok: false, reason: INVALID_NDJSON_REASON };
   }
   if (typeof value === 'string') {
-    // A line is always one physical line: newlines would shift line numbers. Newlines
-    // between tokens of a JSON text mean the same as spaces, so an object survives too.
-    const line = value.replace(/[\r\n]+/g, ' ');
+    // Newlines between tokens of a JSON text mean the same as spaces, so an object survives too.
+    const line = oneLine(value);
     return line.trim() === ''
       ? { ok: false, reason: INVALID_NDJSON_REASON }
       : { ok: true, text: line };
@@ -89,7 +101,7 @@ function decodeNdjsonLine(text: string, input: ParserInput): Decoded {
   }
   return {
     ok: true,
-    text: message.replace(/[\r\n]+/g, ' '),
+    text: oneLine(message),
     ...(typeof file === 'string' && file !== '' && file.length <= MAX_FILE_LENGTH ? { file } : {}),
   };
 }
@@ -153,8 +165,9 @@ export class DeliveryReader {
 
   /** The line that ended, or as much of it as is read. */
   #take(): void {
-    const line = this.#line;
     const cut = this.#cut;
+    // What is at the end of a line that was cut is not where it ended.
+    const line = cut ? this.#line : withoutCarriageReturn(this.#line);
     this.#line = '';
     this.#cut = false;
     this.#count += 1;
