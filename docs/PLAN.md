@@ -83,6 +83,8 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S73 | The files that are not lines | S13, S17, S72 | done (PR #124) |
 | S74 | Nothing stops it for good | S59, S68, S73 | done (PR #126) |
 | S75 | The rules of the web, on what a web server writes | S1, S25, S68 | done (PR #127) |
+| S76 | The rules of Windows and Linux, on what comes from one | S13, S15, S75 | done (PR #129) |
+| S77 | The same attack, with another method or behind a long line | S70, S75 | done (PR #130) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2103,3 +2105,48 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S75.** The error logs, and an injection with a method that is not GET.
+
+## S76 — The rules of Windows and Linux, on what comes from one
+
+**Depends on.** S13 and S15, which read Windows and the journal, and S75, which tried the rules of the web in this way ([decisions/S76.md](decisions/S76.md)).
+
+**Owns.** `packages/server/test/samples/guide-events.ts`, `windows-lines.ts` and `linux-lines.ts` beside it, `packages/server/test/detection/system-rules.test.ts`, what it needs in `packages/server/src/parsers/windows` and `packages/server/src/detection`, and `docs/decisions/S76.md`.
+
+**Goal.** Every rule for Windows and for Linux sees what it looks for in an event as it comes.
+
+**Build.**
+
+1. The test events of every guide of these rules, written as Fluent Bit, a file of events, auth.log, the journal, the collector and Sysmon for Linux have them.
+2. The logs of Windows by the names that Windows gives them.
+3. What a rule asks for and no field had: the level, the keywords, the text, and what sudo calls its own parts.
+
+**Acceptance.**
+
+- Each rule with a guide matches the lines of what it looks for, however they come, or the test says what they do not have.
+- None matches what its guide leaves out.
+- No gate drops.
+
+**Not in S76.** Ámbar's own rules, and logs that the panel does not offer.
+
+## S77 — The same attack, with another method or behind a long line
+
+**Depends on.** S70, which made the fields long enough, and S75, where a rule looks at an address in every way that a server reads it ([decisions/S77.md](decisions/S77.md)).
+
+**Owns.** What is of the method in `packages/server/src/detection/mapping.ts` and `why.ts`, the whole line in `packages/server/src/parsers/common.ts`, `packages/server/test/parsers/long-text.test.ts`, and `docs/decisions/S77.md`.
+
+**Goal.** Two ways to pass unseen that cost nothing to whoever uses them are closed.
+
+**Build.**
+
+1. A request that asks for something in its address counts as a `GET` for a rule, whatever its method.
+2. The reason of an alert says the method that there was.
+3. A line of text longer than its message is a field.
+
+**Acceptance.**
+
+- Each rule that asks for a `GET` sees its attack with six other methods.
+- A command behind 9,000 characters raises its alert from auth.log, the journal and the collector.
+- What a site asks for each day raises nothing with `POST` nor `HEAD`.
+- No gate drops.
+
+**Not in S77.** What is in the body of a request.

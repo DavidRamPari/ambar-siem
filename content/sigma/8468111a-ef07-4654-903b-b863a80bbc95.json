@@ -79,7 +79,7 @@
       {
         "description": "Edge writes the Zone.Identifier ADS for a downloaded VHDX",
         "event": {
-          "EventID": 15,
+          "EventID": 11,
           "Computer": "WS-0207.andes.example.com",
           "User": "ANDES\\mgarcia",
           "Image": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",

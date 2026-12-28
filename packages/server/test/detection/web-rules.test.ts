@@ -65,6 +65,20 @@ const LACKING: ReadonlyArray<readonly [rule: string, logs: readonly WebLogSource
     ],
   ];
 
+/**
+ * What these guides leave out is the same attack with a `POST`, because their rule asks for a
+ * `GET`. The server answers both, and here both are seen (S77).
+ */
+const WITH_POST = [
+  'web_cve_2020_28188_terramaster_rce_exploit.yml',
+  'web_cve_2021_2109_weblogic_rce_exploit.yml',
+  'web_cve_2022_46169_cacti_exploitation_attempt.yml',
+  'web_cve_2023_23752_joomla_exploit_attempt.yml',
+  'web_cve_2023_25157_geoserver_sql_injection.yml',
+  'web_cve_2023_25717_ruckus_wireless_admin_exploit_attempt.yml',
+  'web_win_webshells_in_access_logs.yml',
+];
+
 describe('the rules for a web server', () => {
   it('match the lines of what they look for, in the log of each server', () => {
     const blind = new Set<string>();
@@ -85,13 +99,17 @@ describe('the rules for a web server', () => {
 
   it('do not match the ones that their guides leave out', () => {
     const wrong: string[] = [];
+    const posted = new Set<string>();
     for (const { rule, ruleId, matches, description, request } of guides) {
       if (matches || request === null) continue;
       for (const source of WEB_LOG_SOURCES) {
-        if (sees(ruleId, eventOf(source, request))) wrong.push(`${rule}: ${description}`);
+        if (!sees(ruleId, eventOf(source, request))) continue;
+        if (WITH_POST.includes(rule) && request.method === 'POST') posted.add(rule);
+        else wrong.push(`${rule}: ${description}`);
       }
     }
     expect(wrong).toEqual([]);
+    expect([...posted].sort()).toEqual(WITH_POST);
   });
 
   it('lose nothing to the prefilter, whichever of the values it is about', () => {
@@ -341,6 +359,52 @@ describe('an attack that is asked for in another way', () => {
     });
   });
 
+  it.each(['POST', 'HEAD', 'OPTIONS', 'PUT', 'GE.T', 'get'])(
+    'is seen with any method, for what it asks for in its address: %s (S77)',
+    (method) => {
+      const lost = new Set<string>();
+      let others = 0;
+      for (const { rule, ruleId, matches, request } of guides) {
+        if (!matches || request?.method !== 'GET' || !request.target.includes('?')) continue;
+        if (!sees(ruleId, eventOf('nginx_access', request))) continue;
+        others += 1;
+        if (!sees(ruleId, eventOf('nginx_access', { ...request, method }))) lost.add(rule);
+      }
+      expect([...lost]).toEqual([]);
+      expect(others).toBeGreaterThan(50);
+    },
+  );
+
+  it('says which method it was, and what a rule took it for (S77)', () => {
+    const target = '/p.php?id=1%20UNION%20SELECT%201';
+    const event = (method: string) =>
+      eventOf('nginx_access', { method, target, status: 200, host: 'w.example' });
+    const reasonOf = (method: string) => {
+      const rule = matching(event(method)).find(({ meta }) => meta.title.startsWith('SQL Inj'));
+      const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
+      if ('error' in parsed) throw new Error(parsed.error);
+      const { detection } = parsed.doc as { detection: Record<string, unknown> };
+      return whyMatched(ruleParts(detection), event(method))?.reasons.find(
+        ({ field }) => field === 'cs-method',
+      );
+    };
+    const says = (text: string, hit: boolean) => ({ said: [{ text, hit }] });
+    expect(reasonOf('POST')).toMatchObject({
+      ...{ kind: 'counts-as', wanted: ['GET'], from: [] },
+      ...says('POST', false),
+    });
+    expect(reasonOf('GET')).toMatchObject({ kind: 'is', wanted: ['GET'], ...says('GET', true) });
+  });
+
+  it('is not a GET for asking for nothing in its address', () => {
+    const view = (method: string, target: string) =>
+      new EventView(eventOf('nginx_access', { method, target, status: 200, host: 'w.example' }));
+    expect(view('POST', '/login').reading('cs-method')?.values).toEqual(['POST']);
+    expect(view('POST', '/login?').reading('cs-method')?.values).toEqual(['POST']);
+    expect(view('POST', '/login?next=/').reading('cs-method')?.values).toEqual(['POST', 'GET']);
+    expect(view('GET', '/login?next=/').reading('cs-method')?.values).toEqual(['GET']);
+  });
+
   it('leaves alone what a site asks for each day', () => {
     for (const target of [
       ...['/', '/index.php', '/static/js/app.4f1c.js', '/img/logo%20nuevo.png'],
@@ -354,7 +418,9 @@ describe('an attack that is asked for in another way', () => {
       ...['/descargar?file=2026/12/../11/informe.pdf', '/login?next=/cuenta/../login'],
       ...['/img?src=../../static/logo.png', '/api/v1/items?$filter=price+gt+10&$orderby=name+desc'],
     ]) {
-      expect(alertsOf('GET', target), target).toEqual([]);
+      for (const method of ['GET', 'POST', 'HEAD']) {
+        expect(alertsOf(method, target), `${method} ${target}`).toEqual([]);
+      }
     }
   });
 

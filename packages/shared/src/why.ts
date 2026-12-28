@@ -38,6 +38,8 @@ export const REASON_KINDS = [
   'year',
   /** Anything else than that, or nothing. */
   'not',
+  /** It is another thing, which is the same for what the rule is about (S77). */
+  'counts-as',
 ] as const;
 export const reasonKindSchema = z.enum(REASON_KINDS);
 export type ReasonKind = z.infer<typeof reasonKindSchema>;

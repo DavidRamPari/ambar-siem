@@ -82,7 +82,7 @@
       {
         "description": "Outlook writes the Zone.Identifier stream for an .xlsm attachment",
         "event": {
-          "EventID": 15,
+          "EventID": 11,
           "Computer": "WS-0207.andes.example.com",
           "User": "ANDES\\mgomez",
           "Image": "C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE",

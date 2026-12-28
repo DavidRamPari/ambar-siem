@@ -28,6 +28,8 @@ export interface Reading {
   readonly values: readonly FieldValue[];
   /** The fields of the log that they come from; none when it is only the one of that name. */
   readonly from: readonly string[];
+  /** The first is what the log says, and the others only what it is as good as for a rule. */
+  readonly countsAs?: true;
 }
 
 /** The value of a field of the log, by its own name. */
@@ -106,6 +108,24 @@ const ofRequest =
     return address === null ? null : { values: pick(address), from };
   };
 
+const GET = 'GET';
+
+/**
+ * 33 of SigmaHQ's rules for the web ask for a `GET`, the ones for an SQL injection and for a script
+ * among them. What they look for is in the address, and an application reads that whatever the
+ * method is: PHP has it in `$_GET` when it is posted, and nginx and Apache pass on a method that
+ * nobody has heard of. So a request that asks for something after its `?` counts as a `GET` too
+ * (S77). The other way round there is nothing to say: a `GET` has no body.
+ */
+const requestMethod: FieldReader = (own) => {
+  const [method, query] = [own('cs-method'), own('cs-uri-query')];
+  if (typeof method !== 'string') return null;
+  const asks = typeof query === 'string' && query !== '';
+  return asks && method.toUpperCase() !== GET
+    ? { values: [method, GET], from: [], countsAs: true }
+    : { values: [method], from: [] };
+};
+
 /**
  * For the W3C `cs-uri-query` is what comes after the `?`, and so it is for some rules. For most of
  * SigmaHQ's it is all that was asked for: 49 of its 87 rules for a web server look for a path in
@@ -117,6 +137,7 @@ const ofRequest =
  * with anything asked after the path none of the five saw it (before-next review, R05).
  */
 const WEB_SERVER = mapping({
+  'cs-method': requestMethod,
   'cs-uri': ofRequest(['url.original'], ({ wholes }) => wholes),
   'cs-uri-stem': ofRequest([], ({ paths }) => paths),
   'cs-uri-query': ofRequest(['url.original'], ({ queries, wholes, paths }) =>
@@ -126,7 +147,7 @@ const WEB_SERVER = mapping({
 });
 /** Those that the parsers write with the name that the rules use (ARCHITECTURE §3.1). */
 const WEB_SERVER_SAME = [
-  ...['c-ip', 'cs-host', 'cs-method', 'cs-referer', 'cs-user-agent', 'cs-username'],
+  ...['c-ip', 'cs-host', 'cs-referer', 'cs-user-agent', 'cs-username'],
   ...['cs-version', 'sc-bytes', 'sc-status', 'http.response.status_code', 'log.flags'],
 ];
 
@@ -272,6 +293,23 @@ const DEFENDER = mapping({
   filename: listed('Path', placesOf),
 });
 
+// ---- sudo ------------------------------------------------------------------------------------
+
+/**
+ * What sudo itself calls the parts of its line, `USER=root ; COMMAND=/usr/bin/id`, which is how
+ * SigmaHQ's rule for it asks for them (S76). It is the only rule of theirs that names a field of
+ * what a program of Linux says, so it goes by the service of the rule and has no category.
+ */
+export const SUDO = mapping({
+  user: named('sudo.target_user'),
+  command: named('sudo.command'),
+  pwd: named('sudo.pwd'),
+  tty: named('sudo.tty'),
+});
+export const SUDO_SERVICE = 'sudo';
+/** The logs that a line of sudo comes in. */
+const WITH_SUDO: ReadonlySet<SourceType> = new Set(['linux_auth', 'journald', 'syslog']);
+
 // ---- all of them ------------------------------------------------------------------------------
 
 const entry = (
@@ -302,8 +340,12 @@ export function mappingOf(event: {
   readonly logsources?: readonly LogSource[] | undefined;
 }): FieldMapping | null {
   const { source, logsources } = event;
-  const ofSource = source === undefined ? undefined : BY_SOURCE.get(source);
-  if (ofSource === undefined || logsources === undefined) return null;
+  if (source === undefined || logsources === undefined) return null;
+  if (WITH_SUDO.has(source)) {
+    return logsources.some(({ service }) => service === SUDO_SERVICE) ? SUDO : null;
+  }
+  const ofSource = BY_SOURCE.get(source);
+  if (ofSource === undefined) return null;
   return (
     ofSource.find(({ category }) => logsources.some((logsource) => logsource.category === category))
       ?.fields ?? null

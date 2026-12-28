@@ -36,7 +36,7 @@ A rule applies to an event when, for one of the event's `logsources`, every key 
 - Field names match without regard to ASCII case (since S11), because shippers rename keys: a rule's `CommandLine` finds an event key `commandline`. A key with the rule's exact spelling wins; otherwise the one that sorts first among those that differ only in case (capitals before small letters), whatever the order of the event's keys. Only A to Z fold. The same holds for `fieldref`, `group-by` and `condition.field`, and for `npm run rules:lint`. A missing field never matches a non-null value; `null` matches a missing, null or empty field.
 - A field can have several values, when a log says the same thing in two ways or several things in one text. What a rule asks for has to hold for one of them ([Rules for no product](#rules-for-no-product)).
 - Keyword lists (values without a field) are case-insensitive substring searches of the raw `message`.
-- Of a field, the first 32,767 characters are matched, as many as Windows takes in a command, and of the line itself 8,192. An event with something cut has `log.flags: truncated`.
+- Of a field, the first 32,767 characters are matched, as many as Windows takes in a command, and of the line itself 8,192, or as many as of a field when the line is only text (S77). An event with something cut has `log.flags: truncated`.
 
 ### Modifiers
 
@@ -428,7 +428,8 @@ So on Linux a rule about a web shell that asks for the parent (`nginx`, `php-fpm
 ## Known gaps
 
 - Only the first 32,767 characters of a field are matched. Windows takes no longer command and PowerShell logs no longer piece of a script, so this is about web servers that take more, such as Caddy and Traefik. What comes after is not seen, but `centinela-web-request-cut` says that there was something ([decisions/S70.md](decisions/S70.md)).
-- Two SigmaHQ rules read envelope fields that the Windows parser does not keep, `Level` and `Keywords`: `win_av_relevant_match` loses its filter on `Level`, and `win_security_user_couldnt_call_priv_service_lsaregisterlogonprocess` never fires (S13-06).
+- One SigmaHQ rule for Windows matches nothing: `win_vul_cve_2020_0688` asks for the level of an event by its name, `Error`, and Windows writes a 2 (S76, [system-rules.test.ts](../packages/server/test/detection/system-rules.test.ts)).
+- A file of events has the data of each one and not its text. A rule that looks for words of that text, as `sysmon_config_modification_status` does for a configuration that changed, sees them in what Fluent Bit sends and not in a file that somebody uploads (S76).
 - Two informational SigmaHQ rules match every sign-out (4634, 4647) and every screen lock (4800); in a real Security log they raise an alert for each. Disable them on the Rules page if that is noise (S13-09).
 - Syslog (S16): a message from a sender configured without a product gets only `{service: <program>}`, which no vendored rule uses, and only `linux` messages are classified (as auth.log lines); other products are matched by their fields and keyword rules only. A FortiGate is read in its default format only.
 - **A rule that counts says nothing below its number** (unseen review). Nine failed SSH sign-ins every five minutes from one address raise nothing, and neither do the same tries from many addresses: each address is a source of its own, and whoever has IPv6 has as many as they want. Only `centinela-vpn-password-spraying-distributed` counts over all the addresses. An account is one group for each way in which a log writes it, but for its capitals (S63-09): where a server takes `ana`, `CORP\ana` and `ana@corp.example` for the same account, each has a count of its own.

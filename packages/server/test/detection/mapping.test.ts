@@ -13,6 +13,7 @@ import { MAPPINGS } from '../../src/detection/mapping.js';
 import { ruleParts } from '../../src/detection/sigma/parts.js';
 import { whyMatched } from '../../src/detection/why.js';
 import { parseFortigate } from '../../src/parsers/fortigate/index.js';
+import { linuxAuthParser } from '../../src/parsers/linux-auth.js';
 import { parseWindowsEvent } from '../../src/parsers/windows/index.js';
 import { repoRoot } from '../../src/paths.js';
 import type { ParseResult } from '../../src/pipeline/types.js';
@@ -595,6 +596,32 @@ describe('the rules of SigmaHQ', () => {
     expect(found.flatMap(({ missing }) => [...missing])).toEqual([
       ['src_mac', ['File transfers of one device']],
     ]);
+  });
+});
+
+// ---- sudo --------------------------------------------------------------------------------------
+
+describe('a line of sudo', () => {
+  const said =
+    'Dec 23 14:03:12 app-01 sudo:   jperez : TTY=pts/0 ; PWD=/srv ; USER=#-1 ; COMMAND=/usr/bin/id';
+  const line = (text: string) =>
+    eventOf(linuxAuthParser.parse(text, { ...context, source: 'linux_auth' }));
+
+  it('answers to the names that sudo writes in it (S76)', () => {
+    const view = new EventView(line(said));
+    expect(['USER', 'COMMAND', 'PWD', 'TTY'].map((name) => view.reading(name))).toEqual([
+      { values: ['#-1'], from: ['sudo.target_user'] },
+      { values: ['/usr/bin/id'], from: ['sudo.command'] },
+      { values: ['/srv'], from: ['sudo.pwd'] },
+      { values: ['pts/0'], from: ['sudo.tty'] },
+    ]);
+  });
+
+  it('is the only one of auth.log that does', () => {
+    const ssh = line(
+      'Dec 23 14:03:12 app-01 sshd[811]: Failed password for root from 198.51.100.7 port 51022 ssh2',
+    );
+    expect(new EventView(ssh).reading('USER')).toBeNull();
   });
 });
 

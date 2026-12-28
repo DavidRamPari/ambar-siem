@@ -45,15 +45,19 @@ import { absent, webEvent, webRequest, type WebLine, type WebRequest } from './r
  * quote (`\x22`, `\"`).
  */
 export const TIME_FIELD = / \[([^[\]]*)\] "/;
-const CLIENT = /^(\S+) (\S+) (.*)$/;
+// A word goes up to the next plain space, and `.` is any character (`s`): U+2028, a hard space
+// and the like are of a text and end nothing. nginx and Apache escape them, but a format of nginx
+// with `escape=json` or `escape=none` has them as the client wrote them, and with `\S` a request
+// with one in its address was garbage (unseen review, R12).
+const CLIENT = /^([^ ]+) ([^ ]+) (.*)$/s;
 /** `shop.example:443`, which `vhost_combined` writes before the address. */
-const VHOST = /^(\S+):\d{1,5}$/;
+const VHOST = /^([^ ]+):\d{1,5}$/;
 /**
  * From the quote of the request on. Quoted fields allow escaped characters (`\"` from Apache,
  * `\x22` from nginx). The alternatives inside the quotes are disjoint, so matching is linear.
  */
 const REQUEST_ON =
-  /^"((?:[^"\\]|\\.)*)" (\d{3}) (\d+|-)(?: "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"(?: (.*))?)?$/;
+  /^"((?:[^"\\]|\\.)*)" (\d{3}) (\d+|-)(?: "((?:[^"\\]|\\.)*)" "((?:[^"\\]|\\.)*)"(?: (.*))?)?$/s;
 /**
  * The same of a line that was cut: the fields that arrived whole, in their order, and what there
  * is of the text that the cut fell in. A status and a size count only with the space after them:
@@ -61,7 +65,7 @@ const REQUEST_ON =
  * is not looked for twice.
  */
 const CUT_REQUEST_ON =
-  /^"((?:[^"\\]|\\.)*)(?:" (\d{3}) (?:(\d+|-) (?:"((?:[^"\\]|\\.)*)(?:" "((?:[^"\\]|\\.)*))?)?)?)?/;
+  /^"((?:[^"\\]|\\.)*)(?:" (\d{3}) (?:(\d+|-) (?:"((?:[^"\\]|\\.)*)(?:" "((?:[^"\\]|\\.)*))?)?)?)?/s;
 /**
  * `METHOD SP target SP HTTP/x`, as the servers themselves read it and not only as it should be
  * written. nginx takes more than one space between the parts and answers. Both answer a request
@@ -77,9 +81,9 @@ const CUT_REQUEST_ON =
  * TLS says first has a backslash where nginx and Apache escape it, which no token has.
  */
 const METHOD = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
-const REQUEST_LINE = new RegExp(`^(${METHOD}) +(?:(\\S+) +(HTTP\\/\\d(?:\\.\\d)?)|(\\/\\S*)) *$`);
+const REQUEST_LINE = new RegExp(`^(${METHOD}) +(?:([^ ]+) +(HTTP\\/\\d(?:\\.\\d)?)|(\\/[^ ]*)) *$`);
 /** A request that the cut fell in: its method and what arrived of its target. */
-const CUT_REQUEST_LINE = new RegExp(`^(${METHOD}) +(\\S+)(?: \\S*)?$`);
+const CUT_REQUEST_LINE = new RegExp(`^(${METHOD}) +([^ ]+)(?: [^ ]*)?$`);
 const REQUEST_TIME = /^(\d{1,9}(?:\.\d{1,9})?)(?: |$)/;
 
 function parseRequestLine(request: string, cut: boolean): WebRequest | undefined {
@@ -136,7 +140,8 @@ function readAccessLog(line: string, long: boolean): WebLine | string {
   return {
     ts,
     client: client.address,
-    user: absent(client.user),
+    // Apache writes a user that is empty as two quotes.
+    user: client.user === '""' ? undefined : absent(client.user),
     // The cut fell in the request when the quote that ends it is not there.
     request: parseRequestLine(request, cut && rest[request.length + 1] !== '"'),
     status: status === undefined ? undefined : Number(status),

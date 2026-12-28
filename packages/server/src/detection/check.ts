@@ -20,7 +20,7 @@ import { parseCorrelationSettings } from './correlation/settings.js';
 import { UnsupportedRuleError } from './errors.js';
 import { asciiLower, slotsApart } from './event-view.js';
 import { lintRuleDocument } from './lint.js';
-import { MAPPINGS } from './mapping.js';
+import { MAPPINGS, SUDO, SUDO_SERVICE } from './mapping.js';
 import { logsourceKey } from './routing.js';
 import { OWN_FOLDER } from './rules/meta.js';
 import { buildRuleSet, type RuleRecord, type RuleSet } from './rules/ruleset.js';
@@ -360,11 +360,13 @@ export function fieldsFor(ruleSet: RuleSet, logsource: LogSource, except?: strin
   return [...new Set([...asked, ...alwaysIn(logsource)])];
 }
 
-/** The names that the events of a source answer to for a category of rules (S25). */
-const mappedFields = ({ category }: LogSource): string[] =>
-  MAPPINGS.filter((mapping) => mapping.category === category?.toLowerCase()).flatMap(
+/** The names that the events of a source answer to for a category of rules (S25), or for sudo. */
+const mappedFields = ({ category, service }: LogSource): string[] => [
+  ...MAPPINGS.filter((mapping) => mapping.category === category?.toLowerCase()).flatMap(
     ({ fields, same }) => [...fields.keys(), ...same],
-  );
+  ),
+  ...(service?.toLowerCase() === SUDO_SERVICE ? SUDO.keys() : []),
+];
 
 // ---- what it looks for -----------------------------------------------------------------------
 
