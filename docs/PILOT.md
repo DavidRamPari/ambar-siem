@@ -6,7 +6,7 @@ For whoever looks after the machines of a small organization and wants to know w
 
 ## Before you begin
 
-**What it sees.** Who enters each machine and from where, which programs start and with which commands, what fails, and what your web server and your firewall write down. It does not see what is inside files or emails, nor the password that somebody types to sign in. One that is written inside a command does stay, because Linux and Windows write down the whole command.
+**What it sees.** Who enters each machine and from where, which programs start and with which commands, what fails, and what your web server and your firewall write down. It does not see what is inside files or emails, nor the password that somebody types to sign in. One that is written where it does not go does stay: inside a command, because Linux and Windows write down the whole command, and in the place of the user name, because they write down the name that could not enter.
 
 **What leaves your network.** Nothing that you do not ask for. Ámbar calls nobody by itself, neither to count who uses it nor to look for new versions. What leaves is what you set up:
 
@@ -38,7 +38,7 @@ A day that you cannot look is no problem. The alerts wait.
 The day of an attack is late to see a real alert for the first time. Tell whoever is in charge, and do in a machine of yours what somebody would do who has just got in:
 
 1. From another machine, try ten users that do not exist, as in [See that it works](GUIDE.md#see-that-it-works), and then sign in with your account.
-2. Once inside, create a new account and put it in the group of the administrators. On Linux, `sudo useradd prueba9` and `sudo usermod -aG sudo prueba9`.
+2. Once inside, create a new account and put it in the group of the administrators. On Linux, `sudo useradd prueba9` and `sudo usermod -aG sudo prueba9`; on Red Hat and its family the group is `wheel`.
 
 In less than a minute Ámbar says it with several alerts. Work on them as if you did not know that it was you: [open a case](GUIDE.md#work-on-a-case), bring together in it what goes together, take the account out, write what you did, close it and print its report. What you looked for and did not find is what helps us the most.
 

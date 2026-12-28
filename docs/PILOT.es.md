@@ -6,7 +6,7 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 
 ## Antes de empezar
 
-**Qué ve.** Quién entra a cada máquina y desde dónde, qué programas se abren y con qué órdenes, qué falla, y lo que anotan tu servidor web y tu firewall. No ve lo que hay dentro de los archivos ni de los correos, ni la contraseña que alguien escribe al entrar. Una que se escribe dentro de una orden sí queda, porque Linux y Windows anotan la orden entera.
+**Qué ve.** Quién entra a cada máquina y desde dónde, qué programas se abren y con qué órdenes, qué falla, y lo que anotan tu servidor web y tu firewall. No ve lo que hay dentro de los archivos ni de los correos, ni la contraseña que alguien escribe al entrar. La que se escribe donde no va sí queda: dentro de una orden, porque Linux y Windows anotan la orden entera, y en el lugar del usuario, porque anotan el nombre que no pudo entrar.
 
 **Qué sale de tu red.** Nada que no pidas. Ámbar no llama a nadie por su cuenta, ni para contar quién lo usa ni para buscar versiones nuevas. Sale lo que tú configures:
 
@@ -38,7 +38,7 @@ Un día que no puedas mirar no pasa nada. Las alertas esperan.
 Ver una alerta de verdad por primera vez el día de un ataque es tarde. Avísale a quien dirige, y haz en una máquina tuya lo que haría alguien que acaba de entrar:
 
 1. Desde otro equipo, prueba diez usuarios que no existen, como en [Comprueba que funciona](GUIDE.es.md#comprueba-que-funciona), y después entra con tu cuenta.
-2. Ya dentro, crea una cuenta nueva y ponla en el grupo de los administradores. En Linux, `sudo useradd prueba9` y `sudo usermod -aG sudo prueba9`.
+2. Ya dentro, crea una cuenta nueva y ponla en el grupo de los administradores. En Linux, `sudo useradd prueba9` y `sudo usermod -aG sudo prueba9`; en Red Hat y su familia el grupo es `wheel`.
 
 En menos de un minuto Ámbar lo dice con varias alertas. Atiéndelas como si no supieras que fuiste tú: [abre un caso](GUIDE.es.md#trabajar-un-caso), junta en él lo que va junto, quita la cuenta, escribe lo que hiciste, ciérralo e imprime su informe. Lo que buscaste y no encontraste es lo que más nos sirve.
 
