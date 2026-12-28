@@ -4,10 +4,16 @@ What is done for each version, from the number to the page on GitHub. Whoever in
 
 A version closes a phase of the [roadmap](ROADMAP.md), or brings what has been built when what it fixes cannot wait. The notes say which one, and what is missing. Until 1.0 the second number is the one of the roadmap: it grows when a version closes a phase or has all that one builds. The third one brings what was repaired and what was added since, without waiting for that. Either can change the database, always with a way to go on from the version before, and the notes say what whoever upgrades has to do. A third number never asks for more than one command, and takes nothing away from the settings nor from the API.
 
+## Before its number
+
+A version is a branch, `release/0.4.3`, that takes nothing new from the day that it is made. It comes from `main`. When it only repairs what is already published, it comes from the tag of the version before instead: it has the repairs, which are in `main` too, and nothing that `main` has and nobody else has read yet.
+
+A session that wrote none of it reviews what changed since the version before. Then it runs for two days in the home lab. What either finds is repaired in `main` and in that branch. A version that repairs something serious that is already published does not wait the two days, and its notes say so ([R04-09](decisions/R04.md)).
+
 ## 1. Its number
 
 ```bash
-npm version 0.4.2 --workspaces --include-workspace-root --no-git-tag-version --no-workspaces-update
+npm version 0.4.3 --workspaces --include-workspace-root --no-git-tag-version --no-workspaces-update
 ```
 
 That leaves the old one where a package asks for another of ours, and in two files more. A test says each place ([releases.test.ts](../packages/server/test/upgrade/releases.test.ts)). With all of them changed:
@@ -19,9 +25,9 @@ npm run api:reference
 
 ## 2. Its notes
 
-`docs/releases/0.4.2.md`, for somebody who runs the version before and has not read the repository: what is new, what was wrong and is not, what was measured and how, how to upgrade, and what is known to be missing.
+`docs/releases/0.4.3.md`, for somebody who runs the version before and has not read the repository: what is new, what was wrong and is not, what was measured and how, how to upgrade, and what is known to be missing.
 
-"Upgrading from 0.4.1" says what has to be done by hand, how long the migrations take with a million events, and what looks different afterwards. A setting keeps its name: a test says when one of an earlier version is not there any more.
+"Upgrading from 0.4.2" says what has to be done by hand, how long the migrations take with a million events, and what looks different afterwards. A setting keeps its name: a test says when one of an earlier version is not there any more.
 
 ## 3. What later versions are compared with
 
@@ -43,13 +49,23 @@ In a new clone, on two processors, as `CLAUDE.md` says. Then the installation, f
 
 ## 5. The page on GitHub
 
-After the merge, the tag `v0.4.2` on `main` and a release with the notes. With it go the names and versions of everything that is not ours in the images, in the CycloneDX format, for whoever has to look for a known problem in them:
+The tag `v0.4.3` on the last commit of its branch, and a release with the notes. With it go the names and versions of everything that is not ours in the images, in the CycloneDX format, for whoever has to look for a known problem in them:
 
 ```bash
-npm run --silent sbom > ambar-0.4.2.cdx.json
+npm run --silent sbom > ambar-0.4.3.cdx.json
 ```
 
 What comes from the system of each image is not in that list. The base of each one is in the first lines of its Dockerfile.
+
+## 6. What people install
+
+The guide tells people to take the branch `stable`, which has one commit for each version, after the one of the version before and with the files of its tag. So `git pull` is always enough for them, and nobody ever has to force that branch:
+
+```bash
+git push origin "$(git commit-tree 'v0.4.3^{tree}' -p origin/stable -m 'Version 0.4.3'):refs/heads/stable"
+```
+
+The number, the notes and the database of the version go to `main` as well, so that the next one is compared with it.
 
 ## What is not done yet
 
