@@ -1374,6 +1374,7 @@
         "base64": "en base64",
         "utf16": "en UTF-16"
       },
+      "read": "Así lee el servidor la dirección. En el registro está escrita de otra forma.",
       "cut_one": "{{value}} carácter omitido",
       "cut_other": "{{value}} caracteres omitidos",
       "exceptions": "La regla también tiene excepciones, y este evento no es ninguna de ellas.",

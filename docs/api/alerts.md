@@ -424,6 +424,7 @@ A value of an event or of an alert that is in a list now.
 | `wanted` | list of text | What the rule looks for and is there: one text or several. Empty for a field that only has to be there, or not. |
 | `encoding` | `base64`, `utf16` or `null` | How `wanted` is written in the event, when it is not as such. |
 | `said` | list of [SaidPart](#saidpart) or `null` | What the event says in that field; null when it says nothing. |
+| `read` | `true` or `false` | `said` is not in the log as such. It is an address as the server that answers it reads it, and the log has it written in another way. |
 
 ### MonitorMeta
 

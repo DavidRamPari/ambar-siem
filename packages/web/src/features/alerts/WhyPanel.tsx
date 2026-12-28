@@ -72,7 +72,7 @@ export function Reasons({
 }
 
 function Reason({
-  reason: { field, from, kind, wanted, encoding, said },
+  reason: { field, from, kind, wanted, encoding, said, read },
   narrow,
 }: {
   reason: MatchReason;
@@ -111,7 +111,12 @@ function Reason({
           <span className="text-muted"> {t(`alertDetail.why.encodings.${encoding}`)}</span>
         )}
       </p>
-      {said === null ? null : <Said parts={said} />}
+      {said === null ? null : (
+        <div className="min-w-0">
+          <Said parts={said} />
+          {read ? <p className="mt-1 text-small text-muted">{t('alertDetail.why.read')}</p> : null}
+        </div>
+      )}
     </li>
   );
 }

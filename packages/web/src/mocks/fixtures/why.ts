@@ -236,6 +236,7 @@ function reasonFor({ field, kind, oneOf, allOf }: MockReason, event: NormalizedE
       value,
       wanted.flatMap((text) => partsOf(kind, text)),
     ),
+    read: false,
   };
   return reason;
 }
