@@ -37,15 +37,17 @@ export function unescaped(text: string): string {
 /** Whoever escapes twice hopes that something reads it twice. Three times is enough. */
 const TIMES = 3;
 
-function fullyUnescaped(text: string): string {
-  let read = text;
-  for (let i = 0; i < TIMES; i += 1) {
+/** What was read once, read until it says the same. */
+function readAgain(once: string): string {
+  let read = once;
+  for (let i = 1; i < TIMES; i += 1) {
     const next = unescaped(read);
     if (next === read) break;
     read = next;
   }
   return read;
 }
+const fullyUnescaped = (text: string): string => readAgain(unescaped(text));
 
 /** Only the letters and the digits: a rule can look for `%2F`, and nobody for `%61`. */
 const withLetters = (text: string): string =>
@@ -68,46 +70,161 @@ function resolved(path: string): string {
   return `/${open.join('/')}`;
 }
 
+const different = (texts: readonly string[]): string[] => [...new Set(texts)];
+
+// ---- what a language of queries takes for a space -------------------------------------------------
+
+const [TAB, LINE, RETURN, SPACE, BANG, HASH, STAR, DASH, BAR] = [9, 10, 13, 32, 33, 35, 42, 45, 47];
+const isDigit = (code: number): boolean => code >= 48 && code <= 57;
+const isLetterOrDigit = (code: number): boolean =>
+  isDigit(code) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+
 /**
- * A query with one space where a language of queries takes a comment, a tab or a new line for
- * one. MySQL runs what is in a comment that begins with `/*!50000`, so that stays.
+ * Where each comment ends for PostgreSQL and SQL Server, by where it opens: one can have another
+ * in it, and it ends where its own one closes. One that does not close is not here.
  */
-function withPlainBlanks(query: string): string {
-  let read = query;
-  if (query.includes('/*')) {
-    read = '';
-    let from = 0;
-    for (let at = query.indexOf('/*'); at !== -1; at = query.indexOf('/*', from)) {
-      read += `${query.slice(from, at)} `;
-      if (query[at + 2] === '!') {
-        from = at + 3;
-        while (/\d/.test(query[from] ?? '')) from += 1;
-        continue;
-      }
-      const end = query.indexOf('*/', at + 2);
-      from = end === -1 ? query.length : end + 2;
+function nestedEnds(text: string): Map<number, number> {
+  const ends = new Map<number, number>();
+  const open: number[] = [];
+  for (let at = 0; at < text.length - 1; at += 1) {
+    const [code, next] = [text.charCodeAt(at), text.charCodeAt(at + 1)];
+    if (code === BAR && next === STAR) open.push(at);
+    else if (code !== STAR || next !== BAR) continue;
+    else {
+      const from = open.pop();
+      if (from !== undefined) ends.set(from, at + 2);
     }
-    read = (read + query.slice(from)).replaceAll('*/', ' ');
+    at += 1;
   }
-  return read.replace(/\s+/g, ' ');
+  return ends;
+}
+
+/** A new line, or what ends a text or a name of SQL: a comment of a line has none of the others. */
+const LINE_ENDS = /[\n'"`$\]]/g;
+
+/**
+ * A text with one space for each comment of a language of queries, read from left to right as a
+ * database reads it: what opens first is the comment, whatever it has in it.
+ *
+ * - One that opens and closes. For MySQL, MariaDB, Oracle and SQLite it ends where it first
+ *   closes; `nested` is how PostgreSQL and SQL Server read it. MySQL and MariaDB run what is in
+ *   one that begins with `/*!50000` or `/*M!100000`, so that stays.
+ * - `-- ` and what follows up to the end of the line, as every database reads it. With a quote
+ *   in it, it could be a text of SQL that has `-- ` in it, and what follows something to hide.
+ * - `--` or `#`, a word of letters and digits or nothing, and the end of the line: so the tools
+ *   that attack write a space. For MySQL `2--(0)` is arithmetic, and `#` is a sign for PostgreSQL,
+ *   so anything more would let one of them hide what the other runs.
+ *
+ * A comment that does not close is none here. For a database it goes on to the end, and that is
+ * how `x=/*` before what is asked for took all of it out of sight (before-next review, R04).
+ */
+function withoutComments(text: string, nested: boolean): string {
+  const ends = nested ? nestedEnds(text) : undefined;
+  let read = '';
+  let from = 0;
+  /** The next place where one closes, and the next of LINE_ENDS: each is looked for once. */
+  let [closes, lineEnd] = [-2, -2];
+  for (let at = 0; at < text.length; at += 1) {
+    const code = text.charCodeAt(at);
+    if (code !== BAR && code !== STAR && code !== DASH && code !== HASH) continue;
+    const next = text.charCodeAt(at + 1);
+    let end = -1;
+    if (code === STAR) {
+      if (next === BAR) end = at + 2;
+    } else if (code === BAR) {
+      if (next !== STAR) continue;
+      const version =
+        text.charCodeAt(at + 2) === BANG ? at + 3 : text.startsWith('M!', at + 2) ? at + 4 : -1;
+      if (ends !== undefined) end = ends.get(at) ?? -1;
+      else if (version !== -1) {
+        end = version;
+        while (isDigit(text.charCodeAt(end))) end += 1;
+      } else {
+        if (closes !== -1 && closes < at + 2) closes = text.indexOf('*/', at + 2);
+        end = closes === -1 ? -1 : closes + 2;
+      }
+      // It opens nothing, and its `*` closes nothing either.
+      if (end === -1) at += 1;
+    } else if (code === HASH || next === DASH) {
+      const after = code === HASH ? at + 1 : at + 2;
+      let word = after;
+      while (isLetterOrDigit(text.charCodeAt(word))) word += 1;
+      if (text.charCodeAt(word) === RETURN) word += 1;
+      const blank = text.charCodeAt(after);
+      if (text.charCodeAt(word) === LINE) end = word + 1;
+      else if (code === DASH && (blank === SPACE || blank === TAB)) {
+        if (lineEnd !== -1 && lineEnd < after) {
+          LINE_ENDS.lastIndex = after;
+          lineEnd = LINE_ENDS.exec(text)?.index ?? -1;
+        }
+        if (lineEnd !== -1 && text.charCodeAt(lineEnd) === LINE) end = lineEnd + 1;
+      }
+    }
+    if (end === -1) continue;
+    read += `${text.slice(from, at)} `;
+    from = end;
+    at = end - 1;
+  }
+  return from === 0 ? text : read + text.slice(from);
+}
+
+/** What can make a comment, in a text that was read. */
+const COMMENT_MARK = /\/\*|\*\/|--|#/;
+/** Every control character too: SQL Server takes each of them for a space. */
+const BLANKS = /[\s\p{Cc}]+/gu;
+
+/** One space for each tab or new line. */
+const plainOf = (text: string): string => text.replace(BLANKS, ' ');
+
+/**
+ * What a text says to a language of queries. It is two texts when the two ways of reading a
+ * comment give two, and they can when one opens after another.
+ */
+function plainWays(text: string): string[] {
+  if (!COMMENT_MARK.test(text)) return [plainOf(text)];
+  const usual = plainOf(withoutComments(text, false));
+  const first = text.indexOf('/*');
+  if (first === -1 || !text.includes('/*', first + 2)) return [usual];
+  const nested = plainOf(withoutComments(text, true));
+  return nested === usual ? [usual] : [usual, nested];
 }
 
 /** Nearly every address has none of these, and is read as it was written. */
-const ODD_IN_PATH = /[%\\;]|\/[/.]/;
+const ODD_IN_PATH = /[%\\;]|\/[/.*]/;
 const ODD_IN_QUERY = /[%+\s]|\/\*/;
 
-/** From what was written to what it says, one step of reading after the other. */
+/**
+ * From what was written to what it says, one step of reading after the other. The last two are
+ * there once more when a comment can be read in two ways.
+ */
 function readPath(path: string): string[] {
-  const read = fullyUnescaped(path);
-  return [path, squeezed(withLetters(path)), unescaped(path), read, squeezed(read), resolved(read)];
+  const once = unescaped(path);
+  const read = readAgain(once);
+  const steps = [path, squeezed(withLetters(path)), once, read];
+  for (const plain of plainWays(read)) steps.push(squeezed(plain), resolved(plain));
+  return steps;
 }
+
+/**
+ * The parameters of a query are read one by one: a comment that opens in one does not close in
+ * another. An application can put two of them in one query all the same, and so the whole is
+ * read too.
+ */
 function readQuery(query: string): string[] {
-  const spaced = query.replaceAll('+', ' ');
-  const read = fullyUnescaped(spaced);
-  const plain = withPlainBlanks(read);
-  // The last one is as the rules write it when they do not have the space itself.
-  const respaced = plain.replaceAll(' ', '%20');
-  return [query, withLetters(query), unescaped(spaced), read, plain, respaced];
+  const once = query.replaceAll('+', ' ').split('&').map(unescaped);
+  const parts = once.map(readAgain);
+  const read = parts.join('&');
+  const steps = [query, withLetters(query), once.join('&'), read];
+  let plains = [plainOf(read)];
+  if (COMMENT_MARK.test(read)) {
+    const ways = parts.map(plainWays);
+    plains = [ways.map((way) => way[0]).join('&')];
+    if (parts.length > 1) plains.push(plainOf(withoutComments(read, false)));
+    plains.push(ways.map((way) => way[way.length - 1]).join('&'));
+  }
+  // The second one of each two is as the rules write it when they do not have the space itself.
+  for (const plain of different(plains)) steps.push(plain, plain.replaceAll(' ', '%20'));
+  return steps;
 }
 
 /** The ways of reading each part of an address, the one that was written first. */
@@ -133,7 +250,6 @@ export function addressRead(path: string, query: string | undefined): string | u
 }
 
 const NOTHING: readonly string[] = [];
-const different = (texts: readonly string[]): string[] => [...new Set(texts)];
 
 export function addressOf(path: string, query: string | undefined): Address {
   const odd = ODD_IN_PATH.test(path);
@@ -145,9 +261,12 @@ export function addressOf(path: string, query: string | undefined): Address {
     return { paths: [path], queries: [query], wholes: [`${path}?${query}`] };
   }
   const [paths, queries] = [readPath(path), readQuery(query)];
-  return {
-    paths: different(paths),
-    queries: different(queries),
-    wholes: different(paths.map((read, step) => `${read}?${queries[step] ?? ''}`)),
-  };
+  // Each step of the one with the same step of the other; the first four are of both.
+  const at = (steps: readonly string[], step: number): string =>
+    steps[step] ?? steps[4 + (step % 2)] ?? '';
+  const wholes: string[] = [];
+  for (let step = 0; step < Math.max(paths.length, queries.length); step += 1) {
+    wholes.push(`${at(paths, step)}?${at(queries, step)}`);
+  }
+  return { paths: different(paths), queries: different(queries), wholes: different(wholes) };
 }

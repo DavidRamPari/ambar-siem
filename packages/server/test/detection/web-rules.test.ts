@@ -158,9 +158,10 @@ const inPath =
   (change: (path: string) => string): Way =>
   (path, query) => [change(path), query];
 
-const WAYS: ReadonlyArray<readonly [name: string, way: Way]> = [
-  ['letters of the query as escapes', inQuery((query) => everyThird(piecesOf(query), escaped))],
-  ['letters of the path as escapes', inPath((path) => everyThird(piecesOf(path), escaped))],
+/** The name of a way, what it does, and how many of the attacks have to be written so at least. */
+const WAYS: ReadonlyArray<readonly [name: string, way: Way, least: number]> = [
+  ['letters of the query as escapes', inQuery((query) => everyThird(piecesOf(query), escaped)), 10],
+  ['letters of the path as escapes', inPath((path) => everyThird(piecesOf(path), escaped)), 10],
   [
     'signs of the query as escapes',
     inQuery((query) =>
@@ -168,6 +169,7 @@ const WAYS: ReadonlyArray<readonly [name: string, way: Way]> = [
         .map((piece) => (isPlainSign(piece) ? escaped(piece) : piece))
         .join(''),
     ),
+    10,
   ],
   [
     'and those escaped again',
@@ -176,17 +178,33 @@ const WAYS: ReadonlyArray<readonly [name: string, way: Way]> = [
         .map((piece) => (isPlainSign(piece) ? escaped(piece).replaceAll('%', '%25') : piece))
         .join(''),
     ),
+    10,
   ],
-  ['a + for each space', inQuery((query) => query.replaceAll('%20', '+'))],
-  ['two bars for each one', inPath((path) => path.replaceAll('/', '//'))],
-  ['a dot between two bars', inPath((path) => path.replaceAll('/', '/./'))],
-  ['a folder in and out', inPath((path) => `/x/..${path}`)],
+  ['a + for each space', inQuery((query) => query.replaceAll('%20', '+')), 10],
+  ['two bars for each one', inPath((path) => path.replaceAll('/', '//')), 10],
+  ['a dot between two bars', inPath((path) => path.replaceAll('/', '/./')), 10],
+  ['a folder in and out', inPath((path) => `/x/..${path}`), 10],
+  // What a database takes for a space, and what the options of sqlmap write in its place
+  // (space2comment, space2hash, space2dash, space2mysqldash, space2mssqlblank): R04.
+  ...['%09', '%0a', '%0b', '%0c', '%a0', '%01', '/**/', '/*x*/', '%23x%0a', '%23%0a', '--x%0a'].map(
+    (blank): [string, Way, number] => [
+      `${blank} for each space`,
+      inQuery((query) => query.replaceAll('%20', blank)),
+      3,
+    ],
+  ),
+  ['--%0a for each space', inQuery((query) => query.replaceAll('%20', '--%0a')), 3],
+  [
+    'a comment of a line for each space',
+    inQuery((query) => query.replaceAll('%20', '--%20a%20b%0a')),
+    3,
+  ],
 ];
 /** It looks for `path:%2F`, and for no other way of writing that. */
 const ONE_WAY = ['web_cve_2020_8193_8195_citrix_exploit.yml'];
 
 describe('an attack that is asked for in another way', () => {
-  it.each(WAYS)('is seen all the same: %s', (_name, way) => {
+  it.each(WAYS)('is seen all the same: %s', (_name, way, least) => {
     const lost = new Set<string>();
     let others = 0;
     for (const { rule, ruleId, matches, request } of guides) {
@@ -203,7 +221,33 @@ describe('an attack that is asked for in another way', () => {
       if (!sees(ruleId, eventOf('nginx_access', { ...request, target }))) lost.add(rule);
     }
     expect([...lost].filter((rule) => !ONE_WAY.includes(rule))).toEqual([]);
-    expect(others).toBeGreaterThan(9);
+    expect(others).toBeGreaterThanOrEqual(least);
+  });
+
+  // `x=/*` before what is asked for took all that follows for a comment, so what was written with
+  // tabs for its spaces was not read (R04). A rule that wants its parameter to be the first one or
+  // the last is lost with `x=1` there too, and is not counted.
+  it.each([
+    ['opens a comment', 'x=/*&', ''],
+    ['opens a comment, and another one closes it', 'x=/*&', '&y=*/'],
+    ['is a comment of a line, and another one ends it', 'x=--%20&', '&y=%0a'],
+  ])('is seen with a parameter before it that %s', (_name, before, after) => {
+    const lost = new Set<string>();
+    let others = 0;
+    for (const { rule, ruleId, matches, request } of guides) {
+      const at = request?.target.indexOf('?') ?? -1;
+      if (!matches || request === null || at === -1) continue;
+      const path = request.target.slice(0, at);
+      const query = request.target.slice(at + 1).replaceAll('%20', '%09');
+      const asked = (target: string): NormalizedEvent =>
+        eventOf('nginx_access', { ...request, target });
+      if (!query.includes('%09')) continue;
+      if (!sees(ruleId, asked(`${path}?x=1&${query}${after === '' ? '' : '&y=1'}`))) continue;
+      others += 1;
+      if (!sees(ruleId, asked(`${path}?${before}${query}${after}`))) lost.add(rule);
+    }
+    expect([...lost]).toEqual([]);
+    expect(others).toBeGreaterThan(2);
   });
 
   const alertsOf = (method: string, target: string, status = 200): string[] => {
@@ -222,8 +266,43 @@ describe('an attack that is asked for in another way', () => {
     '/p?id=1%20%55NION%20%53ELECT%201',
     '/p?id=1%2520UNION%2520SELECT%25201',
     '/p?id=1%u0020UNION%u0020SELECT%u00201',
+    // Each of these got its answer from MariaDB 10.11 or PostgreSQL 16 behind nginx, Apache, Caddy
+    // and Traefik, and raised nothing (before-next review, R04).
+    '/p?id=1%23x%0aUNION%23x%0aSELECT%23x%0a1',
+    '/p?id=1--%0aUNION--%0aSELECT--%0a1',
+    '/p?id=1+UNION--+x%0aSELECT+1',
+    '/p?id=1%09UNION--%20two%20words%0aSELECT%091',
+    '/p?id=1%20UNION/*M!50000%20SELECT*/%201',
+    '/p?id=1%20UNION/*a/*b*/c*/SELECT%201',
+    '/p?x=/*&id=1%09UNION%09SELECT%091',
+    '/p?id=1%09UNION/*&cat=*/SELECT%091--%20',
+    '/p?id=1--%20/*%0aUNION%09SELECT%091--%20*/%0a',
+    "/p?id=1%09AND%09'/*'='/*'%09UNION/*x*/SELECT%091",
+    // In the path, for an application that takes it from there.
+    '/p/1%09UNION%09SELECT%091',
+    '/p/1/**/UNION/**/SELECT/**/1',
+    '/p/1%23x%0aUNION%23x%0aSELECT%23x%0a1',
+    // What looks like a comment of a line and is none for MySQL or for PostgreSQL, or is a text
+    // of SQL: what follows it is still read.
+    '/p?id=1--(0)UNION%09SELECT%091%0a',
+    '/p?id=1%20%230%20UNION%09SELECT%091%0a',
+    "/p?id=1%09AND%09'--%20'='--%20'%09UNION%09SELECT%091%0a",
   ])('is an injection of SQL: %s', (target) => {
     expect(alertsOf('GET', target)).toContain('SQL Injection Strings In URI');
+  });
+
+  // What the same databases answered and nothing here sees, so that it is known (R04). The first
+  // is a text of SQL that opens a comment before a comment that has another opening in it, and
+  // the next is a comment of a line with more than a word, for MySQL alone. The rest is not
+  // another way of writing a space: the rule of SigmaHQ has no such words.
+  it.each([
+    "/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091",
+    '/p?id=1%09UNION%23two%20words%0aSELECT%091',
+    '/p?id=1%20UNION(SELECT%201)',
+    '/p?id=1%20UNION%20DISTINCT%20SELECT%201',
+    '/p?id=1%20UNION%20ALL(SELECT%201)',
+  ])('is not seen as one, and the review says so: %s', (target) => {
+    expect(alertsOf('GET', target)).toEqual([]);
   });
 
   it('says what it is read as, and where that comes from', () => {
@@ -298,10 +377,22 @@ describe('an attack that is asked for in another way', () => {
       ...['/a//b/', '/.well-known/acme-challenge/x', '/wp-login.php', '/wp-admin/admin-ajax.php'],
       ...['/wp-json/wp/v2/posts?per_page=10', '/api/v1/orders/17?expand=lines', '/robots.txt'],
       ...['/tienda;jsessionid=1A2B?x=1', '/es/sobre-nosotros/', '/feed/?paged=2'],
+      // With the signs of a comment, and with a folder in and out.
+      ...['/tema?color=%23ff0000&bg=%23fff', '/buscar?q=c%2B%2B+--+tutorial', '/buscar?q=a--b'],
+      ...['/buscar?q=/*+comentario+*/+css', '/cb?code=4/0AX4XfWh--abc-_def&state=xyz'],
+      ...['/api/v1/items?$filter=price+gt+10&$orderby=name+desc'],
     ]) {
       for (const method of ['GET', 'POST', 'HEAD']) {
         expect(alertsOf(method, target), `${method} ${target}`).toEqual([]);
       }
+    }
+  });
+
+  // The rule of SigmaHQ says it of itself: "User searches in search boxes of the respective
+  // website". Since S75 a `+` is the space that it is, so more of them are (R06).
+  it('takes a search for the words of SQL for an injection', () => {
+    for (const target of ['/buscar?q=order+by+price', '/?s=order+by+date&post_type=product']) {
+      expect(alertsOf('GET', target), target).toEqual(['SQL Injection Strings In URI']);
     }
   });
 });
