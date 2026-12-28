@@ -73,6 +73,8 @@ The session that brought this into `main` read it again first, and found the sha
 
 ## For David to decide
 
+What was done with each of them is in [S79.md](S79.md).
+
 **1. The panel of an alert shows what an address says, and does not say that it is a reading.** For `file=../a/../../b/../../etc/passwd` it says `cs-uri-query (url.original in the log) contains ../../../etc/` and shows `file=../../../etc/passwd`, which is not in the log. For a rule that looks for words in the line it says "The log line" and shows the line and, after it, each reading, with the words marked in a reading. S75-03 says that the panel "shows the text that it matched", and it does. Whoever writes a report from it would quote a request that nobody sent.
 
 - _Say it on the panel_: a mark in the reason when what is shown is a reading, and a few words beside it, "as it is read; the log has it written in another way". It is a field more in the answer of the API and a text in two languages. It is the one that the reviewer would choose.
