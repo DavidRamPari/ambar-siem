@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una sola IP de origen probó al menos diez nombres de usuario distintos por SSH en diez minutos, y falló. Esto suele indicar password spraying: pocos intentos por cuenta para no llegar al bloqueo.",
-      "what_it_detects": "Correlación value_count, agrupada por source.ip, sobre centinela-ssh-auth-failure (event.action ssh_login, event.outcome failure) y, solo desde dentro de la red, centinela-ssh-unknown-user (event.action ssh_invalid_user), que es todo lo que escribe un servidor que solo acepta llaves. Se activa cuando aparecen 10 o más valores distintos de user.name en una ventana de 10 minutos.",
+      "what_it_detects": "Correlación value_count, agrupada por source.ip, sobre centinela-ssh-auth-failure (event.action ssh_login, event.outcome failure) y, solo desde dentro de la red, centinela-ssh-unknown-user (event.action ssh_invalid_user), que es todo lo que escribe un servidor que solo acepta llaves. Se activa cuando aparecen 10 o más valores distintos de user.name en una ventana de 10 minutos. No ve a quien prueba menos de diez cuentas en diez minutos, ni un ataque en el que cada dirección prueba solo unas pocas.",
       "why_it_matters": "El password spraying (ATT&CK T1110.003) prueba contraseñas comunes contra muchas cuentas, lo que evade el bloqueo por cuenta. Un solo acierto da al atacante una shell remota, que puede usar para persistencia y movimiento lateral.",
       "triage_steps": [
         "Revise los eventos contribuyentes en orden cronológico. Anote source.ip, los hosts atacados, los valores de user.name y el tipo de fallo (usuario inválido, contraseña incorrecta, clave rechazada).",
@@ -40,7 +40,7 @@
     },
     "en": {
       "summary": "One source IP tried at least ten distinct user names over SSH within ten minutes, and failed. This usually points to password spraying: a few guesses per account, kept below lockout limits.",
-      "what_it_detects": "A value_count correlation, grouped by source.ip, over centinela-ssh-auth-failure (event.action ssh_login, event.outcome failure) and, only from inside of the network, centinela-ssh-unknown-user (event.action ssh_invalid_user), which is all that a server that only takes keys writes. It fires when 10 or more distinct user.name values appear within a 10-minute window.",
+      "what_it_detects": "A value_count correlation, grouped by source.ip, over centinela-ssh-auth-failure (event.action ssh_login, event.outcome failure) and, only from inside of the network, centinela-ssh-unknown-user (event.action ssh_invalid_user), which is all that a server that only takes keys writes. It fires when 10 or more distinct user.name values appear within a 10-minute window. It does not see whoever tries fewer than ten accounts in ten minutes, nor an attack in which each address tries only a few.",
       "why_it_matters": "Password spraying (ATT&CK T1110.003) tries common passwords against many accounts, so it gets past per-account lockout. One success gives the attacker interactive shell access, which they can use for persistence and lateral movement.",
       "triage_steps": [
         "Open the contributing events in time order. Note source.ip, the targeted hosts, the user.name values and the failure types (invalid user, wrong password, rejected key).",

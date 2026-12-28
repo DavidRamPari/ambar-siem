@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una misma IP de origen recibió 50 o más respuestas 404 de un servidor web en dos minutos. Suele indicar que un escáner de descubrimiento de contenido o de vulnerabilidades, como gobuster o Nikto, busca rutas ocultas en el servidor.",
-      "what_it_detects": "Correlación event_count sobre la regla base centinela-web-not-found (http.response.status_code 404), agrupada por source.ip y host.name. Se dispara con al menos 50 coincidencias dentro de una ventana de 2 minutos.",
+      "what_it_detects": "Correlación event_count sobre la regla base centinela-web-not-found (http.response.status_code 404), agrupada por source.ip y host.name. Se dispara con al menos 50 coincidencias dentro de una ventana de 2 minutos. No ve a quien pide menos de 50 páginas que no existen en dos minutos, ni lo que pide a las que sí existen. Un ataque escrito en la dirección tiene sus propias reglas.",
       "why_it_matters": "Corresponde a Active Scanning: Vulnerability Scanning (T1595.002). Los atacantes envían peticiones automatizadas para encontrar paneles de administración, respaldos, repositorios expuestos o componentes vulnerables antes de intentar explotarlos. La ráfaga por sí sola es reconocimiento, pero un acierto sobre un recurso real puede llevar a un compromiso.",
       "triage_steps": [
         "Abra los eventos contribuyentes en orden cronológico. Revise las rutas solicitadas, los métodos HTTP y el user agent en busca de patrones de wordlist como /admin, /.git/, /wp-login.php, .bak o .env.",
@@ -43,7 +43,7 @@
     },
     "en": {
       "summary": "One source IP got 50 or more 404 responses from one web server within two minutes. This usually means a content discovery or vulnerability scanner, such as gobuster or Nikto, is probing the server for hidden paths.",
-      "what_it_detects": "An event_count correlation over the building block centinela-web-not-found (http.response.status_code 404), grouped by source.ip and host.name. It fires when at least 50 matches fall within a 2-minute window.",
+      "what_it_detects": "An event_count correlation over the building block centinela-web-not-found (http.response.status_code 404), grouped by source.ip and host.name. It fires when at least 50 matches fall within a 2-minute window. It does not see whoever asks for fewer than 50 pages that do not exist in two minutes, nor what they ask of the ones that do. An attack that is written in the address has rules of its own.",
       "why_it_matters": "This is Active Scanning: Vulnerability Scanning (T1595.002). Attackers use automated requests to find admin panels, backup files, exposed repositories or vulnerable components before they try to exploit them. On its own the burst is reconnaissance, but a hit on a real resource can lead to compromise.",
       "triage_steps": [
         "Open the contributing events in time order. Review the requested paths, HTTP methods and user agent for wordlist patterns such as /admin, /.git/, /wp-login.php, .bak or .env.",

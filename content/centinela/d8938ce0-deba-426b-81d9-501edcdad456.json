@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una sola dirección falló al entrar en la VPN con al menos cinco cuentas distintas en media hora. Suele ser alguien que prueba una contraseña común en cada cuenta.",
-      "what_it_detects": "Correlación value_count sobre centinela-fortigate-vpn-login-failure, agrupada por source.ip: 5 o más valores distintos de user.name en 30 minutos, en un firewall o en varios. Las mayúsculas del nombre no importan. Es media hora, y no cinco minutos, porque un FortiGate deja de aceptar intentos de una dirección durante un minuto después de dos fallos, o más si así se configuró, y quien prueba muchas cuentas tiene que ir despacio.",
+      "what_it_detects": "Correlación value_count sobre centinela-fortigate-vpn-login-failure, agrupada por source.ip: 5 o más valores distintos de user.name en 30 minutos, en un firewall o en varios. Las mayúsculas del nombre no importan. Es media hora, y no cinco minutos, porque un FortiGate deja de aceptar intentos de una dirección durante un minuto después de dos fallos, o más si así se configuró, y quien prueba muchas cuentas tiene que ir despacio. No ve a la dirección que prueba menos de cinco cuentas en media hora. Si son muchas direcciones, las mira centinela-vpn-password-spraying-distributed.",
       "why_it_matters": "Basta con que una persona tenga una contraseña fácil, o la misma que usó en un sitio que ya se filtró (MITRE ATT&CK T1110.003). Con la VPN, quien acierta queda dentro de la red.",
       "triage_steps": [
         "Abra los eventos en orden y anote source.ip, el país (srccountry, cuando está) y los user.name que probó.",
@@ -38,7 +38,7 @@
     },
     "en": {
       "summary": "One address failed to get into the VPN with at least five different accounts within half an hour. It is usually somebody who tries a common password in each account.",
-      "what_it_detects": "A value_count correlation over centinela-fortigate-vpn-login-failure, grouped by source.ip: 5 or more distinct values of user.name within 30 minutes, on one firewall or on several. The capitals of the name do not matter. It is half an hour, and not five minutes, because a FortiGate stops taking tries from an address for a minute after two failures, or for longer when it is set so, and whoever tries many accounts has to go slowly.",
+      "what_it_detects": "A value_count correlation over centinela-fortigate-vpn-login-failure, grouped by source.ip: 5 or more distinct values of user.name within 30 minutes, on one firewall or on several. The capitals of the name do not matter. It is half an hour, and not five minutes, because a FortiGate stops taking tries from an address for a minute after two failures, or for longer when it is set so, and whoever tries many accounts has to go slowly. It does not see an address that tries fewer than five accounts in half an hour. When there are many addresses, centinela-vpn-password-spraying-distributed looks at them.",
       "why_it_matters": "It is enough that one person has an easy password, or the one that they used on a site that has already leaked (MITRE ATT&CK T1110.003). With the VPN, whoever gets it right is inside of the network.",
       "triage_steps": [
         "Open the events in order and write down source.ip, the country (srccountry, when it is there) and the user.name values that were tried.",

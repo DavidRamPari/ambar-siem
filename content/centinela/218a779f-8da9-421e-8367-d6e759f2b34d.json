@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una cuenta falló al entrar en la VPN al menos diez veces en media hora. Puede ser alguien que adivina su contraseña, o un cliente de VPN que sigue con una vieja.",
-      "what_it_detects": "Correlación event_count sobre centinela-fortigate-vpn-login-failure y centinela-mikrotik-vpn-login-failure, agrupada por user.name y host.name (el firewall): 10 o más fallos en 30 minutos, desde cualquier número de direcciones. Las mayúsculas del nombre no importan. Se cuenta por cuenta porque un FortiGate ya frena a cada dirección, y un MikroTik no escribe cuál es.",
+      "what_it_detects": "Correlación event_count sobre centinela-fortigate-vpn-login-failure y centinela-mikrotik-vpn-login-failure, agrupada por user.name y host.name (el firewall): 10 o más fallos en 30 minutos, desde cualquier número de direcciones. Las mayúsculas del nombre no importan. Se cuenta por cuenta porque un FortiGate ya frena a cada dirección, y un MikroTik no escribe cuál es. No ve menos de diez fallos en media hora contra la cuenta.",
       "why_it_matters": "Quien insiste con una sola cuenta suele saber de quién es, y a veces tiene contraseñas suyas de otros sitios (MITRE ATT&CK T1110.001). Con la VPN, quien acierta queda dentro de la red.",
       "triage_steps": [
         "Vea desde cuántas direcciones vienen los fallos. En un MikroTik están en los vpn_connection de los mismos minutos. Si es una sola y es la de siempre de esa persona, es su cliente o su memoria. Si son varias, o de otro país, la están atacando.",
@@ -38,7 +38,7 @@
     },
     "en": {
       "summary": "An account failed to get into the VPN at least ten times within half an hour. It can be somebody who guesses its password, or a VPN client that goes on with an old one.",
-      "what_it_detects": "An event_count correlation over centinela-fortigate-vpn-login-failure and centinela-mikrotik-vpn-login-failure, grouped by user.name and host.name (the firewall): 10 or more failures within 30 minutes, from any number of addresses. The capitals of the name do not matter. It is counted by account because a FortiGate already slows down each address, and a MikroTik does not write which one it is.",
+      "what_it_detects": "An event_count correlation over centinela-fortigate-vpn-login-failure and centinela-mikrotik-vpn-login-failure, grouped by user.name and host.name (the firewall): 10 or more failures within 30 minutes, from any number of addresses. The capitals of the name do not matter. It is counted by account because a FortiGate already slows down each address, and a MikroTik does not write which one it is. It does not see fewer than ten failures in half an hour against the account.",
       "why_it_matters": "Whoever insists on a single account usually knows whose it is, and sometimes has passwords of theirs from other sites (MITRE ATT&CK T1110.001). With the VPN, whoever gets it right is inside of the network.",
       "triage_steps": [
         "See from how many addresses the failures come. In a MikroTik they are in the vpn_connection events of the same minutes. If it is only one and it is the usual one of that person, it is their client or their memory. If there are several, or from another country, the account is under attack.",

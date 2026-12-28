@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una dirección pidió veinte veces o más en cinco minutos un ticket de Kerberos para la misma cuenta, y el controlador de dominio no se lo dio. Es alguien que adivina su contraseña, o un programa que tiene una vieja.",
-      "what_it_detects": "Correlación event_count sobre centinela-win-kerberos-failure (4771 y 4768), agrupada por source.ip y user.name: 20 o más en 5 minutos. Son veinte y no diez porque Windows puede pedirlo dos veces con cada contraseña.",
+      "what_it_detects": "Correlación event_count sobre centinela-win-kerberos-failure (4771 y 4768), agrupada por source.ip y user.name: 20 o más en 5 minutos. Son veinte y no diez porque Windows puede pedirlo dos veces con cada contraseña. No ve menos de veinte fallos en cinco minutos, ni los que llegan contra la misma cuenta desde varias direcciones, porque cada una se cuenta aparte.",
       "why_it_matters": "Solo lo ve el controlador de dominio, sin importar qué equipo usen. Si aciertan, la cuenta sirve en toda la red (MITRE ATT&CK T1110.001).",
       "triage_steps": [
         "Mire la hora de los eventos. Varios por segundo son un programa que prueba contraseñas. Uno cada pocos segundos, siempre al mismo ritmo, suele ser un servicio con la contraseña anterior.",
@@ -39,7 +39,7 @@
     },
     "en": {
       "summary": "One address asked twenty times or more within five minutes for a Kerberos ticket for the same account, and the domain controller did not give it. It is somebody who guesses its password, or a program that has an old one.",
-      "what_it_detects": "An event_count correlation over centinela-win-kerberos-failure (4771 and 4768), grouped by source.ip and user.name: 20 or more within 5 minutes. They are twenty and not ten because Windows can ask twice with each password.",
+      "what_it_detects": "An event_count correlation over centinela-win-kerberos-failure (4771 and 4768), grouped by source.ip and user.name: 20 or more within 5 minutes. They are twenty and not ten because Windows can ask twice with each password. It does not see fewer than twenty failures in five minutes, nor the ones that come against one account from several addresses, since each address is counted by itself.",
       "why_it_matters": "Only the domain controller sees it, whichever machine they use. If they get it right, the account works on the whole network (MITRE ATT&CK T1110.001).",
       "triage_steps": [
         "Look at the time of the events. Several each second are a program that tries passwords. One every few seconds, always at the same pace, is usually a service with the previous password.",

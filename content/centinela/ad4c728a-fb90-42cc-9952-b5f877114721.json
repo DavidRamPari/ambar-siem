@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "En una sola máquina fallaron al menos cinco cuentas distintas de Windows en cinco minutos, y los eventos no dicen desde qué dirección. Si la máquina es un controlador de dominio, alguien prueba cuentas en algún equipo de la red. Si es cualquier otra, casi siempre lo hace un programa que corre en ella.",
-      "what_it_detects": "Correlación value_count sobre centinela-win-ntlm-failure (evento 4776) y centinela-win-logon-failure-local (evento 4625 sin IpAddress o con la del propio equipo), agrupada por host.name: 5 o más valores distintos de user.name en 5 minutos. Un mismo ataque puede dar dos alertas, una en el equipo desde el que se hace y otra en el controlador.",
+      "what_it_detects": "Correlación value_count sobre centinela-win-ntlm-failure (evento 4776) y centinela-win-logon-failure-local (evento 4625 sin IpAddress o con la del propio equipo), agrupada por host.name: 5 o más valores distintos de user.name en 5 minutos. Un mismo ataque puede dar dos alertas, una en el equipo desde el que se hace y otra en el controlador. No ve a quien prueba menos de cinco cuentas en cinco minutos.",
       "why_it_matters": "Probar una o dos contraseñas en todas las cuentas no bloquea ninguna y casi nunca se nota (MITRE ATT&CK T1110.003). Hacerlo desde un equipo de dentro es lo que sigue a haber entrado en él, y lo que se busca es una cuenta con más permisos.",
       "triage_steps": [
         "Mire qué máquina es host.name. Si es un controlador de dominio, siga con el paso 2. Si no, vaya al 3.",
@@ -41,7 +41,7 @@
     },
     "en": {
       "summary": "At least five different Windows accounts failed on a single machine within five minutes, and the events do not say from which address. If the machine is a domain controller, somebody tries accounts on some machine of the network. If it is any other, it is nearly always a program that runs on it.",
-      "what_it_detects": "A value_count correlation over centinela-win-ntlm-failure (event 4776) and centinela-win-logon-failure-local (event 4625 without an IpAddress or with the one of the machine itself), grouped by host.name: 5 or more distinct values of user.name within 5 minutes. One attack can raise two alerts, one on the machine it is made from and one on the controller.",
+      "what_it_detects": "A value_count correlation over centinela-win-ntlm-failure (event 4776) and centinela-win-logon-failure-local (event 4625 without an IpAddress or with the one of the machine itself), grouped by host.name: 5 or more distinct values of user.name within 5 minutes. One attack can raise two alerts, one on the machine it is made from and one on the controller. It does not see whoever tries fewer than five accounts in five minutes.",
       "why_it_matters": "Trying one or two passwords in every account locks none out and is hardly ever noticed (MITRE ATT&CK T1110.003). Doing it from a machine inside is what comes after getting into it, and what they look for is an account with more permissions.",
       "triage_steps": [
         "See which machine host.name is. If it is a domain controller, go on with step 2. If not, go to step 3.",
