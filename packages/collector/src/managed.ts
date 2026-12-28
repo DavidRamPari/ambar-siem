@@ -7,23 +7,32 @@
  * Each time that it asks it says who else sent something: a firewall has many addresses, and the
  * one that it sends from may not be the one that somebody wrote in the dashboard.
  *
- * The last answer is kept beside the messages that wait, so a server that is down or starting
- * does not leave the network without a collector: it goes on with the devices that there were,
- * and what they send waits on the disk.
+ * The last list that it could listen to is kept beside the messages that wait, so a server that is
+ * down or starting does not leave the network without a collector: it goes on with the devices
+ * that there were, and what they send waits on the disk.
+ *
+ * One device that cannot be listened to does not leave the others without anybody. On a machine
+ * without IPv6 the devices with an IPv4 address go on, and it says which ones it does not hear;
+ * and when a new list cannot be listened to for another reason, the devices of before go on.
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { createCollector, type Collector } from './collector.js';
-import { ConfigError, validateConfig } from './config.js';
+import { createCollector, type Collector, type CollectorOptions } from './collector.js';
+import { ConfigError, validateConfig, type LoadedConfig } from './config.js';
 import { silentLogger, type Logger } from './log.js';
 
 const ASK_EVERY_MS = 15_000;
 const ASK_TIMEOUT_MS = 10_000;
 /** The same trouble is said once in a while, and not each time that it asks. */
 const SAY_AGAIN_MS = 10 * 60_000;
+/**
+ * A list that could not be listened to is tried again after this long while the devices of before
+ * go on: each try stops listening for a moment, and cuts off whoever is connected.
+ */
+const TRY_AGAIN_MS = 10 * 60_000;
 /** What was answered last. It is no folder, so it is no queue of messages either. */
 const REMEMBERED = 'devices.json';
 /** A night of what the firewall of an office writes, while the server is stopped. */
@@ -66,6 +75,8 @@ export interface ManagedOptions {
   log?: Logger;
   askEveryMs?: number;
   now?: () => Date;
+  /** What makes the one that listens. The tests give one that cannot. */
+  collector?: (loaded: LoadedConfig, options: CollectorOptions) => Collector;
 }
 
 export interface ManagedCollector {
@@ -77,6 +88,11 @@ export interface ManagedCollector {
   /** The one that listens; undefined without devices. */
   running(): Collector | undefined;
 }
+
+/** What the kernel answers to whoever listens on `::` in a machine without IPv6. */
+const NO_IPV6: ReadonlySet<unknown> = new Set(['EAFNOSUPPORT', 'EADDRNOTAVAIL']);
+const codeOf = (err: unknown): unknown =>
+  typeof err === 'object' && err !== null && 'code' in err ? err.code : undefined;
 
 /** The folder of a device: what it is called, for whoever reads it, and what tells it apart. */
 export function queueOf(name: string): string {
@@ -90,8 +106,11 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
   const { server, token, spool, port, askEveryMs = ASK_EVERY_MS } = options;
   const log = options.log ?? silentLogger;
   const now = options.now ?? (() => new Date());
+  const makeCollector = options.collector ?? createCollector;
   const remembered = join(spool, REMEMBERED);
-  let current: { said: string; collector: Collector | undefined } | undefined;
+  let current: { said: string; items: Devices; collector: Collector | undefined } | undefined;
+  /** The list that could not be listened to, and when it was tried, while another one goes on. */
+  let unheard: { said: string; at: number } | undefined;
   let timer: NodeJS.Timeout | undefined;
   let working: Promise<void> = Promise.resolve();
   let trouble: { what: string; at: number } | undefined;
@@ -208,28 +227,79 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
       { COLLECTOR_TOKEN: token },
       '/',
     );
-    return createCollector(loaded, { log, now, onRefused: refuse });
+    return makeCollector(loaded, { log, now, onRefused: refuse });
+  }
+
+  /**
+   * Starts to listen to these devices, and says to which. A machine without IPv6 cannot listen on
+   * `::`, which one device with such an address asks for: there the others go on, and it says
+   * which ones do not.
+   */
+  async function listenTo(items: Devices): Promise<Collector> {
+    const heard = (devices: Devices) =>
+      log.info('taking messages from the devices', { devices: devices.map(({ name }) => name) });
+    const collector = collectorOf(items);
+    try {
+      await collector.start();
+      heard(items);
+      return collector;
+    } catch (err) {
+      const reachable = items.filter(({ address }) => isIP(address) === 4);
+      if (
+        !NO_IPV6.has(codeOf(err)) ||
+        reachable.length === 0 ||
+        reachable.length === items.length
+      ) {
+        throw err;
+      }
+      const others = collectorOf(reachable);
+      await others.start();
+      log.error('this machine has no IPv6; the devices with an IPv6 address are not listened to', {
+        devices: items.filter((item) => !reachable.includes(item)).map(({ name }) => name),
+      });
+      heard(reachable);
+      return others;
+    }
   }
 
   /** Listens to these devices, and to no other. */
   async function use(items: Devices): Promise<void> {
     const said = JSON.stringify(items);
     if (current?.said === said) return;
-    await current?.collector?.stop();
+    const at = now().getTime();
+    // The devices of before go on, and this list was tried a moment ago.
+    if (current?.collector && unheard?.said === said && at - unheard.at < TRY_AGAIN_MS) return;
+    const before = current;
+    await before?.collector?.stop();
     current = undefined;
     mkdirSync(spool, { recursive: true, mode: 0o700 });
     forgetOthers(new Set(items.map(({ name }) => queueOf(name))));
     for (const { address } of items) refused.delete(address);
     if (items.length === 0) {
-      current = { said, collector: undefined };
+      current = { said, items, collector: undefined };
+      unheard = undefined;
       log.info('there are no devices; nothing listens');
       return;
     }
-    // Left undone if it cannot listen, so the next round tries again.
-    const collector = collectorOf(items);
-    await collector.start();
-    current = { said, collector };
-    log.info('taking messages from the devices', { devices: items.map(({ name }) => name) });
+    try {
+      current = { said, items, collector: await listenTo(items) };
+    } catch (err) {
+      // One more device must not leave the ones that there were without anybody: they go on, but
+      // for the ones that were taken out. With nobody to go on with it is left undone, so the
+      // next round tries again.
+      const same = new Set(items.map((item) => JSON.stringify(item)));
+      const kept = (before?.collector ? before.items : []).filter((item) =>
+        same.has(JSON.stringify(item)),
+      );
+      if (kept.length === 0) throw err;
+      current = { said: JSON.stringify(kept), items: kept, collector: await listenTo(kept) };
+      unheard = { said, at };
+      log.error('could not listen to the new list of devices; going on with the ones of before', {
+        error: err instanceof ConfigError ? err.message : String(err),
+      });
+      return;
+    }
+    unheard = undefined;
   }
 
   async function round(items: Devices | undefined): Promise<void> {
@@ -252,9 +322,17 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
   const ask = () =>
     next(async () => {
       const items = await fromServer();
-      // The answer is the same nearly always, and it asks thousands of times in a day.
-      if (items !== undefined && JSON.stringify(items) !== current?.said) remember(items);
+      const before = current?.said;
       await round(items);
+      // What it begins with the next time is what it could listen to. The answer is the same
+      // nearly always, and it asks thousands of times in a day.
+      if (
+        items !== undefined &&
+        current?.said !== before &&
+        current?.said === JSON.stringify(items)
+      ) {
+        remember(items);
+      }
     });
 
   return {
