@@ -84,6 +84,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S74 | Nothing stops it for good | S59, S68, S73 | done (PR #126) |
 | S75 | The rules of the web, on what a web server writes | S1, S25, S68 | done (PR #127) |
 | S76 | The rules of Windows and Linux, on what comes from one | S13, S15, S75 | done (PR #129) |
+| S77 | The same attack, with another method or behind a long line | S70, S75 | done (PR #130) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2126,3 +2127,26 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S76.** Ámbar's own rules, and logs that the panel does not offer.
+
+## S77 — The same attack, with another method or behind a long line
+
+**Depends on.** S70, which made the fields long enough, and S75, where a rule looks at an address in every way that a server reads it ([decisions/S77.md](decisions/S77.md)).
+
+**Owns.** What is of the method in `packages/server/src/detection/mapping.ts` and `why.ts`, the whole line in `packages/server/src/parsers/common.ts`, `packages/server/test/parsers/long-text.test.ts`, and `docs/decisions/S77.md`.
+
+**Goal.** Two ways to pass unseen that cost nothing to whoever uses them are closed.
+
+**Build.**
+
+1. A request that asks for something in its address counts as a `GET` for a rule, whatever its method.
+2. The reason of an alert says the method that there was.
+3. A line of text longer than its message is a field.
+
+**Acceptance.**
+
+- Each rule that asks for a `GET` sees its attack with six other methods.
+- A command behind 9,000 characters raises its alert from auth.log, the journal and the collector.
+- What a site asks for each day raises nothing with `POST` nor `HEAD`.
+- No gate drops.
+
+**Not in S77.** What is in the body of a request.
