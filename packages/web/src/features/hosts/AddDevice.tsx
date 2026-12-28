@@ -147,6 +147,7 @@ export function DeviceSteps({ device, onDone }: { device: Device; onDone: () => 
           <p className="text-small text-muted">{t('hosts.device.clear')}</p>
         </Step>
       </ol>
+      {known?.collector.unheard.includes(now.name) ? <Unheard device={now} /> : null}
       <Arrival
         host={now.name}
         waiting={t('hosts.device.arrive')}
@@ -158,6 +159,20 @@ export function DeviceSteps({ device, onDone }: { device: Device; onDone: () => 
           <Button onClick={onDone}>{t('hosts.ready.done')}</Button>
         </div>
       </DrawerFooter>
+    </div>
+  );
+}
+
+/** Why nothing of a device is going to arrive, whatever it sends. */
+export function Unheard({ device }: { device: Device }) {
+  const { t } = useTranslation();
+  const byIpv6 = device.address.includes(':');
+  return (
+    <div className="flex flex-col gap-2 text-small">
+      <p role="status" className="text-warn">
+        {t(byIpv6 ? 'hosts.device.unheardIpv6' : 'hosts.device.unheard', { host: device.name })}
+      </p>
+      {byIpv6 ? null : <Commands text={SYSLOG_CHECK} />}
     </div>
   );
 }
@@ -271,38 +286,53 @@ function Others({
   const { push } = useToasts();
   const update = useUpdateDevice(device.name);
   const flight = useSingleFlight();
-  if (refused.length === 0) return null;
+  const docker = refused.find((one) => one.docker === true);
+  const devices = refused.filter((one) => one !== docker);
+  // Whoever took it for the device would have all that arrives in that way as one.
+  const fromDocker =
+    docker === undefined ? null : (
+      <p className="text-small text-warn [overflow-wrap:anywhere]">
+        {t('hosts.device.fromDocker', { address: docker.address, host: device.name })}
+      </p>
+    );
+  if (devices.length === 0) return fromDocker;
   return (
-    <section
-      aria-label={t('hosts.device.others', { host: device.name })}
-      className="flex flex-col gap-2 rounded-control border border-line bg-hover px-3 py-2.5 text-small"
-    >
-      <p className="text-fg">{t('hosts.device.others', { host: device.name })}</p>
-      <ul className="flex flex-col gap-1.5">
-        {refused.slice(0, SHOWN_AT_ONCE).map(({ address, lastSeenAt }) => (
-          <li key={address} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="min-w-0 text-muted">
-              <span className="font-mono text-fg [overflow-wrap:anywhere]">{address}</span>,{' '}
-              {format.relative(lastSeenAt)}
-            </span>
-            <Button
-              size="sm"
-              aria-label={t('hosts.device.useOf', { address })}
-              loading={flight.busy && update.variables?.address === address}
-              onClick={() =>
-                flight.run(async () => {
-                  await update.mutateAsync({ address });
-                  push({ title: t('hosts.device.moved', { host: device.name, address }) });
-                })
-              }
+    <>
+      {fromDocker}
+      <section
+        aria-label={t('hosts.device.others', { host: device.name })}
+        className="flex flex-col gap-2 rounded-control border border-line bg-hover px-3 py-2.5 text-small"
+      >
+        <p className="text-fg">{t('hosts.device.others', { host: device.name })}</p>
+        <ul className="flex flex-col gap-1.5">
+          {devices.slice(0, SHOWN_AT_ONCE).map(({ address, lastSeenAt }) => (
+            <li
+              key={address}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
             >
-              {t('hosts.device.use')}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {update.isError ? <ErrorState error={update.error} /> : null}
-    </section>
+              <span className="min-w-0 text-muted">
+                <span className="font-mono text-fg [overflow-wrap:anywhere]">{address}</span>,{' '}
+                {format.relative(lastSeenAt)}
+              </span>
+              <Button
+                size="sm"
+                aria-label={t('hosts.device.useOf', { address })}
+                loading={flight.busy && update.variables?.address === address}
+                onClick={() =>
+                  flight.run(async () => {
+                    await update.mutateAsync({ address });
+                    push({ title: t('hosts.device.moved', { host: device.name, address }) });
+                  })
+                }
+              >
+                {t('hosts.device.use')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {update.isError ? <ErrorState error={update.error} /> : null}
+      </section>
+    </>
   );
 }
 

@@ -179,7 +179,7 @@ describe('a log that was chosen and never came', () => {
     });
     expect(section).toHaveTextContent(`The path is in path, in ${FLUENT_BIT_FILE.linux}.`);
     expect(section.querySelector('pre')?.textContent).toBe(
-      `sudoedit ${FLUENT_BIT_FILE.linux}\nsudo systemctl restart fluent-bit`,
+      `sudoedit ${FLUENT_BIT_FILE.linux}\nsudo systemctl restart ambar-fluent-bit`,
     );
     expect(await violations()).toEqual([]);
   });

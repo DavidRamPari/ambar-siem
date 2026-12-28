@@ -41,6 +41,8 @@ services:
     build:
       context: ..
       dockerfile: packages/server/Dockerfile
+      # While the code of the folder is this one, deploy/ambar does not build it again.
+      labels: &built { ambar.built-from: '${BUILT_FROM:-}' }
     # The first process of a container cannot end itself, and this one does when it is stuck (S74).
     init: true
     read_only: true
@@ -100,6 +102,7 @@ services:
     build:
       context: ..
       dockerfile: packages/web/Dockerfile
+      labels: *built
     cap_drop: [ALL]
     environment:
       API_UPSTREAM: http://server:3000
@@ -145,6 +148,7 @@ services:
     build:
       context: ..
       dockerfile: packages/collector/Dockerfile
+      labels: *built
     read_only: true
     tmpfs: ['/tmp']
     cap_drop: [ALL]

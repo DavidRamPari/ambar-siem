@@ -415,6 +415,7 @@ What the collector says each time that it asks which devices there are.
 | Field | What it is | |
 | --- | --- | --- |
 | `refused` | list of [RefusedAddressInput](#refusedaddressinput) (20 at most) |  |
+| `unheard` (optional) | list of text (255 characters at most) (200 at most) |  |
 
 ### ConnectorCreateBody
 
@@ -815,6 +816,7 @@ It is one of these:
 | `collector.lastSeenAt` | time or `null` | When it last asked; null when it has not since the server started. |
 | `collector.port` | number from 1 to 65,535 | Where it listens, over TCP and over UDP. |
 | `collector.refused` | list of [RefusedAddress](#refusedaddress) | Who else sent something in the last hour, the last ones first. A firewall has many addresses, and the one that it sends from may not be the one that somebody wrote. |
+| `collector.unheard` | list of text | The devices that it cannot listen to, as one of IPv6 in a machine that has none. |
 
 ### DevicePatchBody
 
@@ -973,6 +975,7 @@ An address that sent something and is of no device: nothing of it was taken.
 | --- | --- | --- |
 | `address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
 | `lastSeenAt` | time |  |
+| `docker` (optional) | `true` or `false` | It is Docker, in the machine of the collector, and no device: what comes over IPv6 and what that machine sends to itself arrives from its address, so nobody can say whose it was. |
 
 ### RefusedAddressInput
 
@@ -982,6 +985,7 @@ An address that sent something and is of no device: nothing of it was taken.
 | --- | --- | --- |
 | `address` | IPv4 address or IPv6 address | IPv4 or IPv6 address, normalized (no brackets, no zone). |
 | `lastSeenAt` | time |  |
+| `docker` (optional) | `true` or `false` | It is Docker, in the machine of the collector, and no device: what comes over IPv6 and what that machine sends to itself arrives from its address, so nobody can say whose it was. |
 
 ### ShipperConfig
 

@@ -166,7 +166,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 ## When something is not as you expect
 
-**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, **See the steps** shows again how to install it, with another key, and the service of Fluent Bit in that machine says in its own log what is wrong: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
+**A host sends nothing.** In **Hosts**, look at when it was heard for the last time. If it is never, **See the steps** shows again how to install it, with another key, and the service `ambar-fluent-bit` of that machine says in its own log what is wrong: the address, the certificate or the token. If it stopped, it may be off, or somebody stopped it, and that is worth knowing.
 
 **A host sends, and one of its logs is missing.** **Hosts** says which: it was chosen when the host was added, and not one line has come. Nearly always it is in another folder, or its server does not write it until it is asked to, as Caddy and Traefik do. Open the host, which says in which file of that machine the path is changed. A web server that runs in a container has to leave its log in a folder of the machine.
 

@@ -113,7 +113,7 @@ Fluent Bit cannot be installed in a firewall, a switch or a NAS, but nearly all 
 sudo ./deploy/ambar syslog on
 ```
 
-It builds the collector, so the machine has to reach Docker Hub and npm as on the day that Ámbar was installed ([Where it goes](#where-it-goes)). It opens the port 514 of this machine, over TCP and over UDP. When another program uses it, `syslog on --port 1514`. Then, in **Hosts**, with **Add a host** and **Firewall or other**, you say what it is, what to call it and from which address it sends, and the dashboard gives you what has to be written in it. In a FortiGate that is eight lines of its console, and in a MikroTik five. Of those two it reads the messages and has rules for them; what other devices send is kept and can be searched.
+It opens the port 514 of this machine, over TCP and over UDP. When another program uses it, `syslog on --port 1514`. Then, in **Hosts**, with **Add a host** and **Firewall or other**, you say what it is, what to call it and from which address it sends, and the dashboard gives you what has to be written in it. In a FortiGate that is eight lines of its console, and in a MikroTik five. Of those two it reads the messages and has rules for them; what other devices send is kept and can be searched.
 
 - **It takes messages only from the devices that you added.** What arrives from another address is dropped. The dashboard shows it while you wait for the first messages of one, because it is often the same device, which sends from another of its own.
 - **An address is one device.** All that arrives from it has the name that you gave it, whatever the message says. A machine that passes on what others send needs the collector with [a configuration of its own](../packages/collector/collector.example.yml).
@@ -215,7 +215,7 @@ Whoever can run Docker in the machine can read everything, as whoever has the pa
 | Where | When |
 | --- | --- |
 | `github.com` | you bring the code, the first time and with each new version |
-| `registry-1.docker.io` and where Docker Hub sends it from there, and `registry.npmjs.org` | it is built: `install`, `apply`, `restore`, `syslog on` and `syslog off`. Each of them asks Docker Hub whether what Ámbar is built on has changed, also when nothing of Ámbar did, and does not go on if it cannot ask |
+| `registry-1.docker.io` and where Docker Hub sends it from there, and `registry.npmjs.org` | it is built: with `install`, with `restore` in another machine and with the first `apply` of a new version, which do not go on without them. A change in the settings, `syslog on` and `syslog off` ask nobody. `apply --rebuild` builds it again on what Docker Hub has on that day |
 | Let's Encrypt | only with `--certificate public` |
 | the OCSP server that your certificate names | only with `--certificate files`, when it names one: the proxy asks it whether the certificate is still good, and goes on working when it cannot |
 | `login.microsoftonline.com` and `manage.office.com` | only with a connector of Microsoft 365 |

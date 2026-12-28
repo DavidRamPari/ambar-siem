@@ -13,6 +13,7 @@ import { createCollector } from '../src/collector.js';
 import type { Logger } from '../src/log.js';
 import {
   createManagedCollector,
+  dockerAddress,
   managedEnvSchema,
   queueOf,
   type ManagedCollector,
@@ -39,7 +40,10 @@ class FakeServer {
   status = 200;
   asked = 0;
   /** What it was told the last time that it was asked. */
-  report: { refused: Array<{ address: string; lastSeenAt: string }> } = { refused: [] };
+  report: {
+    refused: Array<{ address: string; lastSeenAt: string; docker?: boolean }>;
+    unheard?: string[];
+  } = { refused: [] };
   readonly tokens = new Set<string | undefined>();
   readonly stored: Array<{ query: Record<string, string>; envelope: Record<string, unknown> }> = [];
   private server: Server | undefined;
@@ -177,6 +181,55 @@ describe('the collector of an installation', () => {
     await udpFrom('127.0.0.2', '<13>1 - sw - - - - from the switch');
     await until(() => server.stored.length === 1, 8_000, 'the message of the switch');
     expect(messages()).toEqual(['<13>1 - sw - - - - from the switch']);
+  });
+
+  // What comes over IPv6, and what the machine of Ámbar sends to itself, has Docker's address: the
+  // dashboard offered it as the one of the device that somebody was waiting for (S78).
+  it('says which address is the one of Docker', async () => {
+    collector = make({ dockerAddress: '127.0.0.3' });
+    server.devices = { items: [SWITCH] };
+    await collector.start();
+    for (const address of ['127.0.0.3', '127.0.0.4']) {
+      const before = collector.running()?.counters.refusedAddress ?? 0;
+      await udpFrom(address, '<13>1 - x - - - - hello');
+      await until(
+        () => (collector.running()?.counters.refusedAddress ?? 0) > before,
+        5_000,
+        address,
+      );
+    }
+    await collector.ask();
+    const said = server.report.refused.map(({ address, docker }) => [address, docker]);
+    expect(said).toEqual([
+      ['127.0.0.4', undefined],
+      ['127.0.0.3', true],
+    ]);
+  });
+
+  it('knows that address from the way out of its container, and only in one', () => {
+    const table = (lines: readonly string[]) =>
+      ['Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask', ...lines, ''].join('\n');
+    const reads =
+      (route: string, container = true) =>
+      (path: string) => {
+        if (path === '/proc/net/route') return route;
+        if (container) return '';
+        throw new Error('ENOENT');
+      };
+    const route = table([
+      'eth0\t00000000\t010012AC\t0003\t0\t0\t0\t00000000',
+      'eth0\t000012AC\t00000000\t0001\t0\t0\t0\t0000FFFF',
+    ]);
+    expect(dockerAddress(reads(route))).toBe('172.18.0.1');
+    // Outside of a container it is the router, which can be a device like any other.
+    expect(dockerAddress(reads(route, false))).toBeUndefined();
+    // Without a way out there is none.
+    expect(
+      dockerAddress(reads(table(['eth0\t000012AC\t00000000\t0001\t0\t0\t0\t0000FFFF']))),
+    ).toBeUndefined();
+    expect(
+      dockerAddress(reads(table(['tun0\t00000000\t00000000\t0001\t0\t0\t0\t00000000']))),
+    ).toBeUndefined();
   });
 
   it('tells the server who else sends something, the last ones first', async () => {
@@ -347,9 +400,11 @@ describe('the collector of an installation', () => {
       await hears('after');
       expect(errors()).toHaveLength(1);
       expect(errors()[0]).toMatchObject({ fields: { devices: ['sw.piso-2'] } });
-      // It is not tried at every question: each try would cut the firewall off.
+      // It is not tried at every question: each try would cut the firewall off. And the server
+      // is told, so that nobody waits for the switch.
       await collector.ask();
       expect(collector.running()).toBe(listening);
+      expect(server.report.unheard).toEqual(['sw.piso-2']);
       // And it begins in the same way after it is started again, with or without the server.
       await collector.stop();
       await server.stop();
@@ -371,6 +426,12 @@ describe('the collector of an installation', () => {
       expect(said.map(({ message }) => message)).toContain(
         'could not listen to the devices; trying again',
       );
+      await collector.ask();
+      expect(server.report.unheard).toEqual(['sw.piso-2']);
+      server.devices = { items: [FIREWALL] };
+      await collector.ask();
+      await collector.ask();
+      expect(server.report).toEqual({ refused: [] });
     });
 
     it('goes on with the devices of before when the new list cannot be listened to', async () => {
@@ -400,6 +461,7 @@ describe('the collector of an installation', () => {
       // Nobody is cut off at each question, and it tries again after a while.
       await collector.ask();
       expect(collector.running()).toBe(listening);
+      expect(server.report.unheard).toEqual(['sw.piso-2']);
       clock += 11 * 60_000;
       await collector.ask();
       expect(collector.running()).not.toBe(listening);
