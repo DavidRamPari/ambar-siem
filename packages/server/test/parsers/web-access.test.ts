@@ -147,7 +147,7 @@ describe('web access parsers (combined format)', () => {
   it.each([
     ['a TLS handshake', '\\x16\\x03\\x01\\x00\\xA5\\x01'],
     ['an empty request', '-'],
-    ['a request without version', 'GET /'],
+    ['a request without a version nor a path', 'GET x'],
     ['a request with spaces in the target', 'GET /a b HTTP/1.1'],
     ['garbage', 'SSH-2.0-Go'],
   ])('keeps %s as http_malformed', (_name, request) => {
