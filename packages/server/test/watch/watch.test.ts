@@ -88,6 +88,30 @@ describe('what is known of what was set aside', () => {
     const ofNone = { source: '', host: '', length: null, digest: null };
     expect(indexOf([line(0, ofNone), line(1, ofNone), line(2, ofNone)]).closed.size).toBe(0);
   });
+
+  it('knows what an event said, and not one that only looks like it', () => {
+    const said = {
+      source: 'syslog',
+      host: 'fw-01',
+      ts: '2026-12-27T10:00:00.000Z',
+      message: 'x',
+    };
+    const eventId = '01930f6e-8a4b-7c2d-9e1f-000000000001';
+    const event = { length: null, digest: null, eventId };
+    // One that is no longer stored says nothing, and is known by its id alone.
+    const { again, events, says } = indexOf([line(0, { ...event, said }), line(1, event)]);
+    expect(events).toEqual(new Set([eventId]));
+    expect(again.size).toBe(1);
+    expect(says(said)).toBe(true);
+    for (const other of [
+      { ...said, source: 'journald' },
+      { ...said, host: 'fw-02' },
+      { ...said, ts: '2026-12-27T10:00:00.001Z' },
+      { ...said, message: 'x ' },
+    ]) {
+      expect(says(other)).toBe(false);
+    }
+  });
 });
 
 describe('a server that is stuck', () => {
@@ -173,6 +197,24 @@ describe('a server that is stuck', () => {
     // The server that starts looks at what the one before it had not, and this is among it.
     const second = await send('1.0.0', 'after');
     expect(second.answer, second.out).toEqual({ accepted: 1, rejections: [] });
+  }, 120_000);
+
+  it('refuses the line of that event when it is sent again', async () => {
+    // The rules looked at it in the delivery that brought it, so whoever sent it had no answer.
+    const delivery = 'one\nNEVER LOOKED AT\nthree';
+    const first = await send('1.0.0', delivery);
+    expect(first.signal, first.out).toBe('SIGKILL');
+
+    const second = await send('1.0.0', delivery);
+    expect(second.answer, second.out).toEqual({
+      accepted: 2,
+      rejections: [{ line: 2, reason: 'set aside: it left the server stuck' }],
+    });
+    // It was stuck once, so its log is not closed, and the event is stored once.
+    expect(await setAsideSince(db.pool, new Date(0))).toHaveLength(1);
+    expect((await messages()).filter((message) => message === 'NEVER LOOKED AT')).toHaveLength(1);
+    const third = await send('1.0.0', 'four');
+    expect(third.answer, third.out).toEqual({ accepted: 1, rejections: [] });
   }, 120_000);
 
   it('is tried again by another version', async () => {
