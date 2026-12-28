@@ -494,6 +494,7 @@ Line formats: RFC 3164 `Oct 25 14:03:12 bastion-01 sshd[1234]: <message>` (no ye
 | --- | --- | --- | --- | --- | --- |
 | sshd | `Accepted (password\|publickey\|keyboard-interactive/pam\|gssapi-with-mic) for U from IP port P` | `ssh_login` | success | authentication | `ssh.method` |
 | sshd | `Failed (password\|publickey\|none\|keyboard-interactive/pam) for (invalid user )?U from IP port P` | `ssh_login` | failure | authentication | `ssh.method`, `ssh.invalid_user` |
+| sshd | `error: PAM: Authentication failure for U from IP`, which is all that sshd writes of the first three failures of a connection by keyboard-interactive for an account that exists: its `Failed` comes from the fourth on, and both count. For an account that is not there the line says `illegal user`, the `Failed` one always comes, and that is the failure (unseen review, R09) | `ssh_login` | failure | authentication | `ssh.method` (`keyboard-interactive/pam`), `ssh.invalid_user` (false) |
 | sshd | `Invalid user U from IP( port P)?` | `ssh_invalid_user` | failure | authentication | `ssh.invalid_user=true` |
 | sshd | `error: maximum authentication attempts exceeded for (invalid user )?U from IP port P ssh2 \[preauth\]` | `ssh_max_auth_exceeded` | failure | authentication | |
 | sshd | `Connection closed by (authenticating\|invalid) user U IP port P \[preauth\]`, `Connection (closed\|reset) by IP port P( \[preauth\])?` | `ssh_preauth_close` | unknown | session | |

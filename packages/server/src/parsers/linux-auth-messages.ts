@@ -204,6 +204,18 @@ const MATCHERS: readonly Matcher[] = [
     classify: (m) => sshLogin('failure', m[1], m[2] !== undefined, m[3], m[4], m[5]),
   },
   {
+    // A password or a code that failed by keyboard-interactive, which is how PAM asks for them.
+    // Of an account that exists, sshd writes `Failed` of that method only from the fourth failure
+    // of a connection on, so of the first three this is all that there is: read as nothing, three
+    // passwords in each connection, or one for each account, were no failed sign-in at all
+    // (unseen review, R09). Of an account that is not there it says `illegal user`, and the
+    // `Failed` line always comes, with the port: that one is the failure.
+    programs: SSHD_PROGRAMS,
+    pattern:
+      /^error: PAM: [Aa]uthentication (?:failure|error) for (?!illegal user )(.*) from (\S+)$/,
+    classify: (m) => sshLogin('failure', 'keyboard-interactive/pam', false, m[1], m[2], undefined),
+  },
+  {
     programs: SSHD_PROGRAMS,
     pattern: /^Invalid user (.*) from (\S+)(?: port (\d+))?$/,
     classify: (m) =>
