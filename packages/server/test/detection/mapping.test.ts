@@ -572,11 +572,13 @@ describe('the rules of SigmaHQ', () => {
       ['dns', ['fortigate', 'windows_event', 'sysmon']],
       ['firewall', ['fortigate']],
       ['proxy', ['fortigate']],
+      ['webserver', ['nginx_access', 'apache_access', 'caddy_access', 'traefik_access']],
     ]);
     expect(found.every(({ rules }) => rules > 0)).toBe(true);
-    // One of the three things that it looks for is a cookie.
+    // One of the three things that the first one looks for is a cookie.
     expect(found.flatMap(({ missing }) => [...missing])).toEqual([
       ['cs-cookie', ['HackTool - CobaltStrike Malleable Profile Patterns - Proxy']],
+      ['cs-content-type', ['Potential Java WebShell Upload in SAP NetViewer Server']],
     ]);
   });
 

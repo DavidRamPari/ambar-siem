@@ -13,14 +13,20 @@
  * for has to be in one of them. No value says more than the log does: when it does not name
  * something, neither does this.
  */
-import type { FieldValue, LogSource, SourceType } from '@centinela/shared';
+import {
+  WEB_LOG_SOURCES,
+  type FieldValue,
+  type LogSource,
+  type SourceType,
+} from '@centinela/shared';
 import { MAX_FIELD_LENGTH } from '../parsers/common.js';
+import { addressOf, type Address } from '../parsers/web/address.js';
 
 /** What one of the rules' fields is in an event. */
 export interface Reading {
   /** At least one. The first is the one to show. */
   readonly values: readonly FieldValue[];
-  /** The fields of the log that they come from. */
+  /** The fields of the log that they come from; none when it is only the one of that name. */
   readonly from: readonly string[];
 }
 
@@ -77,9 +83,53 @@ const listed =
 const mapping = (fields: Readonly<Record<string, FieldReader>>): FieldMapping =>
   new Map(Object.entries(fields));
 
+// ---- the log of a web server --------------------------------------------------------------------
+
+/** The last address that was read: the fields of a rule and its line ask for the same one. */
+let last: { path: string; query: string | undefined; address: Address } | undefined;
+
+/** The address that a request asked for; null in a line that has no request. */
+export function requestAddress(own: Own): Address | null {
+  const [path, query] = [own('cs-uri-stem'), own('cs-uri-query')];
+  if (typeof path !== 'string') return null;
+  const asked = typeof query === 'string' ? query : undefined;
+  if (last?.path !== path || last.query !== asked) {
+    last = { path, query: asked, address: addressOf(path, asked) };
+  }
+  return last.address;
+}
+
+const ofRequest =
+  (from: readonly string[], pick: (address: Address) => readonly FieldValue[]): FieldReader =>
+  (own) => {
+    const address = requestAddress(own);
+    return address === null ? null : { values: pick(address), from };
+  };
+
+/**
+ * For the W3C `cs-uri-query` is what comes after the `?`, and so it is for some rules. For most of
+ * SigmaHQ's it is all that was asked for: 49 of its 87 rules for a web server look for a path in
+ * it, and hardly any of them ever matched a log (S75). So it is both, and of an address that
+ * asks for nothing also nothing, which some rules leave out.
+ */
+const WEB_SERVER = mapping({
+  'cs-uri': ofRequest(['url.original'], ({ wholes }) => wholes),
+  'cs-uri-stem': ofRequest([], ({ paths }) => paths),
+  'cs-uri-query': ofRequest(['url.original'], ({ queries, wholes }) => [
+    ...(queries.length === 0 ? [null] : queries),
+    ...wholes,
+  ]),
+  'cs-referrer': named('cs-referer'),
+});
+/** Those that the parsers write with the name that the rules use (ARCHITECTURE §3.1). */
+const WEB_SERVER_SAME = [
+  ...['c-ip', 'cs-host', 'cs-method', 'cs-referer', 'cs-user-agent', 'cs-username'],
+  ...['cs-version', 'sc-bytes', 'sc-status', 'http.response.status_code', 'log.flags'],
+];
+
 // ---- the web filter of a FortiGate ------------------------------------------------------------
 
-interface Address {
+interface FilteredAddress {
   /** With the scheme and the host. */
   readonly whole: string;
   /** From the first slash on, with what is asked. */
@@ -93,7 +143,7 @@ const WITH_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
  * FortiOS writes the whole address in `url`, and its older versions only the path, with the
  * host in `hostname`. A `HTTPS` in `service` is what tells one scheme from the other there.
  */
-function addressOf(own: Own): Address | null {
+function filteredAddress(own: Own): FilteredAddress | null {
   const url = textOf(own('url'));
   if (url === undefined) return null;
   const scheme = WITH_SCHEME.exec(url)?.[0];
@@ -113,26 +163,35 @@ function addressOf(own: Own): Address | null {
   };
 }
 
+const stemOf = (path: string): string => /^[^?#]*/.exec(path)?.[0] ?? '';
+const queryOf = (path: string) => /^[^?#]*\?([^#]*)/.exec(path)?.[1];
+
+/** The address as it is in the log, and as whoever answers it reads it (S75). */
+const filteredReadings = (path: string): Address => addressOf(stemOf(path), queryOf(path));
+
 /** Some rules ask for the whole address and some for the path, under the same name. */
 const address: FieldReader = (own) => {
-  const found = addressOf(own);
+  const found = filteredAddress(own);
   if (found === null) return null;
   const { whole, path, from } = found;
-  return { values: whole === path ? [whole] : [whole, path], from };
+  const read = filteredReadings(path).wholes.slice(1);
+  return { values: [...new Set([whole, path, ...read])], from };
 };
 
 /** A part of the path, when it has it. */
 const ofPath =
-  (part: (path: string) => string | undefined): FieldReader =>
+  (part: (path: string) => readonly string[]): FieldReader =>
   (own) => {
-    const path = addressOf(own)?.path;
-    const value = path === undefined ? undefined : part(path);
-    return value === undefined || value === '' ? null : { values: [value], from: ['url'] };
+    const path = filteredAddress(own)?.path;
+    const values = path === undefined ? [] : part(path).filter((value) => value !== '');
+    return values.length === 0 ? null : { values, from: ['url'] };
   };
-const stemOf = (path: string) => /^[^?#]*/.exec(path)?.[0];
-const stem = ofPath(stemOf);
-const query = ofPath((path) => /^[^?#]*\?([^#]*)/.exec(path)?.[1]);
-const extension = ofPath((path) => /\.([a-z0-9]{1,16})$/i.exec(stemOf(path) ?? '')?.[1]);
+const stem = ofPath((path) => filteredReadings(path).paths);
+const query = ofPath((path) => filteredReadings(path).queries);
+const extension = ofPath((path) => {
+  const name = /\.([a-z0-9]{1,16})$/i.exec(stemOf(path))?.[1];
+  return name === undefined ? [] : [name];
+});
 
 const FORTIGATE_ADDRESSES = {
   src_ip: named('srcip'),
@@ -220,6 +279,7 @@ const entry = (
 ): Mapping => ({ source, category, fields, same });
 
 export const MAPPINGS: readonly Mapping[] = [
+  ...WEB_LOG_SOURCES.map((source) => entry(source, 'webserver', WEB_SERVER, WEB_SERVER_SAME)),
   entry('fortigate', 'proxy', FORTIGATE_WEB, ['action']),
   entry('fortigate', 'dns', FORTIGATE_DNS, ['action']),
   entry('fortigate', 'antivirus', FORTIGATE_ANTIVIRUS, ['action', 'filename']),

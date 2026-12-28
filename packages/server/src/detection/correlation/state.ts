@@ -15,7 +15,7 @@
  * group at once: a machine whose clock is behind, or one sending what it held back during
  * an outage, would lose its windows between one request and the next.
  */
-import { MAX_ALERT_EVENTS } from '@centinela/shared';
+import { MAX_ALERT_EVENTS, type NormalizedEvent } from '@centinela/shared';
 import { oldestKey } from '../../oldest-key.js';
 import { groupsSchema, type GroupSnapshot } from '../snapshot.js';
 import type { CompiledCorrelation } from '../types.js';
@@ -42,8 +42,20 @@ export interface CorrelationMatch {
   time: number;
   /** Field values for `group-by` and `condition.field`. */
   value(field: string): string | undefined;
+  /** How many times it happened, when one line stands for several (`timesOf`); once by default. */
+  times?: number;
   /** Contributing events, oldest first. */
   events: readonly EventRef[];
+}
+
+/**
+ * How many times an event says that it happened. rsyslog writes `message repeated 5 times` in the
+ * place of five lines that are the same, as Ubuntu has it, and five wrong passwords are five (S75).
+ * One line counts for as many as a group keeps, whatever it says.
+ */
+export function timesOf({ fields }: Pick<NormalizedEvent, 'fields'>): number {
+  const times = fields['syslog.repeat_count'];
+  return typeof times === 'number' && times > 1 ? Math.min(Math.trunc(times), MAX_KEPT) : 1;
 }
 
 export interface CorrelationFiring {
@@ -95,6 +107,7 @@ interface Entry {
   ruleId: string;
   time: number;
   value: string | undefined;
+  times: number;
   events: readonly EventRef[];
 }
 
@@ -274,6 +287,7 @@ export class CorrelationState implements CorrelationWindows {
         ruleId: entry.ruleId,
         time: entry.time,
         ...(entry.value !== undefined && { value: entry.value }),
+        ...(entry.times > 1 && { times: entry.times }),
         events: entry.events.map((event) => ({ ...event })),
       })),
     }));
@@ -292,10 +306,11 @@ export class CorrelationState implements CorrelationWindows {
         if (values.length !== this.rule.groupBy.length || all.length === 0) continue;
         const entries: Entry[] = all
           .slice(-MAX_KEPT)
-          .map(({ ruleId, time, value, events }) => ({
+          .map(({ ruleId, time, value, times = 1, events }) => ({
             ruleId,
             time,
             value: value?.toLowerCase(),
+            times,
             events,
           }))
           .sort((a, b) => a.time - b.time);
@@ -332,7 +347,8 @@ export class CorrelationState implements CorrelationWindows {
     }
     if (match.time < group.newest - LATE_TOLERANCE_MS) return NONE;
 
-    const entry: Entry = { ruleId: match.ruleId, time: match.time, value, events: match.events };
+    const { ruleId, time: happened, times = 1, events: refs } = match;
+    const entry: Entry = { ruleId, time: happened, value, times, events: refs };
     if (rule.type === 'value_count') {
       // Keep only the newest match per distinct value: the count is the number of entries.
       const same = group.entries.findIndex((e) => e.value === value);
@@ -381,7 +397,9 @@ export class CorrelationState implements CorrelationWindows {
       const { length, start } = longestSequence(entries, refs);
       return meets(limits, length) ? entries.slice(start) : null;
     }
-    return meets(limits, entries.length) ? entries : null;
+    const count =
+      type === 'event_count' ? entries.reduce((all, { times }) => all + times, 0) : entries.length;
+    return meets(limits, count) ? entries : null;
   }
 
   /** Drop the groups that took their last match more than one timespan before `watermark`. */
