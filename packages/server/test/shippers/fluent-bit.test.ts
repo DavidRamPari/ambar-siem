@@ -109,7 +109,7 @@ describe('Fluent Bit configuration: snapshots', () => {
     'linux with %s',
     async (name, sources) => {
       const { filename, text } = fluentBitConfig(linux(sources));
-      expect(filename).toBe('fluent-bit.yaml');
+      expect(filename).toBe('ambar.yaml');
       await expect(text).toMatchFileSnapshot(`./__snapshots__/linux-${name}.yaml`);
     },
   );
@@ -149,7 +149,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         name: 'tail',
         tag: 'ambar.apache_access',
         // The log of each site, and the one that Apache has for HTTPS (S68).
-        path: '/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log',
+        path: '/var/log/apache[2]/*access*.log,/var/log/http[d]/*access*.log,/var/log/http[d]/*access_log',
         key: 'message',
         'storage.type': 'filesystem',
       }),
@@ -189,7 +189,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(inputs.map(({ tag, path }) => [tag, path])).toEqual([
       [
         'ambar.apache_access',
-        '/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log',
+        '/var/log/apache[2]/*access*.log,/var/log/http[d]/*access*.log,/var/log/http[d]/*access_log',
       ],
       ['ambar.journald', undefined],
       [
@@ -506,6 +506,8 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         name: 'winevtlog',
         tag: 'ambar.windows_event',
         channels: 'Security,Microsoft-Windows-Sysmon/Operational',
+        // One that is not there kept it from starting (S78).
+        ignore_missing_channels: 'on',
         // Fast enough for a burst: what it does not read in time is lost (S54).
         interval_sec: 0,
         interval_nsec: 250_000_000,

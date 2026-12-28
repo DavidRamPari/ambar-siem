@@ -9,6 +9,7 @@ pipeline:
     - name: winevtlog
       tag: "ambar.windows_event"
       channels: "Microsoft-Windows-Windows Defender/Operational,Microsoft-Windows-PowerShell/Operational,Security,System"
+      ignore_missing_channels: on
       interval_sec: 0
       interval_nsec: 250000000
       read_limit_per_cycle: 1843200

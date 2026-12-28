@@ -13,7 +13,8 @@
  *
  * One device that cannot be listened to does not leave the others without anybody. On a machine
  * without IPv6 the devices with an IPv4 address go on, and it says which ones it does not hear;
- * and when a new list cannot be listened to for another reason, the devices of before go on.
+ * and when a new list cannot be listened to for another reason, the devices of before go on. It
+ * tells the server which ones those are, so that the dashboard does not wait for them (S78).
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -73,6 +74,8 @@ export interface ManagedOptions {
   /** Over TCP and over UDP. */
   port: number;
   log?: Logger;
+  /** From which address Docker passes on what has no other, when this runs in a container. */
+  dockerAddress?: string | undefined;
   askEveryMs?: number;
   now?: () => Date;
   /** What makes the one that listens. The tests give one that cannot. */
@@ -87,6 +90,23 @@ export interface ManagedCollector {
   ask(): Promise<void>;
   /** The one that listens; undefined without devices. */
   running(): Collector | undefined;
+}
+
+/**
+ * The address that Docker has in the network of this container, which is its way out. Docker passes
+ * on with it what arrives over IPv6 and what its own machine sends to itself. Outside of a
+ * container the way out is the router, which can be a device like any other: then there is none.
+ */
+export function dockerAddress(read = (path: string) => readFileSync(path, 'utf8')) {
+  try {
+    read('/.dockerenv');
+    const [, hex] = /^\S+\t0{8}\t([0-9A-F]{8})\t/m.exec(read('/proc/net/route')) ?? [];
+    if (hex === undefined || /^0+$/.test(hex)) return undefined;
+    // The bytes of the address are in the order of the processor, the last one first.
+    return [6, 4, 2, 0].map((at) => parseInt(hex.slice(at, at + 2), 16)).join('.');
+  } catch {
+    return undefined;
+  }
 }
 
 /** What the kernel answers to whoever listens on `::` in a machine without IPv6. */
@@ -111,6 +131,11 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
   let current: { said: string; items: Devices; collector: Collector | undefined } | undefined;
   /** The list that could not be listened to, and when it was tried, while another one goes on. */
   let unheard: { said: string; at: number } | undefined;
+  /** The devices of the last list, and the ones of them that nobody listens to now. */
+  let wanted: Devices = [];
+  let notHeard: readonly string[] = [];
+  const without = (heard: Devices): string[] =>
+    wanted.map(({ name }) => name).filter((name) => !heard.some((one) => one.name === name));
   let timer: NodeJS.Timeout | undefined;
   let working: Promise<void> = Promise.resolve();
   let trouble: { what: string; at: number } | undefined;
@@ -132,9 +157,12 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
     const from = now().getTime() - REFUSED_FOR_MS;
     for (const [address, at] of refused) if (at < from) refused.delete(address);
     return JSON.stringify({
-      refused: [...refused]
-        .reverse()
-        .map(([address, at]) => ({ address, lastSeenAt: new Date(at).toISOString() })),
+      refused: [...refused].reverse().map(([address, at]) => ({
+        address,
+        lastSeenAt: new Date(at).toISOString(),
+        ...(address === options.dockerAddress ? { docker: true } : {}),
+      })),
+      ...(notHeard.length > 0 ? { unheard: notHeard } : {}),
     });
   }
 
@@ -236,8 +264,10 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
    * which ones do not.
    */
   async function listenTo(items: Devices): Promise<Collector> {
-    const heard = (devices: Devices) =>
+    const heard = (devices: Devices) => {
       log.info('taking messages from the devices', { devices: devices.map(({ name }) => name) });
+      notHeard = without(devices);
+    };
     const collector = collectorOf(items);
     try {
       await collector.start();
@@ -254,10 +284,10 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
       }
       const others = collectorOf(reachable);
       await others.start();
-      log.error('this machine has no IPv6; the devices with an IPv6 address are not listened to', {
-        devices: items.filter((item) => !reachable.includes(item)).map(({ name }) => name),
-      });
       heard(reachable);
+      log.error('this machine has no IPv6; the devices with an IPv6 address are not listened to', {
+        devices: notHeard,
+      });
       return others;
     }
   }
@@ -272,6 +302,8 @@ export function createManagedCollector(options: ManagedOptions): ManagedCollecto
     const before = current;
     await before?.collector?.stop();
     current = undefined;
+    wanted = items;
+    notHeard = without([]);
     mkdirSync(spool, { recursive: true, mode: 0o700 });
     forgetOthers(new Set(items.map(({ name }) => queueOf(name))));
     for (const { address } of items) refused.delete(address);

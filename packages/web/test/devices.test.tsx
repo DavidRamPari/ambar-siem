@@ -266,6 +266,54 @@ describe('adding a device that sends syslog', () => {
     expect(within(others).getAllByRole('listitem')).toHaveLength(1);
   });
 
+  // Whoever took Docker for the firewall had all that arrives over IPv6 as the firewall's (S78).
+  it('does not offer the address of Docker, and says what it is', async () => {
+    const user = userEvent.setup();
+    const lastSeenAt = new Date().toISOString();
+    mockCollector({ refused: [{ address: '172.18.0.1', lastSeenAt, docker: true }] });
+    renderApp({ path: '/hosts', language: 'en' });
+    const dialog = await addDevice(user, { name: 'fw-lima', address: '10.20.0.1' });
+    expect(
+      await within(dialog).findByText(/^Something arrives from 172\.18\.0\.1/),
+    ).toHaveTextContent('Tell fw-lima to send to the IPv4 address of this server.');
+    expect(within(dialog).queryByRole('button', { name: /^Use this address/ })).toBeNull();
+    // Another one beside it is still offered.
+    mockCollector({
+      refused: [
+        { address: '172.18.0.1', lastSeenAt, docker: true },
+        { address: '10.20.0.99', lastSeenAt },
+      ],
+    });
+    const offered = await within(dialog).findAllByRole(
+      'button',
+      { name: /^Use this address/ },
+      { timeout: 20_000 },
+    );
+    expect(offered.map((one) => one.getAttribute('aria-label'))).toEqual([
+      'Use this address, 10.20.0.99',
+    ]);
+    expect(within(dialog).getByText(/^Something arrives from 172\.18\.0\.1/)).toBeInTheDocument();
+    expect(await violations()).toEqual([]);
+  });
+
+  it('says that nothing is going to arrive from one that the collector cannot hear', async () => {
+    const user = userEvent.setup();
+    mockCollector({ unheard: ['fw-lima'] });
+    renderApp({ path: '/hosts', language: 'en' });
+    const dialog = await addDevice(user, { name: 'fw-lima', address: '2001:db8::7' });
+    expect(await within(dialog).findByText(/its address is of IPv6/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    // And in its panel, in the place of "It does not send anything yet".
+    const row = within(await hostsTable())
+      .getByText('fw-lima')
+      .closest('tr');
+    if (!row) throw new Error('it is not among the hosts');
+    await user.click(within(row).getByRole('button'));
+    const panel = await screen.findByRole('dialog');
+    expect(await within(panel).findByText(/its address is of IPv6/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/^It does not send anything yet/)).toBeNull();
+  });
+
   it('says by itself when its messages arrive, or that nobody can read them', async () => {
     const user = userEvent.setup();
     mockCollector({

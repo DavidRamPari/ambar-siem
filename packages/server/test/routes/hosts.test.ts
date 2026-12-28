@@ -221,7 +221,7 @@ describe('hosts API', () => {
         revokedAt: null,
       });
       expect(created.secret).toMatch(/^cnt_[A-Za-z0-9_-]{43}$/);
-      expect(created.config.filename).toBe('fluent-bit.yaml');
+      expect(created.config.filename).toBe('ambar.yaml');
       expect(created.authority).toBeNull();
       expect(created.config.text).toContain(`Authorization Bearer ${created.secret}`);
       expect(created.config.text).toContain('host=Web-01&ack=stored');

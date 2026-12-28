@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/States';
 import { useToasts } from '../../components/ui/toast-context';
 import { useSingleFlight } from '../../lib/single-flight';
+import { Unheard } from './AddDevice';
 import { DeviceFields } from './DeviceFields';
 import { draftOfDevice, isAddress, refusalOfDevice } from './device-draft';
 import { useDevices, useRemoveDevice, useRetireHost, useUpdateDevice } from './hooks';
@@ -33,6 +34,7 @@ export function DeviceSection({
 }) {
   const { t } = useTranslation();
   const [doing, setDoing] = useState<'change' | 'stop' | null>(null);
+  const unheard = useDevices().data?.collector.unheard.includes(device.name) === true;
   const titleId = useId();
   return (
     <section
@@ -50,7 +52,11 @@ export function DeviceSection({
           })}
         </p>
       </div>
-      {host.status === 'waiting' ? <p className="text-fg">{t('hosts.device.notYet')}</p> : null}
+      {unheard ? (
+        <Unheard device={device} />
+      ) : host.status === 'waiting' ? (
+        <p className="text-fg">{t('hosts.device.notYet')}</p>
+      ) : null}
       {!admin ? null : doing === 'change' ? (
         <ChangeDevice device={device} onDone={() => setDoing(null)} />
       ) : doing === 'stop' ? (

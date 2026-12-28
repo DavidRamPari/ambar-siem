@@ -198,6 +198,27 @@ describe('the devices that send syslog', () => {
       expect((await list()).collector.refused).toEqual([]);
     });
 
+    it('says which one it cannot listen to, and what is of Docker', async () => {
+      await add().expect(201);
+      const docker = {
+        address: '172.18.0.1',
+        lastSeenAt: '2026-12-28T06:00:00.000Z',
+        docker: true,
+      };
+      const told = (body: object) =>
+        request(app)
+          .post('/api/collector/devices')
+          .set('Authorization', `Bearer ${SYSLOG_TOKEN}`)
+          .send(body);
+      // The second one was taken out since it asked.
+      await told({ refused: [docker], unheard: ['FW-01', 'gone-01'] }).expect(200);
+      expect((await list()).collector).toMatchObject({ refused: [docker], unheard: ['FW-01'] });
+      await told({ refused: [], unheard: ['<b>x</b>'] }).expect(400);
+      // One of before does not say it.
+      await told({ refused: [] }).expect(200);
+      expect((await list()).collector.unheard).toEqual([]);
+    });
+
     it.each([
       [
         'something that is no address',
@@ -226,6 +247,7 @@ describe('the devices that send syslog', () => {
         lastSeenAt: null,
         port: 514,
         refused: [],
+        unheard: [],
       });
       await ask([], started).expect(200);
       const { working, lastSeenAt } = await said();

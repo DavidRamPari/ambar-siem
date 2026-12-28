@@ -11,9 +11,9 @@
  *
  * And for the collector, with `SYSLOG_TOKEN`:
  *
- * - `POST /api/collector/devices` `{ refused }`: who else sent something, and it is answered from
- *   whom to take messages and what they are. It asks every few seconds, which is also how the
- *   dashboard knows that it works.
+ * - `POST /api/collector/devices` `{ refused, unheard? }`: who else sent something and which devices
+ *   it cannot listen to, and it is answered from whom to take messages and what they are. It asks
+ *   every few seconds, which is also how the dashboard knows that it works.
  */
 import {
   MAX_DEVICES,
@@ -66,7 +66,7 @@ export function createDevicesRouter({ pool, config, collector }: AppDeps): Route
 
   router.get('/devices', allow('viewer'), async (_req, res) => {
     const items = await listDevices(pool);
-    const { refused, ...state } = collector.state();
+    const { refused, unheard, ...state } = collector.state();
     const response: DeviceList = {
       items,
       collector: {
@@ -74,6 +74,7 @@ export function createDevicesRouter({ pool, config, collector }: AppDeps): Route
         port: config.syslog.port,
         // One that was added since it asked is somebody already.
         refused: refused.filter(({ address }) => !items.some((one) => one.address === address)),
+        unheard: unheard.filter((name) => items.some((one) => one.name === name)),
       },
     };
     res.json(response);
@@ -168,8 +169,7 @@ export function createCollectorRouter({ pool, config, collector }: AppDeps): Rou
     }),
     express.json({ limit: REPORT_LIMIT }),
     async (req, res) => {
-      const { refused } = validate(collectorReportBodySchema, req.body, 'body');
-      collector.heard(refused);
+      collector.heard(validate(collectorReportBodySchema, req.body, 'body'));
       const response: CollectorDevices = {
         items: (await listDevices(pool)).map(({ name, address, kind, timezone }) => ({
           name,
