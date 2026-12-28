@@ -541,7 +541,7 @@ Every format gives the same event (`packages/server/src/parsers/web/`), so a rul
 
 The time of the text formats is `25/Oct/2026:14:03:12 -0500`.
 
-- `action`: `http_request`, or `http_malformed` when the request line is not `METHOD SP target SP HTTP/x` (scanners send TLS handshakes and garbage to HTTP ports; keep them).
+- `action`: `http_request`, or `http_malformed` when the request line is not `METHOD SP target SP HTTP/x` (scanners send TLS handshakes and garbage to HTTP ports; keep them). A request line is read as the servers read it: nginx takes more than one space between its parts, and both nginx and Apache answer one without a version whose target is a path, which is of HTTP/0.9 and has no `cs-version` (unseen review, R04).
 - `outcome`: `success` for status < 400, `failure` for ≥ 400.
 - Sigma fields keep the raw, URL-encoded text (SigmaHQ rules list encoded variants themselves). `cs-uri-query` excludes the leading `?`. `-` means absent (omit the field).
 - `url.query_decoded` holds a best-effort decoded copy for display only; rules do not use it. A null character in it is U+FFFD, since PostgreSQL stores none.
