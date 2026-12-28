@@ -68,10 +68,18 @@ const CUT_REQUEST_ON =
  * without a version, which is one of HTTP/0.9: its target is a path, so two words of a scanner
  * are still no request. Read as garbage, a request that got its answer had no method and no
  * address, and the rules that ask for a `GET` found nothing in it (unseen review, R04).
+ *
+ * A method is any token (RFC 9110, 5.6.2), of any length. nginx takes capitals, `_` and `-`, and
+ * Apache every token, and each passes it on to the application: PHP runs the page whatever the
+ * method says. As a word of at most 32 letters, digits, `_` and `-` that begins with a letter,
+ * `GE.T /wp-login.php HTTP/1.1` and a method of 40 letters were garbage with an answer of 200,
+ * and no rule that reads the path or the query found them (unseen review, R06). What a client of
+ * TLS says first has a backslash where nginx and Apache escape it, which no token has.
  */
-const REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) +(?:(\S+) +(HTTP\/\d(?:\.\d)?)|(\/\S*)) *$/;
+const METHOD = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
+const REQUEST_LINE = new RegExp(`^(${METHOD}) +(?:(\\S+) +(HTTP\\/\\d(?:\\.\\d)?)|(\\/\\S*)) *$`);
 /** A request that the cut fell in: its method and what arrived of its target. */
-const CUT_REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) +(\S+)(?: \S*)?$/;
+const CUT_REQUEST_LINE = new RegExp(`^(${METHOD}) +(\\S+)(?: \\S*)?$`);
 const REQUEST_TIME = /^(\d{1,9}(?:\.\d{1,9})?)(?: |$)/;
 
 function parseRequestLine(request: string, cut: boolean): WebRequest | undefined {
