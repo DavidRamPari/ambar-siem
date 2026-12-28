@@ -6,7 +6,7 @@ For whoever looks after the machines of a small organization and wants to know w
 
 ## Before you begin
 
-**What it sees.** Who enters each machine and from where, which programs start and with which commands, what fails, and what your web server and your firewall write down. It does not see what is inside files or emails, nor the password that somebody types to sign in. One that is written where it does not go does stay: inside a command, because Linux and Windows write down the whole command, and in the place of the user name, because they write down the name that could not enter.
+**What it sees.** Who enters each machine and from where, which programs start and with which commands, what fails, and what your web server and your firewall write down. Of a Windows, also the text of the PowerShell scripts that run. Of Microsoft 365, if you connect it, what its audit log has: who did what, with the subject of a mail and the name of a file when the log has them. It does not see what is inside any other file nor the text of an email, nor the password that somebody types to sign in. One that is written where it does not go does stay: inside a command or a script, because they are written down whole, and in the place of the user name, because Linux and Windows write down the name that could not enter.
 
 **What leaves your network.** Nothing that you do not ask for. Ámbar calls nobody by itself, neither to count who uses it nor to look for new versions. What leaves is what you set up:
 
