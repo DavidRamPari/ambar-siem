@@ -1,7 +1,6 @@
 /**
  * Side drawer (modal dialog): focus moves inside on open, Tab is trapped, Escape and the
- * backdrop close it, and focus returns to the element that opened it (ARCHITECTURE §11), or to
- * the page when that element is not there any more.
+ * backdrop close it, and focus returns to the element that opened it (ARCHITECTURE §11).
  */
 import { clsx } from 'clsx';
 import { X } from 'lucide-react';
@@ -34,9 +33,6 @@ export function Drawer({ title, onClose, children, eyebrow, head, narrow = false
     closeRef.current?.focus();
     return () => {
       if (opener?.isConnected) opener.focus();
-      // What opened it can be gone, as the row of a host that was retired from here. Then the
-      // keyboard goes on from the page, as after going to another one, and not from its top.
-      else document.getElementById('main')?.focus({ preventScroll: true });
     };
   }, []);
 
