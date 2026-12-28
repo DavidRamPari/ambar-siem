@@ -2,12 +2,12 @@ title: User added to a privileged group
 id: 00628cb9-34ac-4c3e-9bf0-decb6f84701f
 name: centinela-user-added-to-privileged-group
 status: experimental
-description: A user was added to a group that grants administrative rights (sudo, wheel, adm or root).
+description: A user was added to a group that grants administrative rights (sudo, wheel or root).
 references:
     - https://attack.mitre.org/techniques/T1098/
 author: DavidRamPari
 date: 2026-10-26
-modified: 2026-12-22
+modified: 2026-12-28
 tags:
     - attack.persistence
     - attack.privilege-escalation
@@ -23,7 +23,6 @@ detection:
         group.name:
             - sudo
             - wheel
-            - adm
             - root
     condition: selection
 falsepositives:

@@ -1,0 +1,141 @@
+{
+  "rule": {
+    "id": "7f8a665c-6182-4526-82bb-0c629fc7d25a",
+    "title": "User added to the group that reads the logs",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/linux/user_added_to_adm_group.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1098"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Se agregó una cuenta al grupo adm de un Debian o un Ubuntu, que puede leer los registros del sistema. No da permisos de administrador, y casi siempre lo hace un paquete que se acaba de instalar.",
+      "what_it_detects": "Un evento de auth.log con event.action igual a user_added_to_group o group_members_set y group.name igual a adm. El primero lo escriben usermod, gpasswd -a y useradd. El segundo es la lista completa del grupo, que escribe gpasswd -M: en Debian y Ubuntu lo usan adduser USUARIO GRUPO y también deluser USUARIO GRUPO. La lista está en group.members.",
+      "why_it_matters": "Los registros dicen quién entra, desde dónde y a qué hora, y a veces tienen una contraseña que alguien escribió donde no era. Quien ya está dentro puede dar ese permiso a una cuenta suya para mirar si lo descubrieron (MITRE ATT&CK T1098).",
+      "triage_steps": [
+        "Vea qué cuenta es: user.name, o la que está de más en group.members.",
+        "Busque en el mismo host, un minuto antes, una cuenta creada con ese nombre y una línea de sudo con apt, apt-get o dpkg. Si están, lo hizo un paquete: rsyslog crea la cuenta syslog y logcheck la suya.",
+        "Si nadie instaló nada, vea quién lo hizo: las líneas de sudo con usermod, gpasswd o adduser de los quince minutos anteriores.",
+        "Pregunte a esa persona. Dejar que alguien lea los registros sin ser administrador es algo normal, y se puede confirmar en un minuto.",
+        "Si nadie lo reconoce, mire desde dónde entró quien usó sudo y si la cuenta agregada ya inició sesión."
+      ],
+      "false_positives": [
+        "Un paquete que crea una cuenta para su programa y la pone en adm.",
+        "Un administrador que deja leer los registros a otra persona.",
+        "Quitar una cuenta del grupo con deluser USUARIO GRUPO: escribe la lista de los que se quedan."
+      ],
+      "response_steps": [
+        "Si fue un paquete o una persona que lo confirma, cierre la alerta. Si se repite con la misma cuenta, haga una excepción para ella.",
+        "Si nadie lo reconoce, quite la cuenta del grupo con gpasswd -d CUENTA adm y trate como comprometida la cuenta que lo hizo, porque pudo usar root.",
+        "Revise qué más hizo esa cuenta: otros grupos, claves de SSH, tareas de cron y servicios nuevos."
+      ],
+      "severity_rationale": "Nivel medio: solo root puede hacerlo y por eso conviene saber quién fue, pero el grupo no deja mandar en la máquina. Agregar a alguien a sudo, wheel o root tiene su propia regla, y si la cuenta es nueva, una alerta alta."
+    },
+    "en": {
+      "summary": "An account was added to the adm group of a Debian or an Ubuntu, which can read the logs of the system. It gives no administrator rights, and nearly always it is a package that was just installed.",
+      "what_it_detects": "An event of auth.log with event.action user_added_to_group or group_members_set and group.name adm. The first one is written by usermod, gpasswd -a and useradd. The second is the whole list of the group, which gpasswd -M writes: on Debian and Ubuntu both adduser USER GROUP and deluser USER GROUP use it. The list is in group.members.",
+      "why_it_matters": "The logs say who signs in, from where and when, and sometimes they have a password that somebody typed in the wrong place. Whoever is already inside can give that right to an account of theirs, to see whether they were found (MITRE ATT&CK T1098).",
+      "triage_steps": [
+        "See which account it is: user.name, or the one that is new in group.members.",
+        "On the same host, one minute before, look for an account created with that name and a line of sudo with apt, apt-get or dpkg. If they are there, a package did it: rsyslog makes the account syslog, and logcheck its own.",
+        "If nobody installed anything, see who did it: the lines of sudo with usermod, gpasswd or adduser of the fifteen minutes before.",
+        "Ask that person. Letting somebody read the logs without being an administrator is normal, and it can be confirmed in a minute.",
+        "If nobody recognizes it, see from where whoever used sudo had signed in, and whether the added account has signed in already."
+      ],
+      "false_positives": [
+        "A package that makes an account for its program and puts it in adm.",
+        "An administrator who lets somebody else read the logs.",
+        "Taking an account out of the group with deluser USER GROUP: it writes the list of those who stay."
+      ],
+      "response_steps": [
+        "If it was a package, or somebody confirms it, close the alert. If it comes again with the same account, make an exception for it.",
+        "If nobody recognizes it, take the account out of the group with gpasswd -d ACCOUNT adm, and treat the account that did it as compromised, because it could use root.",
+        "Look at what else that account did: other groups, SSH keys, cron jobs and new services."
+      ],
+      "severity_rationale": "Medium level: only root can do it, so it is worth knowing who did, but the group does not let anybody rule the machine. Adding somebody to sudo, wheel or root has its own rule and, when the account is new, a high alert."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "The package logcheck puts its account in adm",
+        "event": {
+          "@timestamp": "2026-12-28T05:17:41Z",
+          "event.action": "user_added_to_group",
+          "event.outcome": "success",
+          "group.name": "adm",
+          "user.name": "logcheck",
+          "host.name": "web-01",
+          "process.name": "usermod",
+          "message": "Dec 28 05:17:41 web-01 usermod[48201]: add 'logcheck' to group 'adm'"
+        }
+      },
+      {
+        "description": "adduser puts mlopez in adm, which writes the whole list of the group",
+        "event": {
+          "@timestamp": "2026-12-28T15:20:33Z",
+          "event.action": "group_members_set",
+          "event.outcome": "success",
+          "group.name": "adm",
+          "group.members": "syslog,ubuntu,mlopez",
+          "host.name": "web-03",
+          "process.name": "gpasswd",
+          "message": "Dec 28 15:20:33 web-03 gpasswd[4410]: members of group adm set by root to syslog,ubuntu,mlopez"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The same account in the group of its own program",
+        "event": {
+          "@timestamp": "2026-12-28T05:17:42Z",
+          "event.action": "user_added_to_group",
+          "event.outcome": "success",
+          "group.name": "logcheck",
+          "user.name": "logcheck",
+          "host.name": "web-01",
+          "process.name": "usermod",
+          "message": "Dec 28 05:17:42 web-01 usermod[48207]: add 'logcheck' to group 'logcheck'"
+        }
+      },
+      {
+        "description": "Somebody who is put in sudo, which has a rule of its own",
+        "event": {
+          "@timestamp": "2026-12-28T16:02:09Z",
+          "event.action": "user_added_to_group",
+          "event.outcome": "success",
+          "group.name": "sudo",
+          "user.name": "mlopez",
+          "host.name": "web-01",
+          "process.name": "usermod",
+          "message": "Dec 28 16:02:09 web-01 usermod[5120]: add 'mlopez' to group 'sudo'"
+        }
+      },
+      {
+        "description": "Somebody who is taken out of adm by name",
+        "event": {
+          "@timestamp": "2026-12-28T17:11:54Z",
+          "event.action": "user_removed_from_group",
+          "event.outcome": "success",
+          "group.name": "adm",
+          "user.name": "mlopez",
+          "host.name": "web-01",
+          "process.name": "gpasswd",
+          "message": "Dec 28 17:11:54 web-01 gpasswd[6011]: user mlopez removed by root from group adm"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S79",
+    "model": "AI assistant",
+    "at": "2026-12-28T09:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

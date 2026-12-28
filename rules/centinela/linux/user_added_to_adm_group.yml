@@ -1,0 +1,28 @@
+title: User added to the group that reads the logs
+id: 7f8a665c-6182-4526-82bb-0c629fc7d25a
+name: centinela-user-added-to-adm-group
+status: experimental
+description: A user was added to the adm group of Debian and Ubuntu, which reads the logs of the system. It does not let anybody become root, and packages that install a program of logs do it.
+references:
+    - https://wiki.debian.org/SystemGroups
+    - https://attack.mitre.org/techniques/T1098/
+author: DavidRamPari
+date: 2026-12-28
+tags:
+    - attack.persistence
+    - attack.t1098
+logsource:
+    product: linux
+    service: auth
+detection:
+    selection:
+        event.action:
+            - user_added_to_group
+            - group_members_set # "adduser USER GROUP" on Debian and Ubuntu writes the whole list
+        group.name: adm
+    condition: selection
+falsepositives:
+    - A package that makes an account for its program and puts it in the group, as rsyslog and logcheck do
+    - Administrators who let somebody read the logs without being root
+    - Taking a user out of the group with "deluser USER GROUP" on Debian and Ubuntu, which writes the list of those who stay
+level: medium

@@ -14,6 +14,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   'd82f46bc-faa1-4ac6-812b-624423374741': 'Contraseña de sudo incorrecta',
   'b7b1255e-2d9d-4c62-ae0f-b373fd8a9212': 'Intento de usar sudo sin permiso',
   '00628cb9-34ac-4c3e-9bf0-decb6f84701f': 'Cuenta agregada a un grupo con privilegios',
+  '7f8a665c-6182-4526-82bb-0c629fc7d25a': 'Cuenta agregada al grupo que lee los registros',
   '8d3f3d97-2797-45e9-b373-2dc2048a4c73': 'Cuenta local creada',
   'd42d48bf-6fcc-4bbd-8708-46cefd678806': 'Rol de administrador dado en Microsoft 365',
   'b85495f6-716e-43cd-99d9-20bd36aeea75':
@@ -30,6 +31,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
     'Inicio de sesión desde una dirección de una lista de amenazas',
   '8e9fef2b-c4a4-4ce5-845f-d43072dc03b4': 'Solicitud web respondida con 404',
   'c711f2a0-4117-495f-b61f-a5dbb2b9857f': 'Solicitud web demasiado larga para leerla entera',
+  '060e59a3-688e-42d2-944d-313830b5c784': 'Prueba de inyección SQL en una solicitud web',
   'e47acabd-e3aa-4924-9bf4-c2ef2f1f5850':
     'Archivo escrito por una herramienta de descarga de Windows',
   '503d7fdc-03d9-4353-b376-f3d700b4286a':

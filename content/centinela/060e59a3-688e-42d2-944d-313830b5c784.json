@@ -1,0 +1,236 @@
+{
+  "rule": {
+    "id": "060e59a3-688e-42d2-944d-313830b5c784",
+    "title": "SQL injection probe in a web request",
+    "level": "medium",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/web/web_sql_injection_probe.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1190"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Alguien está probando si una dirección de un servidor web le deja escribir en la consulta que la página le hace a su base de datos (inyección SQL). Es el primer paso, antes de sacar o cambiar datos.",
+      "what_it_detects": "Una petición a un servidor web cuya dirección (cs-uri-query, tal como llegó y tal como la lee el servidor) tiene algo de lo que se usa para averiguarlo: una orden de esperar (waitfor delay, pg_sleep, sleep(5), benchmark), una comparación de dos números o de dos textos después de and u or (or 1=1, ' or 'a'='a), una función que falla y dice algo al fallar (extractvalue, updatexml, floor(rand(, cast(0x), un texto escrito letra por letra (char(95),char(33)), una orden de SQL Server (xp_cmdshell) o un union pegado a su select. Lo que el servidor contestó con 404 no cuenta. Lo que va en el cuerpo de una petición no está en este registro, así que ahí no se ve.",
+      "why_it_matters": "Si la página responde distinto a una de estas (tarda más, da un error, cambia lo que muestra), quien la prueba puede leer o cambiar la base de datos (MITRE ATT&CK T1190). Hay programas que lo prueban en todo lo que encuentran en Internet, así que muchas veces no buscan a nadie en particular.",
+      "triage_steps": [
+        "Mire en la alerta qué palabras la levantaron y en qué dirección. Si dice que así la lee el servidor, abra el evento: url.original tiene la petición como llegó.",
+        "Cuente cuántas peticiones mandó esa source.ip en la misma hora y a cuántas direcciones. Cientos en pocos minutos son un programa. Unas pocas, siempre a la misma página, pueden ser de alguien que encontró algo.",
+        "Compare http.response.status_code y http.response.body.bytes entre las peticiones a la misma página. Si con algo cierto (1=1) contesta una cosa y con algo falso (1=2) otra, la página se puede inyectar. Un 500 también es una señal.",
+        "Si el registro tiene http.request.time, mire si las que piden esperar tardaron lo que pedían: sleep(5) y cinco segundos es un sí.",
+        "Pregunte a quien hizo la aplicación si esa página arma su consulta con lo que recibe en la dirección.",
+        "Busque después otras alertas de la misma source.ip. SQL Injection Strings In URI, con union select o information_schema, es lo que sigue cuando la prueba salió bien."
+      ],
+      "false_positives": [
+        "Un escáner de vulnerabilidades autorizado.",
+        "Un sitio sobre bases de datos, o su buscador, donde alguien escribe estas palabras.",
+        "Una herramienta de informes que manda la consulta entera en la dirección."
+      ],
+      "response_steps": [
+        "Si la página no contestó distinto, no hay más que hacer: bloquee la dirección si insiste.",
+        "Si se puede inyectar, saque esa página de servicio, o quítele el acceso a la base de datos, hasta que se corrija. Trátelo como un incidente desde la primera petición que funcionó.",
+        "Guarde el registro del servidor web y el de la base de datos de esas horas, y vea qué consultas hizo la cuenta de la aplicación.",
+        "Pida que la aplicación use consultas con parámetros, y que su cuenta de la base de datos solo pueda hacer lo que necesita.",
+        "Cambie las contraseñas y las claves que estaban en esa base de datos si alguien pudo leerlas."
+      ],
+      "severity_rationale": "Nivel medio: es un intento, y a un servidor que está en Internet le llegan muchos cada día. Esta línea sola no dice si funcionó. Lo dicen el código, el tamaño y el tiempo de cada respuesta."
+    },
+    "en": {
+      "summary": "Somebody is trying whether an address of a web server lets them write in the query that the page makes to its database (SQL injection). It is the first step, before they take data out or change it.",
+      "what_it_detects": "A request to a web server whose address (cs-uri-query, as it came and as the server reads it) has something of what is used to find that out: an order to wait (waitfor delay, pg_sleep, sleep(5), benchmark), a comparison of two numbers or two texts after and or or (or 1=1, ' or 'a'='a), a function that fails and says something when it does (extractvalue, updatexml, floor(rand(, cast(0x), a text written letter by letter (char(95),char(33)), a command of SQL Server (xp_cmdshell), or a union with its select right after it. What the server answered with 404 does not count. What goes in the body of a request is not in this log, so it is not seen there.",
+      "why_it_matters": "If the page answers one of these in another way (it takes longer, gives an error, shows something else), whoever tries it can read or change the database (MITRE ATT&CK T1190). There are programs that try it on all that they find on the Internet, so many times nobody in particular is looked for.",
+      "triage_steps": [
+        "See in the alert which words raised it, and in which address. If it says that this is how the server reads it, open the event: url.original has the request as it came.",
+        "Count how many requests that source.ip sent in the same hour, and to how many addresses. Hundreds in a few minutes are a program. A few, always to the same page, can be of somebody who found something.",
+        "Compare http.response.status_code and http.response.body.bytes among the requests to the same page. If it answers one thing to something true (1=1) and another to something false (1=2), the page can be injected. A 500 is a sign too.",
+        "If the log has http.request.time, see whether the ones that ask to wait took as long as they asked: sleep(5) and five seconds is a yes.",
+        "Ask whoever made the application whether that page makes its query with what it is given in the address.",
+        "Then look for other alerts of the same source.ip. SQL Injection Strings In URI, with union select or information_schema, is what comes next when the probe went well."
+      ],
+      "false_positives": [
+        "An authorized vulnerability scanner.",
+        "A site about databases, or its search, where somebody writes these words.",
+        "A reporting tool that sends the whole query in the address."
+      ],
+      "response_steps": [
+        "If the page did not answer in another way, there is nothing more to do: block the address if it goes on.",
+        "If it can be injected, take that page out of service, or take away its access to the database, until it is repaired. Treat it as an incident from the first request that worked.",
+        "Keep the log of the web server and the one of the database for those hours, and see which queries the account of the application made.",
+        "Ask for the application to use queries with parameters, and for its account in the database to be able to do only what it needs.",
+        "Change the passwords and the keys that were in that database if somebody could read them."
+      ],
+      "severity_rationale": "Medium level: it is an attempt, and a server that is on the Internet gets many every day. This line alone does not say whether it worked. The code, the size and the time of each answer do."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A request that asks SQL Server to wait two seconds",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/producto.php",
+          "cs-uri-query": "id=7'; waitfor delay '0:0:2' -- ",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A comparison that is always true, in the number of an article",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/articulo.php",
+          "cs-uri-query": "id=7 OR 1=1",
+          "sc-status": 200,
+          "c-ip": "198.51.100.23",
+          "source.ip": "198.51.100.23",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A query inside another one that sleeps, as the scanners write it",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/index.php",
+          "cs-uri-query": "task=(select(0)from(select(sleep(4)))v)",
+          "sc-status": 500,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "Two texts that are the same, with a password that nobody has",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/login",
+          "cs-uri-query": "user=admin' or 'a'='a&next=/",
+          "sc-status": 302,
+          "c-ip": "198.51.100.23",
+          "source.ip": "198.51.100.23",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "An error of MySQL that says its version",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "POST",
+          "cs-uri-stem": "/ver.php",
+          "cs-uri-query": "id=7 AND EXTRACTVALUE(1,CONCAT(0x5c,VERSION()))",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A text written letter by letter",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/noticias",
+          "cs-uri-query": "seccion=-1'+(SELECT CONCAT(CHAR(95),CHAR(33),CHAR(64)))+'",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "sqlmap/1.8.4#stable (https://sqlmap.org)"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "A search with the words of every day",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/buscar",
+          "cs-uri-query": "q=pan and mermelada or mantequilla&pagina=2",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A search about programs, with the sleep of Python",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/buscar",
+          "cs-uri-query": "q=time.sleep(5) python",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A comparison in a page that is not there",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/no-existe.php",
+          "cs-uri-query": "id=7 OR 1=1",
+          "sc-status": 404,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A list that is asked for with a filter of OData",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/odata/Pedidos",
+          "cs-uri-query": "$filter=Total gt 100 and Estado eq 'Abierto'",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "The search of Jira, with the names of its fields",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/issues/",
+          "cs-uri-query": "jql=project = 10000 AND status = %22In Progress%22",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S79",
+    "model": "AI assistant",
+    "at": "2026-12-28T09:00:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}

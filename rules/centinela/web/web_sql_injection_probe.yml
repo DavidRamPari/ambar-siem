@@ -1,0 +1,77 @@
+title: SQL injection probe in a web request
+id: 060e59a3-688e-42d2-944d-313830b5c784
+name: centinela-web-sql-injection-probe
+status: experimental
+description: A web request asks a database to wait, to compare two numbers, or to fail in a way that says something. It is how a tool finds out whether an address lets it write in a query, before it takes anything out. The rule of SigmaHQ for SQL injection looks for what comes after that.
+references:
+    - https://owasp.org/www-community/attacks/Blind_SQL_Injection
+    - https://attack.mitre.org/techniques/T1190/
+author: DavidRamPari
+date: 2026-12-28
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_words:
+        cs-uri-query|contains:
+            # That it waits
+            - 'waitfor delay'
+            - 'pg_sleep('
+            - 'dbms_lock.sleep('
+            - 'dbms_session.sleep('
+            - 'dbms_pipe.receive_message('
+            # That it fails and says something
+            - 'extractvalue('
+            - 'updatexml('
+            - 'floor(rand('
+            - 'convert(int,'
+            - 'cast(0x'
+            - 'information_schema.'
+            # That it asks somebody else, or runs a command
+            - 'utl_inaddr.'
+            - 'utl_http.request('
+            - 'xp_dirtree'
+            - 'xp_cmdshell'
+            # That it adds another query, with no space before it
+            - 'union(select'
+            - 'union all(select'
+            - 'union distinct select'
+    selection_waits:
+        cs-uri-query|contains:
+            - 'sleep('
+            - 'benchmark('
+            - 'randomblob('
+        # Not the ones of a language of programs: `time.sleep(5)`
+        cs-uri-query|re|i: '(^|[^a-z0-9_.$])(sleep|benchmark|randomblob)\( ?[0-9]'
+    selection_letters:
+        cs-uri-query|contains:
+            - 'char('
+            - 'chr('
+        cs-uri-query|re|i: 'cha?r\([0-9]{1,3}\) ?[,+|]{1,2} ?cha?r\([0-9]{1,3}\)'
+    selection_compares:
+        cs-uri-query|contains:
+            - ' and'
+            - '''and'
+            - '"and'
+            - ')and'
+            - '(and'
+            - ' or'
+            - '''or'
+            - '"or'
+            - ')or'
+            - '(or'
+            - ' xor'
+        cs-uri-query|re|i:
+            # Two numbers: `or 1=1`, `and 2*3*8=6*8`
+            - '[ ''")(](and|or|xor)( not)? ?[(''"]{0,4}[0-9][0-9 +*/-]{0,40}[''"]? ?(=|<|>) ?[(''"]{0,4}[0-9]'
+            # Two texts: `' or 'a'='a`
+            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]{0,12}[''"]? ?= ?[''"]'
+    filter_main_status:
+        sc-status: 404
+    condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+    - An authorized vulnerability scan
+    - A site about databases, with a search for these words
+level: medium

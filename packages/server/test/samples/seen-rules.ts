@@ -33,6 +33,7 @@ export const SEEN = [
   ['centinela-sudo-user-not-in-sudoers', AUTH, 'linux_auth'],
   ['centinela-user-created', AUTH, 'linux_auth'],
   ['centinela-user-added-to-privileged-group', AUTH, 'linux_auth'],
+  ['centinela-user-added-to-adm-group', AUTH, 'linux_auth'],
   ['centinela-ssh-bruteforce', AUTH, 'linux_auth'],
   ['centinela-ssh-bruteforce-success', AUTH, 'linux_auth'],
   ['centinela-ssh-password-spraying', AUTH, 'linux_auth'],
@@ -44,6 +45,9 @@ export const SEEN = [
     ['centinela-web-not-found', `${server}-attacks.log`, source] as const,
     ['centinela-web-scanning-burst', `${server}-attacks.log`, source] as const,
   ]),
+  // Ten requests of curl, which sends a quote and a `\` as they are (S79).
+  ['centinela-web-sql-injection-probe', 'nginx-1.24-probes.log', 'nginx_access'],
+  ['centinela-web-sql-injection-probe', 'apache-2.4-probes.log', 'apache_access'],
   ['centinela-web-request-cut', 'caddy-2.10-attacks.log', 'caddy_access'],
   ['centinela-web-request-cut', 'traefik-3.8-attacks.log', 'traefik_access'],
   // An account that signs in with a second factor: the sign-ins, and the step that Entra ID

@@ -111,7 +111,7 @@ describe('the rules for a web server', () => {
     // One of them is about the error log, which has no requests.
     const about = new Set(guides.flatMap((one) => (one.request === null ? [one.rule] : [])));
     expect([...about]).toEqual(['web_error_php_exploit_php2shell_indicators.yml']);
-    expect(new Set(guides.map(({ rule }) => rule)).size).toBe(89);
+    expect(new Set(guides.map(({ rule }) => rule)).size).toBe(90);
   });
 
   it('do not match the ones that their guides leave out', () => {
@@ -326,18 +326,72 @@ describe('an attack that is asked for in another way', () => {
     expect(alertsOf('GET', target)).toContain('SQL Injection Strings In URI');
   });
 
-  // What the same databases answered and nothing here sees, so that it is known (R04). The first
-  // is a text of SQL that opens a comment before a comment that has another opening in it, and
-  // the next is a comment of a line with more than a word, for MySQL alone. The rest is not
-  // another way of writing a space: the rule of SigmaHQ has no such words.
+  const PROBE = 'SQL injection probe in a web request';
+
+  // What the same databases answered and the rule of SigmaHQ does not see (R04). The first is a
+  // text of SQL that opens a comment before a comment that has another opening in it, and the
+  // next is a comment of a line with more than a word, for MySQL alone. The rest is not another
+  // way of writing a space but other words, which Ámbar's own rule looks for (S79). It sees the
+  // first one too, for what it compares. Nothing sees the second one, so that it is known.
   it.each([
-    "/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091",
-    '/p?id=1%09UNION%23two%20words%0aSELECT%091',
-    '/p?id=1%20UNION(SELECT%201)',
-    '/p?id=1%20UNION%20DISTINCT%20SELECT%201',
-    '/p?id=1%20UNION%20ALL(SELECT%201)',
-  ])('is not seen as one, and the review says so: %s', (target) => {
-    expect(alertsOf('GET', target)).toEqual([]);
+    ["/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091", [PROBE]],
+    ['/p?id=1%09UNION%23two%20words%0aSELECT%091', []],
+    ['/p?id=1%20UNION(SELECT%201)', [PROBE]],
+    ['/p?id=1%20UNION%20DISTINCT%20SELECT%201', [PROBE]],
+    ['/p?id=1%20UNION%20ALL(SELECT%201)', [PROBE]],
+  ])('is not one for the rule of SigmaHQ: %s', (target, raised) => {
+    expect(alertsOf('GET', target)).toEqual(raised);
+  });
+
+  // The forms in which two scanners and sqlmap ask whether they can inject. Of the 494 addresses
+  // with SQL in a public log of the scanners, SigmaHQ's rule saw 33 and the two see all of them.
+  it.each([
+    "/p?id=-1;%20waitfor%20delay%20'0:0:15'%20--%20",
+    '/p?id=1);DECLARE%20@x%20char(9);SET%20@x=char(48)%2bchar(58)%2bchar(48);WAITFOR%20DELAY%20@x--',
+    "/p?id=1';select%20pg_sleep(6);%20--%20",
+    '/p?id=(select(0)from(select(sleep(2)))v)',
+    '/p?id=if(now()=sysdate(),sleep(3),0)',
+    '/p?id=1%20AND%20(SELECT%207354%20FROM%20(SELECT(SLEEP(5)))abcd)',
+    '/p?id=1%20AND%201=BENCHMARK(5000000,MD5(0x41))',
+    "/p?id=1'||DBMS_PIPE.RECEIVE_MESSAGE(CHR(98)||CHR(98),15)||'",
+    '/p?id=-1%20OR%202%2b439-439-1=0%2b0%2b0%2b1%20--%20',
+    '/p?id=1%20AND%202*3*8=6*8',
+    '/p?id=1%20AND%205483=5483',
+    '/p?id=1)%20AND%20NOT%205483=5483%20AND%20(4821=4821',
+    "/p?id=-1'%20OR%203*2<(0%2b5%2b564-564)%20--%20",
+    "/p?id='%20OR%20'ns'='ns",
+    '/p?id=%22%20OR%20%22a%22=%22a',
+    "/p?id=1%20AND%20'NS='ss",
+    "/p?id=1')%20or%20('x'='x",
+    '/p?id=1%20AND%20EXTRACTVALUE(1,CONCAT(0x5c,0x71))',
+    '/p?id=1%20or%201=cast(0x5f21403264%20as%20varchar(8000))',
+    '/p?id=(select%20convert(int,(select%20user_name())))',
+    '/p?id=1%20AND%20ROW(1,1)>(SELECT%20COUNT(*),CONCAT(CHAR(95),CHAR(33),FLOOR(RAND(0)*2))x)',
+    '/p?id=1;EXEC%20master..xp_dirtree%20%27//198.51.100.23/a%27--',
+    '/p?id=1%20UNION/**/ALL/**/(SELECT/**/1)%23x%0a--%20x%0aand(1=1)',
+    // In the path, and with the letters written otherwise.
+    "/blog/1'%20OR%202%2b196-196-1=0%2b0%2b0%2b1%20--%20/ver",
+    '/p?id=1+%41ND+%31%3D%31',
+  ])('is a probe: %s', (target) => {
+    expect(alertsOf('GET', target)).toContain(PROBE);
+    expect(alertsOf('POST', target)).toContain(PROBE);
+    // The page is not there, so nobody makes a query with it.
+    expect(alertsOf('GET', target, 404)).not.toContain(PROBE);
+  });
+
+  // curl sends a quote or a `\` as it is. nginx 1.24 writes `\x22` and `\x5C` for them and Apache
+  // 2.4 `\"` and `\\`, both answer 200, and PHP gets what was sent (S79).
+  it.each(WEB_LOG_SOURCES)('is seen when its quotes were not escaped: %s', (source) => {
+    const raised = (target: string): string[] =>
+      matching(eventOf(source, { method: 'GET', target, status: 200, host: 'w.example' })).map(
+        ({ meta }) => meta.title,
+      );
+    expect(raised('/p?id="%20OR%20"a"="a')).toEqual([PROBE]);
+    expect(raised('/p?q="><svg%20onload="alert(1)">')).toContain('Cross Site Scripting Strings');
+    expect(raised('/p?f=..\\..\\..\\..\\windows\\win.ini')).toContain(
+      'Path Traversal Exploitation Attempts',
+    );
+    expect(raised('/buscar?q=pantalla%2014"')).toEqual([]);
   });
 
   it.each([
@@ -346,6 +400,9 @@ describe('an attack that is asked for in another way', () => {
     '/lee.php?file=.././.././../etc/passwd',
     '/lee.php?file=../a/../../b/../../etc/passwd',
     '/lee.php?file=..%2f%2f..%2f.%2f..%2fetc%2fpasswd',
+    // For an application on a Windows.
+    '/lee.aspx?file=..%5c..%5c..%5c..%5cwindows%5cwin.ini',
+    '/lee.aspx?file=a%5c..%5c..%5c../..%5c..%5cwindows/win.ini',
   ])('is a way out of the folder of the site: %s', (target) => {
     expect(alertsOf('GET', target)).toContain('Path Traversal Exploitation Attempts');
   });
@@ -488,6 +545,16 @@ describe('an attack that is asked for in another way', () => {
       ...['/buscar?q=/*+comentario+*/+css', '/cb?code=4/0AX4XfWh--abc-_def&state=xyz'],
       ...['/descargar?file=2026/12/../11/informe.pdf', '/login?next=/cuenta/../login'],
       ...['/img?src=../../static/logo.png', '/api/v1/items?$filter=price+gt+10&$orderby=name+desc'],
+      // With words and signs that a probe has too (S79).
+      ...['/buscar?q=pan+and+caf%C3%A9+or+t%C3%A9', '/buscar?q=time.sleep(5)+python'],
+      ...['/buscar?q=how+to+sleep+(8+hours)+better', '/buscar?q=Thread.sleep(1000)'],
+      ...["/buscar?q='best'+or+'worst'", "/mapa?q=O'Higgins+and+San+Mart%C3%ADn", '/calc?x=2*3=6'],
+      ...['/issues/?jql=project%20%3D%2010000%20AND%20status%20%3D%20%22In%20Progress%22'],
+      ...['/issues/?jql=status%20%3D%20%22Open%22%20AND%20%22Epic%20Link%22%20%3D%20%22A-1%22'],
+      ...["/odata/Orders?$filter=Status%20eq%20'Open'%20and%20Total%20gt%20100"],
+      ...['/odata/Orders?$filter=(Id%20eq%201%20or%20Id%20eq%202)', '/fonts/char(10).woff2'],
+      ...['/grafana/api/prom/query?query=sum(rate(http_requests_total%5B5m%5D))%20by%20(job)'],
+      ...['/tienda?talla=10+and+up&color=red+or+blue', '/credit-union?q=union+(all+branches)'],
     ]) {
       for (const method of ['GET', 'POST', 'HEAD']) {
         expect(alertsOf(method, target), `${method} ${target}`).toEqual([]);
