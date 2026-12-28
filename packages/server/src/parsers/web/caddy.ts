@@ -52,6 +52,9 @@ const lineSchema = z.object({
 });
 type Line = z.infer<typeof lineSchema>;
 
+/** No date is later than this one. */
+const LAST_DATE_MS = 8.64e15;
+
 /** `ts` in each of the ways that `time_format` knows and that say of which moment they are. */
 function readTime(ts: Line['ts'], zone: string): number | undefined {
   if (typeof ts === 'string') {
@@ -62,8 +65,8 @@ function readTime(ts: Line['ts'], zone: string): number | undefined {
   }
   if (!Number.isFinite(ts) || ts <= 0) return undefined;
   // Seconds, unless there are as many as only milliseconds or nanoseconds can be.
-  const ms = ts < 1e11 ? ts * 1_000 : ts < 1e14 ? ts : ts / 1e6;
-  return Math.round(ms);
+  const ms = Math.round(ts < 1e11 ? ts * 1_000 : ts < 1e14 ? ts : ts / 1e6);
+  return ms <= LAST_DATE_MS ? ms : undefined;
 }
 
 /** The first value of a header, whatever the case of its name. */

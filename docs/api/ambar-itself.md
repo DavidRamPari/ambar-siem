@@ -113,6 +113,18 @@ Things in the audit log or in the history of the cases that are not as they were
 | `code` | `records_changed` |  |
 | `entries` | number |  |
 
+What left the server stuck in the last day, and it does not take any more.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `code` | `set_aside` |  |
+| `times` | number |  |
+| `at` | time | When the last one was. |
+| `logs` | list of object (20 at most) | Of which logs, the last ones first. None when it was of the server itself. |
+| `logs[].host` | text |  |
+| `logs[].source` | text |  |
+| `more` | number |  |
+
 The database does not take the alerts, which wait in the memory of the server.
 
 | Field | What it is | |

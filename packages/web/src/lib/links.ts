@@ -29,6 +29,8 @@ export const AGPL_URL = 'https://www.gnu.org/licenses/agpl-3.0.html';
 
 /** Where Ámbar's source code is published; AGPL-3.0 section 13 asks to offer it to users. */
 export const SOURCE_URL = 'https://github.com/DavidRamPari/ambar-siem';
+/** Where a fault that somebody could use is told, which only who makes Ámbar reads. */
+export const PRIVATE_REPORT_URL = `${SOURCE_URL}/security/advisories/new`;
 
 /** What the guide says of the copies of the database (S45), in the language of the page. */
 export const copiesGuide = (language: string | undefined): string =>

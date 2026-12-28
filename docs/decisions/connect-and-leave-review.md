@@ -1,6 +1,6 @@
 # Connect-and-leave review: connecting a machine, retiring it and taking Ámbar away
 
-Somebody who did not write them read S65, S67, S68 and S69 on 27 December: the file that each machine is given, the devices that send by syslog, retiring a host, taking Ámbar away, and the page for whoever tries it for two weeks. It was read as the only person of systems of a company would meet it: twenty machines to connect, one that breaks, another one in its place, and at the end the choice of keeping Ámbar or removing it. It was done on the branch `review/connect-and-leave`, from `main` at `1e872c0`, with `6a03148` merged in at the end. Each suspicion became a test that failed, or a measurement, before any code changed. Nothing was added that the product did not do.
+A session that had written none of it read S65, S67, S68 and S69 on 27 December: the file that each machine is given, the devices that send by syslog, retiring a host, taking Ámbar away, and the page for whoever tries it for two weeks. It was read as the only person of systems of a company would meet it: twenty machines to connect, one that breaks, another one in its place, and at the end the choice of keeping Ámbar or removing it. It was done on the branch `review/connect-and-leave`, from `main` at `1e872c0`, with `6a03148` merged in at the end. Each suspicion became a test that failed, or a measurement, before any code changed. Nothing was added that the product did not do.
 
 Everything ran on the machine of the review, against its own copy and a database of its own:
 

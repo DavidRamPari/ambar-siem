@@ -115,6 +115,7 @@ describe('migrations', () => {
       'rule_state',
       'saved_searches',
       'sessions',
+      'set_aside',
       'spent_challenges',
       'tenants',
       'unread_lines',

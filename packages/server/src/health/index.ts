@@ -21,6 +21,7 @@ import { isDatabaseAway } from '../db/away.js';
 import { deviceHosts } from '../db/devices.js';
 import { dayName, readEventDays, type RetentionPolicy } from '../db/event-days.js';
 import { hostStates, type HostState } from '../db/hosts.js';
+import { forgetAside, setAsideSince, type SetAside } from '../db/set-aside.js';
 import { forgetUnread } from '../db/unread-lines.js';
 import { createFailureLog } from '../failure-log.js';
 import type { Logger } from '../logger.js';
@@ -57,6 +58,7 @@ import {
   lateHosts,
   RECORDS_SIGN,
   signOfLate,
+  signOfAside,
   signOfUnread,
   TOKEN_SPENT_SIGN,
   type Copies,
@@ -87,6 +89,9 @@ const FORGET_EVERY = 60;
 const CERTIFICATE_EVERY = 10;
 /** What is wrong with each of a thousand hosts is one thing, and does not go in every sample. */
 const MAX_SIGNS = 100;
+/** What left the server stuck is told once an hour, and the page has it for a day (S74). */
+const ASIDE_SIGN_MS = 60 * 60_000;
+const ASIDE_SHOWN_MS = 24 * 60 * 60_000;
 
 export interface Health {
   /** Somebody who sends, with a token that is right, was told to wait. */
@@ -181,6 +186,7 @@ export function createHealth(options: HealthOptions): Health {
         ? null
         : { ...left, daysLeft: daysLeft(left.free, { bytes, perDay, days }, retention) };
     const copies = await lastCopies(pool);
+    const stuckIn = await setAsideSince(pool, new Date(at.getTime() - ASIDE_SIGN_MS));
     const unheard = await unheardConnectors(at);
     const away = await collectorAway();
     if (certificate !== null && samples % CERTIFICATE_EVERY === 0) {
@@ -196,6 +202,7 @@ export function createHealth(options: HealthOptions): Health {
     refusals.add(refused);
     const signs = [
       ...(options.records.last().total > 0 ? [RECORDS_SIGN] : []),
+      ...new Set(stuckIn.map(signOfAside)),
       ...(disk === null ? [] : signsOfDisk(disk)),
       ...(room.spent().length > 0 ? [TOKEN_SPENT_SIGN] : []),
       ...(refusals.sustained() > 0 ? [INGEST_BUSY_SIGN] : []),
@@ -229,6 +236,7 @@ export function createHealth(options: HealthOptions): Health {
     if (samples % FORGET_EVERY === 0) {
       await forgetSamples(pool, at);
       await forgetUnread(pool, at);
+      await forgetAside(pool, at);
     }
     samples += 1;
     rounds?.done('samples');
@@ -295,8 +303,10 @@ export function createHealth(options: HealthOptions): Health {
     const copy = copiesProblem(copies, at);
     const { total: wrong } = options.records.last();
     const spent = await labelsOfTokens(pool, room.spent());
+    const aside = await setAsideSince(pool, new Date(at.getTime() - ASIDE_SHOWN_MS));
     return [
       ...(wrong > 0 ? [{ code: 'records_changed' as const, entries: wrong }] : []),
+      ...problemOfAside(aside),
       ...(held > 0 ? [{ code: 'alerts_held' as const, alerts: held }] : []),
       ...(stopped.length > 0
         ? [
@@ -331,6 +341,21 @@ export function createHealth(options: HealthOptions): Health {
       ...(secretsBefore.length > 0
         ? [{ code: 'secret_before' as const, names: [...secretsBefore] }]
         : []),
+    ];
+  }
+
+  /** One for all that left the server stuck, with the logs that it was of. */
+  function problemOfAside(aside: readonly SetAside[]): StatusProblem[] {
+    const [last] = aside;
+    if (last === undefined) return [];
+    const logs = new Map(
+      aside
+        .filter(({ source }) => source !== '')
+        .map(({ host, source }) => [signOfAside({ host, source }), { host, source }]),
+    );
+    const { hosts, more } = some([...logs.values()]);
+    return [
+      { code: 'set_aside', times: aside.length, at: last.at.toISOString(), logs: hosts, more },
     ];
   }
 

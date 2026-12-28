@@ -1,6 +1,6 @@
 {
   "name": "centinela",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "Lightweight, open-source SIEM: Sigma detection, correlation and a bilingual dashboard.",
   "license": "AGPL-3.0-only",
@@ -41,6 +41,7 @@
     "demo:online": "tsx --conditions=@centinela/source scripts/online-demo.ts",
     "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts",
     "soak": "tsx --conditions=@centinela/source scripts/soak.ts",
+    "fuzz": "tsx --conditions=@centinela/source scripts/fuzz.ts",
     "upgrade:data": "tsx --conditions=@centinela/source scripts/upgrade-data.ts",
     "sbom": "npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only",
     "api:reference": "tsx --conditions=@centinela/source scripts/api-reference.ts"

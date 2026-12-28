@@ -192,4 +192,6 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **Somebody cannot sign in.** An administrator gives them another password for the first time, in **Accounts**. If it is the only administrator, `sudo ./deploy/ambar accounts temporary-password <user name>` does it from the machine.
 
+**It says that something left Ámbar stuck.** It spent a minute on one line of a log and did nothing else. It started again by itself and does not read that line any more. Nobody lost anything: those who send kept the rest. It can be a fault of Ámbar alone, or somebody who writes in that log and wanted it, so look at what came from that host in those minutes. Then tell us [in private](SECURITY.md#reporting-a-vulnerability), so that the next version reads it.
+
 **It says that the disk will be full.** Keep events for fewer days (`EVENT_RETENTION_DAYS`), and give what leaves a folder in another disk (`EVENT_ARCHIVE_DIR`): there it takes a tenth of the room, and it can come back.

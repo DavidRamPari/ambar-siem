@@ -9,6 +9,7 @@ import {
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
+import { putAside } from '../../src/db/set-aside.js';
 import type { DiskRoom } from '../../src/health/disk.js';
 import { createRoom, type RoomOptions } from '../../src/health/room.js';
 import { createTestApp } from '../helpers/app.js';
@@ -176,6 +177,38 @@ describe('without room', () => {
       .expect(503);
     const list = await request(app).get('/api/archive?from=2026-12-01&to=2026-12-02').expect(200);
     expect(archiveResponseSchema.parse(list.body).days).toEqual([]);
+  });
+
+  it('what left the server stuck is said, with the log that it was of', async () => {
+    const ambar = server({});
+    const now = new Date();
+    const line = {
+      what: 'line',
+      source: 'caddy_access',
+      length: 1,
+      digest: 'x',
+      sample: '{',
+    } as const;
+    const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    // One of two days ago is over.
+    await putAside(db.pool, { ...line, host: 'web-09' }, '0.0.1', ago(2 * 24 * 60));
+    await putAside(db.pool, { ...line, host: 'web-01' }, '0.0.1', ago(5 * 60));
+    await putAside(db.pool, { ...line, host: 'web-01' }, '0.0.1', ago(4 * 60));
+    await putAside(db.pool, { what: 'nothing' }, '0.0.1', ago(3 * 60));
+    const logs = [{ host: 'web-01', source: 'caddy_access' }];
+    expect(await ambar.problems()).toEqual([
+      { code: 'set_aside', times: 3, at: ago(3 * 60).toISOString(), logs, more: 0 },
+    ]);
+    // The page goes on saying it for a day, and an alert is of the last hour.
+    expect(await ambar.signs()).toEqual([]);
+    await putAside(db.pool, { ...line, host: 'web-02' }, '0.0.1', ago(1));
+    await putAside(db.pool, { what: 'nothing' }, '0.0.1', ago(1));
+    expect(await ambar.problems()).toMatchObject([
+      { times: 5, logs: [{ host: 'web-02', source: 'caddy_access' }, ...logs] },
+    ]);
+    expect((await ambar.signs())?.sort()).toEqual(['set_aside', 'set_aside|caddy_access|web-02']);
+    await db.pool.query('TRUNCATE set_aside');
+    expect(await ambar.problems()).toEqual([]);
   });
 
   it('a token that brought all it can waits, and the others go on', async () => {

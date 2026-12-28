@@ -31,6 +31,8 @@ services:
     build:
       context: .
       dockerfile: packages/server/Dockerfile
+    # The first process of a container cannot end itself, and this one does when it is stuck.
+    init: true
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: '3000'

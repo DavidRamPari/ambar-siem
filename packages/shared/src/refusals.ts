@@ -17,6 +17,7 @@ const WHOLE = {
   otherHostOfSender: 'host not allowed for this sender',
   unknownSource: 'unknown source',
   parser: 'parser error',
+  setAside: 'set aside: it left the server stuck',
   database: 'refused by the database',
   syslog: 'not a syslog line',
   syslogEnvelope: 'invalid syslog envelope',

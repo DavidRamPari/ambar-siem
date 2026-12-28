@@ -6,9 +6,13 @@ It was asked to think as somebody who is watched and does not want to be seen. T
 
 Files touched. Inside the reviewed sessions' paths: `packages/server/src/detection/event-view.ts`; in `packages/server/src/parsers/`, `common.ts`, `linux-auth.ts`, `linux-auth-messages.ts` and `web/` (`access-log.ts`, `request.ts`, `caddy.ts`, `traefik.ts`); in `packages/server/src/ingest/`, `body.ts`, `lines.ts` and `recognize.ts`; and the tests beside them, four of which held what is no longer so (`test/parsers/web-access.test.ts`, `test/parsers/web/written.test.ts`, `test/parsers/json-line.test.ts`, `test/ingest/body.test.ts`). Outside them: `docs/ARCHITECTURE.md` (§2.3, §3.1, §4.1, §4.2, §5.3, §9), `docs/DETECTION.md` (known gaps), `docs/GUIDE.md` and `docs/GUIDE.es.md` (two paragraphs of "When something is not as you expect"), `docs/THREAT_MODEL.md` (two residual risks), and the guide of `centinela-web-request-cut` in `content/centinela/`, in both languages.
 
-## UNSEEN-R01 — A line stopped the server (2026-12-27, review)
+## UNSEEN-R01 — One line stopped the server for ever (2026-12-27, review)
 
-Severity: high. It was fixed by itself, before the rest of this, and it is written in [S68-R01](S68.md).
+Fixed in `main`, in `933de48` (#121), where it is S68-R01: `docs/decisions/S68.md` has it whole. Severity: high. It was in `main` and in 0.4.2, and whoever has a token of ingest could do it, so it was told apart, with a fix, and nothing of it was pushed until `main` had its own. What closes a JSON that was cut (`closeJson`) stayed in the same place at a space that JSON does not know, and the server read, evaluated and answered nothing more until somebody started it again.
+
+One thing that entry does not say. Since S72 a file that is dropped on the upload page is read by every parser, to know which log it is (`ingest/recognize.ts`), and its lines keep the carriage return of Windows. A file of JSON written in several lines and saved there begins with `{` and one of those, so nobody had to mean it. On `main` at `36c4a99`, to recognize such a file of four lines did not end, and with the line ends of Linux it took 14 ms. No version that was released has both: 0.4.2 has the loop and not `recognize.ts`.
+
+The fix of `main` was read as a claim, as the rest. Each of the 65,536 code units, in three places of a line, through `closeJson` and `readJsonLine`, and a line of each kind through the parsers of Caddy, Traefik and Windows and through what reads a delivery, in another process with a limit: all end, in 1.3 seconds. The file of four lines is recognized in 7 ms.
 
 ## UNSEEN-R02 — A word was not found in a line that is JSON (2026-12-27, review)
 

@@ -5,7 +5,13 @@
  * proposal: whoever uploads the file sees it and can change it.
  */
 import type { NormalizedEvent, RecognizedLog, SourceType } from '@centinela/shared';
-import type { ParserRegistry } from '../pipeline/types.js';
+import type {
+  Guard,
+  IngestContext,
+  Parser,
+  ParserRegistry,
+  ParseResult,
+} from '../pipeline/types.js';
 import { withoutCarriageReturn } from './lines.js';
 
 /** How many lines are looked at: the first ones may be of one program alone. */
@@ -64,18 +70,32 @@ interface Reading {
   from: string | null;
 }
 
+/** A parser that fails does not read the line, and says nothing of the others. */
+function readOne(parser: Parser, line: string, ctx: IngestContext): ParseResult | null {
+  try {
+    return parser.parse(line, ctx);
+  } catch {
+    return null;
+  }
+}
+
 function readWith(
   parsers: ParserRegistry,
   source: SourceType,
   lines: readonly string[],
   receivedAt: Date,
+  guard: Guard | undefined,
 ): Reading {
   const reading: Reading = { source, read: 0, understood: 0, from: null };
   const parser = parsers.get(source);
   if (parser === undefined) return reading;
+  const host = 'unknown';
+  guard?.from(source, host);
   for (const line of lines) {
-    const result = parser.parse(line, { source, host: 'unknown', timezone: 'UTC', receivedAt });
-    if (!result.ok) continue;
+    if (guard?.isLineAside(source, host, line)) continue;
+    guard?.line(line);
+    const result = readOne(parser, line, { source, host, timezone: 'UTC', receivedAt });
+    if (result === null || !result.ok) continue;
     const understood = !NOTHING_SAID.has(result.event.action);
     if (!understood && SHOWS[source]?.(line, result.event) === false) continue;
     reading.read += 1;
@@ -89,16 +109,17 @@ function readWith(
 export function recognizeLog(
   parsers: ParserRegistry,
   text: string,
-  { name = '', at }: { name?: string | undefined; at: Date },
+  { name = '', at, guard }: { name?: string | undefined; at: Date; guard?: Guard | undefined },
 ): RecognizedLog {
   const lines = text
     .split('\n')
     .map(withoutCarriageReturn)
     .filter((line) => line.trim() !== '')
     .slice(0, MAX_LINES);
-  const best = ORDER.map((source) => readWith(parsers, source, lines, at)).reduce((most, each) =>
-    each.read + each.understood > most.read + most.understood ? each : most,
+  const best = ORDER.map((source) => readWith(parsers, source, lines, at, guard)).reduce(
+    (most, each) => (each.read + each.understood > most.read + most.understood ? each : most),
   );
+  guard?.nothing();
   // One that is mostly something else is not said to be this.
   if (best.read === 0 || best.read * 2 < lines.length) {
     return { source: null, lines: lines.length, read: 0, from: null };

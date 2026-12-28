@@ -1326,11 +1326,12 @@ A monitor must not take Centinela's own absence for a host's. While Centinela is
 
 `centinela-notices-stuck` (S34, high, with no technique for the same reason): a destination of notifications (§7.4) has got nothing for an hour because it cannot, so an attack could come and nobody would be told. Its dedup key has the id of the destination and its first sighting is when it began to fail. The alert is told to the other destinations, like any other, and there is not another one until that destination works and fails again. One that somebody turned off is not failing.
 
-Eleven more are about Ámbar itself (S46, S45, S41, S58, S65), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
+Twelve more are about Ámbar itself (S46, S45, S41, S58, S65, S74), and look at the signs of §7.7 and not at the events. Only the first one has techniques, because it is about what somebody did. One alert for each time that it happens: another one comes only when there was an hour without the sign, also after the server starts again, because the signs are stored.
 
 | Monitor | Level | When |
 | --- | --- | --- |
 | `centinela-records-changed` | critical | the audit log or the history of the cases is not as Ámbar wrote it (S41, §8.19), at once. T1565.001 (Stored Data Manipulation) and T1070 (Indicator Removal) |
+| `centinela-set-aside` | high | something left the server stuck, and it does not take it any more (S74, §7.9), at once. Its dedup key has the log and the host when it was a line or an event of one |
 | `centinela-disk-full` | critical | no event is taken, because only the room that is not for them is left (S41, §7.7), at once |
 | `centinela-disk-low` | high | little room is left in the disk, for ten minutes |
 | `centinela-token-spent` | high | a token brought all that it can in a day (S41, §7.7), at once |
@@ -1469,11 +1470,12 @@ Whoever looks at a dashboard without alerts has to know whether there is no atta
 
 **What is written down.** Each minute, one row (§8.17): the events that were stored and the lines that were lost since the row before, how many requests were told to wait, how long the pipeline was working and how much of that the rules took, the longest that an event waited for them, what waits now, the size of the database, the room of its disk, the memory of the server and the signs of something wrong. It reads the wall clock and is outside of the detection engine: no alert of a rule depends on it.
 
-**What can be wrong**, in the order in which it is said. While one of the first nine lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
+**What can be wrong**, in the order in which it is said. While one of the first ten lasts something is lost, or the alerts come late, and the Overview says it above what needs attention. It says the same when nobody can be told of them (`notices_stuck`, S54):
 
 | Code | What it is |
 | --- | --- |
 | `records_changed` | entries of the audit log or of the history of the cases that are not as they were written (S41, §8.19), and that nobody took note of |
+| `set_aside` | what left the server stuck in the last day, and of which logs (S74, §7.9) |
 | `alerts_held` | the database does not take the alerts, which wait in the memory of the server (S12-R08) |
 | `work_stopped` | what the server does each minute has not ended a round for five, with which and since when: to write down how it is (`samples`), its monitors (`monitors`), the notices (`notices`) or the actions (`actions`). None begins one while the one before goes on, so nothing fails (S58, `health/rounds.ts`) |
 | `disk_full` | less than `DISK_RESERVE_GB` is left, so no event is taken (S41) |
@@ -1543,6 +1545,16 @@ What happened in a case and what was done about it, in three short paragraphs fo
 **Before it leaves** it is in the audit log, with the service, the model and the SHA-256 of what is sent, so that it is known also when nothing comes back.
 
 **When there is none**, `502` says why with one of the codes of a notification (§7.4) or `unreadable`, for an answer without a text, and the case stays as it was. Of what the service said only its status is told. Each account can ask for 20 an hour.
+
+### 7.9 Somebody who looks at whether it goes on (S74)
+
+The server does one thing at a time, and whoever attacks writes a part of what it reads. So a thread of its own looks at it (`packages/server/src/watch/`, [decisions/S74.md](decisions/S74.md)):
+
+- **What it has in its hands** (`hands.ts`) is in memory that both threads see: each line before a parser reads it, with its source and its host, and the id of each event before the rules look at it. A file that somebody uploads is said too while its log is recognized (§9).
+- **Each second** the server says that it went on, and the thread (`watcher.ts`) counts its own seconds without hearing it. After `STUCK_AFTER_SECONDS` it writes in the log whose line it was, puts it in `set_aside` (§8.26) with a connection of its own, and ends the process with `SIGKILL`. Docker starts it again. When the server goes on by itself meanwhile, it is told and does not end.
+- **The server that starts** knows what was set aside in its version (`index.ts`). Such a line is refused with `set aside: it left the server stuck` and noted like the others that nobody can read (§8.24). Such an event stays stored, and no rule looks at it, neither when what was not looked at is read again (§6.3). With three of the same source and host in an hour, every line of that log is refused until an hour after the last one.
+
+The first process of a container cannot end itself, so the server runs with `init: true` in both Compose files. The monitor `centinela-set-aside` (§7.1) and the problem `set_aside` (§7.7) say it.
 
 ## 8. Storage (PostgreSQL 16)
 
@@ -2307,6 +2319,25 @@ A firewall, a switch or any machine on which nothing of Ámbar's can be installe
 
 Adding one also declares its host (§8.3), so its page waits for it and says when it stops sending. Taking one out leaves what it sent. A host that sent nothing goes with it, and one that did has no limit of silence any more, so that nobody is told of what somebody decided.
 
+### 8.26 What left the server stuck (S74, migration 041)
+
+```sql
+CREATE TABLE set_aside (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tenant_id uuid NOT NULL,
+  version text NOT NULL,             -- another version tries it again
+  source text NOT NULL,              -- empty when it was neither a line nor an event
+  host text NOT NULL,
+  length integer,                    -- a line: how long it is,
+  digest text,                       --   the SHA-256 of its first 64 KB
+  sample text,                       --   and its first 1,000 characters
+  event_id uuid,                     -- an event, which is stored
+  at timestamptz NOT NULL
+);
+```
+
+A row for each time that the server was stuck (§7.9), written by the thread that looks at it. The server reads at its start the ones of its version. They are kept for 30 days.
+
 ## 9. HTTP API
 
 JSON over HTTP, all under `/api`. Request and response schemas live in `packages/shared/src/api.ts`. Errors use `application/problem+json`: `{ "type", "title", "status", "detail", "errors"? }`. A text with a null character, or with half of another one, is a `400` wherever it comes, since PostgreSQL keeps neither. List endpoints use keyset pagination: `limit` (default 50, max 200) and an opaque `cursor` (base64url of `ts|id`); responses are `{ "items": [...], "nextCursor": string | null }`. Times are ISO 8601; `from`/`to` default to the last 24 hours. The `status` and `level` filters accept comma-separated lists (`level=high,critical`); boolean filters are `true`/`false`.
@@ -2696,6 +2727,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 | `REORDER_MAX_EVENTS` | `100000` | S12; bound on buffered events (1,000 to 5,000,000) |
 | `MAX_FUTURE_SKEW_SECONDS` | `86400` | S12; events dated further ahead of the receive time are rejected. The same day of tolerance RFC 3164 timestamps already have (§4.1); at most a week |
 | `DETECTOR_CHECKPOINT_SECONDS` | `15` | S12; how often the detector's state is saved while it changes (§6.3) |
+| `STUCK_AFTER_SECONDS` | `60` in production, `0` in development | S74; after how long in the same line, event or request the server ends, to start again without it (§7.9). From 10 to 3,600, or 0, which looks at nothing |
 | `EVENT_RETENTION_DAYS` | none | S19; how many days events are kept after their day ends (§8.5), 1 to 3,650. Unset, they are never removed for their age |
 | `EVENT_RETENTION_GB` | none | S19; the most disk the days of events may take before the oldest leave, in GB of 10⁹ bytes. Unset, no limit |
 | `DISK_RESERVE_GB` | `1` | S41; the room of the disk, in GB of 10⁹ bytes, that is never used for events (§7.7). 0: none |

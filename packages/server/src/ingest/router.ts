@@ -40,7 +40,12 @@ import { DEVICE_KEY, ENV_TOKEN } from '../health/room.js';
 import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { createParserRegistry, parserInputOf } from '../parsers/index.js';
-import { StreamLimitError, type IngestSummary, type StreamKind } from '../pipeline/types.js';
+import {
+  StreamLimitError,
+  type Guard,
+  type IngestSummary,
+  type StreamKind,
+} from '../pipeline/types.js';
 import { MAX_REJECTION_SAMPLES } from '../pipeline/orchestrator.js';
 import { createRateLimiter, createWindowCounter, sendRateLimited } from '../security/rate-limit.js';
 import { credentialOf, requireBearerToken } from './auth.js';
@@ -296,7 +301,7 @@ const takeUpload: RequestHandler[] = [
 ];
 
 /** Which log the first lines of a file are of. */
-function recognize(): RequestHandler[] {
+function recognize(guard: Guard | undefined): RequestHandler[] {
   const parsers = createParserRegistry();
   return [
     express.text({ type: 'text/plain', limit: RECOGNIZE_BODY_LIMIT }),
@@ -304,9 +309,8 @@ function recognize(): RequestHandler[] {
       const { name } = validate(recognizeQuerySchema, req.query, 'query');
       if (req.is('text/plain') === false) throw new HttpError(415, 'Send the lines as text/plain');
       const text: unknown = req.body;
-      res.json(
-        recognizeLog(parsers, typeof text === 'string' ? text : '', { name, at: new Date() }),
-      );
+      const lines = typeof text === 'string' ? text : '';
+      res.json(recognizeLog(parsers, lines, { name, at: new Date(), guard }));
     },
   ];
 }
@@ -447,7 +451,7 @@ export function createIngestRouter(
     auth.requireSession(),
     auth.requireCsrf,
     allow('analyst'),
-    ...recognize(),
+    ...recognize(deps.pipeline.components.guard),
   );
   return router;
 }

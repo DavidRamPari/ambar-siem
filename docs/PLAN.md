@@ -81,6 +81,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S71 | The other browsers | S50, S54, S67 | done (PR #119) |
 | S72 | The logs that one already has | S1, S50, S71 | done (PR #120) |
 | S73 | The files that are not lines | S13, S17, S72 | done (PR #124) |
+| S74 | Nothing stops it for good | S59, S68, S73 | done (PR #126) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2049,3 +2050,30 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S73.** The network connections of the Security log, and PowerShell's older log.
+
+## S74 — Nothing stops it for good
+
+**Depends on.** S59, where the lines that are no event are kept, and S68, where one of them stopped the server ([decisions/S74.md](decisions/S74.md)).
+
+**Owns.** `packages/server/src/watch/`, `packages/server/src/db/set-aside.ts`, `packages/server/migrations/041_set-aside.sql`, `packages/server/test/watch/`, `packages/server/test/parsers/deformed.ts`, `scripts/fuzz.ts`, and `docs/decisions/S74.md`.
+
+**Goal.** One line, or one event, does not stop Ámbar for more than a minute, and never twice.
+
+**Build.**
+
+1. A thread that looks at whether the server goes on, and ends it when it does not.
+2. What it had in its hands is written down, and the server that starts does not take it again.
+3. An alert, and what the Health page says of it.
+4. Lines changed at random for every parser, in the tests and for as long as somebody wants.
+
+**Acceptance.**
+
+- A server that is stuck in a line ends, and the one that starts stores the rest of the same delivery.
+- One that is stuck in an event ends, and the one that starts looks at the others and not at that one.
+- Three of one log in an hour close that log, and no other.
+- It costs less than one part in fifty of what the server does.
+- The fault of S68-R01 is found by the lines changed at random.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S74.** A server that falls because it has no memory left, and the collector of syslog.

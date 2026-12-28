@@ -151,6 +151,19 @@ describe('which log a file is', () => {
     expect(recognize(text)).toMatchObject({ source: null, read: 0, from: null });
   });
 
+  it('goes on with the others when one cannot read a line', () => {
+    const fails = { source: 'caddy_access', input: 'object' } as const;
+    const failing = {
+      ...fails,
+      parse: () => {
+        throw new RangeError('Invalid time value');
+      },
+    };
+    const some = new Map([...parsers, ['caddy_access', failing] as const]);
+    const text = written('recorded/ubuntu-24.04-auth.log');
+    expect(recognizeLog(some, text, { at: AT })).toEqual(recognize(text));
+  });
+
   it('looks at the first two hundred lines that say something, and says when they were', () => {
     const line = (time: string) =>
       `Dec 27 ${time} pc sshd[1]: Accepted password for x from 192.0.2.1 port 1 ssh2\n`;

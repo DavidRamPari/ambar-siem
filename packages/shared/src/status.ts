@@ -75,6 +75,16 @@ export type ServerWork = z.infer<typeof serverWorkSchema>;
 export const statusProblemSchema = z.discriminatedUnion('code', [
   /** Things in the audit log or in the history of the cases that are not as they were written. */
   z.object({ code: z.literal('records_changed'), entries: z.int().positive() }),
+  /** What left the server stuck in the last day, and it does not take any more (S74). */
+  z.object({
+    code: z.literal('set_aside'),
+    times: z.int().positive(),
+    /** When the last one was. */
+    at: utcTimestampSchema,
+    /** Of which logs, the last ones first. None when it was of the server itself. */
+    logs: z.array(z.object({ host: z.string(), source: z.string() })).max(MAX_STATUS_HOSTS),
+    more: count,
+  }),
   /** The database does not take the alerts, which wait in the memory of the server. */
   z.object({ code: z.literal('alerts_held'), alerts: count }),
   /** What the server does each minute, and has not ended for five (S58). */
