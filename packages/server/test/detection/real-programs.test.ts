@@ -13,20 +13,29 @@ import { join } from 'node:path';
 import type { Alert, NormalizedEvent, SourceType } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createDetector, engineOf, loadRuleSet } from '../../src/detection/index.js';
+import { IndicatorFilter } from '../../src/indicators/filter.js';
+import { createIndicatorMatcher } from '../../src/indicators/matcher.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
+import { envelope, recordedRecords } from '../connectors/m365-records.js';
 
 const RECORDED = join(import.meta.dirname, '../parsers/recorded');
 const RULES_DIR = join(repoRoot, 'rules');
 /** Ámbar got them some minutes after they were written. */
 const RECEIVED_AT = new Date('2026-12-28T06:00:00Z');
 
+/** The 32 records that a trial of Microsoft 365 sent in December 2026 (S17-recorded). */
+const TENANT = 'm365-recorded.ndjson';
+
 /** A file as `npm run ingest` takes it: every line an event, in the order of their times. */
 function eventsOf(file: string, source: SourceType): NormalizedEvent[] {
   const parser = createParserRegistry().get(source);
   if (!parser) throw new Error(`no parser for ${source}`);
-  const lines = readFileSync(join(RECORDED, file), 'utf8').trimEnd().split('\n');
+  const lines =
+    file === TENANT
+      ? recordedRecords().map((record) => envelope(record))
+      : readFileSync(join(RECORDED, file), 'utf8').trimEnd().split('\n');
   const events = lines.map((line, i) => {
     const parsed = parser.parse(line, {
       source,
@@ -90,6 +99,37 @@ function matchesOf(rule: string, file: string, source: SourceType): number {
   return eventsOf(file, source).flatMap((event) => engine.process(event)).length;
 }
 
+/**
+ * The lines of a file that raise each rule about a list of threats, when a list has one
+ * address: the events say what they have of the list before the rules look at them (S27).
+ */
+async function listed(file: string, source: SourceType, address: string) {
+  const events = eventsOf(file, source);
+  const entry = { kind: 'address', value: address, list: 'Bots' } as const;
+  const matcher = createIndicatorMatcher({
+    read: () => Promise.resolve([entry]),
+    count: () => Promise.resolve(),
+    onError: (err) => {
+      throw err;
+    },
+  });
+  const filter = new IndicatorFilter();
+  filter.add(entry);
+  matcher.use(filter);
+  await matcher.complete(events);
+  const ruleSet = loadRuleSet(RULES_DIR);
+  const names = new Map(ruleSet.rules.map(({ meta }) => [meta.id, meta.name ?? meta.id]));
+  const engine = engineOf(ruleSet, (meta) => meta.path.includes('/threat/'));
+  const lines = new Map<string, string[]>();
+  for (const event of events) {
+    for (const { rule } of engine.process(event)) {
+      const name = names.get(rule.id) ?? rule.id;
+      lines.set(name, [...(lines.get(name) ?? []), event.message]);
+    }
+  }
+  return lines;
+}
+
 const AUTH = 'ubuntu-24.04-rehearsal-auth.log';
 const WEB_SERVERS = [
   ['nginx-1.24', 'nginx_access'],
@@ -115,12 +155,18 @@ export const SEEN = [
   ['centinela-ssh-password-spraying', AUTH, 'linux_auth'],
   ['centinela-ssh-password-spraying-success', AUTH, 'linux_auth'],
   ['centinela-privileged-account-created', AUTH, 'linux_auth'],
+  // With the address of the brute force in a list of threats: the test of the lists, below.
+  ['centinela-threat-indicator-sign-in', AUTH, 'linux_auth'],
   ...WEB_SERVERS.flatMap(([server, source]) => [
     ['centinela-web-not-found', `${server}-attacks.log`, source] as const,
     ['centinela-web-scanning-burst', `${server}-attacks.log`, source] as const,
   ]),
   ['centinela-web-request-cut', 'caddy-2.10-attacks.log', 'caddy_access'],
   ['centinela-web-request-cut', 'traefik-3.8-attacks.log', 'traefik_access'],
+  // An account that signs in with a second factor: the sign-ins, and the step that Entra ID
+  // writes as a failure while the second factor has not been given. No wrong password is there.
+  ['centinela-m365-signin-success', TENANT, 'm365_audit'],
+  ['centinela-m365-signin-failure', TENANT, 'm365_audit'],
 ] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;
 
 describe('the rules of Ámbar that a real program has made fire', () => {
@@ -129,7 +175,9 @@ describe('the rules of Ámbar that a real program has made fire', () => {
   );
 
   it.each(SEEN)('%s, with the lines of %s', async (rule, file, source) => {
-    if (types.get(rule) === 'correlation') {
+    if (rule === 'centinela-threat-indicator-sign-in') {
+      expect((await listed(file, source, '203.0.113.1')).get(rule)?.length).toBeGreaterThan(0);
+    } else if (types.get(rule) === 'correlation') {
       expect((await raisedBy(file, source)).of(rule).length).toBeGreaterThan(0);
     } else {
       expect(types.get(rule)).toBe('sigma');
@@ -326,5 +374,17 @@ describe.each(WEB_SERVERS)('%s, in front of a site', (server, source) => {
       .of('web_sql_injection_in_access_logs')
       .reduce((n, { count }) => n + count, 0);
     expect(counted).toBe(6);
+  });
+});
+
+describe('an address of a list of threats, in what OpenSSH wrote', () => {
+  // DETECTION.md, "Lists of threats": whoever gets in from an address of a list is an alert,
+  // and one that only tries passwords is not, because a server on the Internet has hundreds.
+  it('raises an alert for the sign-in that worked, and none for the twelve that failed', async () => {
+    const lines = await listed(AUTH, 'linux_auth', '203.0.113.1');
+    expect([...lines.keys()]).toEqual(['centinela-threat-indicator-sign-in']);
+    expect(lines.get('centinela-threat-indicator-sign-in')).toEqual([
+      expect.stringContaining('Accepted password for user13 from 203.0.113.1 port 58099 ssh2'),
+    ]);
   });
 });
