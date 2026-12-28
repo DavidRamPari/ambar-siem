@@ -1,0 +1,202 @@
+2026-12-28T00:11:33.621387-05:00 host01 sshd[28126]: Invalid user user01 from 10.10.0.1 port 53529
+2026-12-28T00:11:33.629179-05:00 host01 sshd[28126]: Connection closed by invalid user user01 10.10.0.1 port 53529 [preauth]
+2026-12-28T00:11:39.841272-05:00 host01 sshd[28149]: Invalid user user02 from 10.10.0.1 port 38189
+2026-12-28T00:11:39.843619-05:00 host01 sshd[28149]: Connection closed by invalid user user02 10.10.0.1 port 38189 [preauth]
+2026-12-28T00:11:46.029389-05:00 host01 sshd[28154]: Invalid user user03 from 10.10.0.1 port 47257
+2026-12-28T00:11:46.030513-05:00 host01 sshd[28154]: Connection closed by invalid user user03 10.10.0.1 port 47257 [preauth]
+2026-12-28T00:11:52.241431-05:00 host01 sshd[28167]: Invalid user user04 from 10.10.0.1 port 33683
+2026-12-28T00:11:52.243272-05:00 host01 sshd[28167]: Connection closed by invalid user user04 10.10.0.1 port 33683 [preauth]
+2026-12-28T00:11:58.457418-05:00 host01 sshd[28172]: Invalid user user05 from 10.10.0.1 port 33141
+2026-12-28T00:11:58.459537-05:00 host01 sshd[28172]: Connection closed by invalid user user05 10.10.0.1 port 33141 [preauth]
+2026-12-28T00:12:04.673363-05:00 host01 sshd[28191]: Invalid user user06 from 10.10.0.1 port 58339
+2026-12-28T00:12:04.675002-05:00 host01 sshd[28191]: Connection closed by invalid user user06 10.10.0.1 port 58339 [preauth]
+2026-12-28T00:12:10.873420-05:00 host01 sshd[28204]: Invalid user user07 from 10.10.0.1 port 52127
+2026-12-28T00:12:10.875352-05:00 host01 sshd[28204]: Connection closed by invalid user user07 10.10.0.1 port 52127 [preauth]
+2026-12-28T00:12:17.049438-05:00 host01 sshd[28213]: Invalid user user08 from 10.10.0.1 port 56165
+2026-12-28T00:12:17.050307-05:00 host01 sshd[28213]: Connection closed by invalid user user08 10.10.0.1 port 56165 [preauth]
+2026-12-28T00:12:23.209356-05:00 host01 sshd[28225]: Invalid user user09 from 10.10.0.1 port 48215
+2026-12-28T00:12:23.212564-05:00 host01 sshd[28225]: Connection closed by invalid user user09 10.10.0.1 port 48215 [preauth]
+2026-12-28T00:12:29.365351-05:00 host01 sshd[28238]: Invalid user user10 from 10.10.0.1 port 55107
+2026-12-28T00:12:29.368429-05:00 host01 sshd[28238]: Connection closed by invalid user user10 10.10.0.1 port 55107 [preauth]
+2026-12-28T00:12:52.253261-05:00 host01 sshd[28293]: Invalid user user01 from 10.10.0.2 port 41039
+2026-12-28T00:12:52.255119-05:00 host01 sshd[28293]: Connection closed by invalid user user01 10.10.0.2 port 41039 [preauth]
+2026-12-28T00:12:58.456594-05:00 host01 sshd[28305]: Invalid user user02 from 10.10.0.2 port 45113
+2026-12-28T00:12:58.458093-05:00 host01 sshd[28305]: Connection closed by invalid user user02 10.10.0.2 port 45113 [preauth]
+2026-12-28T00:13:04.681362-05:00 host01 sshd[28317]: Invalid user user03 from 10.10.0.2 port 55371
+2026-12-28T00:13:04.683194-05:00 host01 sshd[28317]: Connection closed by invalid user user03 10.10.0.2 port 55371 [preauth]
+2026-12-28T00:13:10.889426-05:00 host01 sshd[28337]: Invalid user user04 from 10.10.0.2 port 35837
+2026-12-28T00:13:10.891870-05:00 host01 sshd[28337]: Connection closed by invalid user user04 10.10.0.2 port 35837 [preauth]
+2026-12-28T00:13:17.101401-05:00 host01 sshd[28356]: Invalid user user05 from 10.10.0.2 port 45055
+2026-12-28T00:13:17.103705-05:00 host01 sshd[28356]: Connection closed by invalid user user05 10.10.0.2 port 45055 [preauth]
+2026-12-28T00:13:23.301366-05:00 host01 sshd[28375]: Invalid user user06 from 10.10.0.2 port 44565
+2026-12-28T00:13:23.303448-05:00 host01 sshd[28375]: Connection closed by invalid user user06 10.10.0.2 port 44565 [preauth]
+2026-12-28T00:13:29.489377-05:00 host01 sshd[28388]: Invalid user user07 from 10.10.0.2 port 56873
+2026-12-28T00:13:29.490444-05:00 host01 sshd[28388]: Connection closed by invalid user user07 10.10.0.2 port 56873 [preauth]
+2026-12-28T00:13:35.673374-05:00 host01 sshd[28407]: Invalid user user08 from 10.10.0.2 port 45759
+2026-12-28T00:13:35.675849-05:00 host01 sshd[28407]: Connection closed by invalid user user08 10.10.0.2 port 45759 [preauth]
+2026-12-28T00:13:41.853397-05:00 host01 sshd[28419]: Invalid user user09 from 10.10.0.2 port 34113
+2026-12-28T00:13:41.855058-05:00 host01 sshd[28419]: Connection closed by invalid user user09 10.10.0.2 port 34113 [preauth]
+2026-12-28T00:13:48.069426-05:00 host01 sshd[28442]: Invalid user user10 from 10.10.0.2 port 43271
+2026-12-28T00:13:48.071346-05:00 host01 sshd[28442]: Connection closed by invalid user user10 10.10.0.2 port 43271 [preauth]
+2026-12-28T00:13:54.358534-05:00 host01 sshd[28472]: Accepted password for user11 from 10.10.0.2 port 44145 ssh2
+2026-12-28T00:13:54.359634-05:00 host01 sshd[28472]: pam_unix(sshd:session): session opened for user user11(uid=30033) by user11(uid=0)
+2026-12-28T00:13:54.496103-05:00 host01 sudo:   user11 : TTY=pts/1 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/sbin/useradd user12
+2026-12-28T00:13:54.496608-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user11(uid=30033)
+2026-12-28T00:13:54.504184-05:00 host01 useradd[28488]: new group: name=user12, GID=30037
+2026-12-28T00:13:54.504486-05:00 host01 useradd[28488]: new user: name=user12, UID=30037, GID=30037, home=/home/user12, shell=/bin/sh, from=none
+2026-12-28T00:13:54.512125-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:13:54.518689-05:00 host01 sudo:   user11 : TTY=pts/1 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/sbin/usermod -aG sudo user12
+2026-12-28T00:13:54.519545-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user11(uid=30033)
+2026-12-28T00:13:54.525636-05:00 host01 usermod[28497]: add 'user12' to group 'sudo'
+2026-12-28T00:13:54.525663-05:00 host01 usermod[28497]: add 'user12' to shadow group 'sudo'
+2026-12-28T00:13:54.558123-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:13:54.563236-05:00 host01 sshd[28483]: Received disconnect from 10.10.0.2 port 44145:11: disconnected by user
+2026-12-28T00:13:54.563406-05:00 host01 sshd[28483]: Disconnected from user user11 10.10.0.2 port 44145
+2026-12-28T00:13:54.563744-05:00 host01 sshd[28472]: pam_unix(sshd:session): session closed for user user11
+2026-12-28T00:15:23.722422-05:00 host01 sshd[28823]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:25.566760-05:00 host01 sshd[28823]: Failed password for user13 from 203.0.113.1 port 60373 ssh2
+2026-12-28T00:15:27.069172-05:00 host01 sshd[28823]: Connection closed by authenticating user user13 203.0.113.1 port 60373 [preauth]
+2026-12-28T00:15:27.245878-05:00 host01 sshd[28829]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:29.304994-05:00 host01 sshd[28829]: Failed password for user13 from 203.0.113.1 port 60673 ssh2
+2026-12-28T00:15:30.591711-05:00 host01 sshd[28829]: Connection closed by authenticating user user13 203.0.113.1 port 60673 [preauth]
+2026-12-28T00:15:30.778283-05:00 host01 sshd[28834]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:32.582643-05:00 host01 sshd[28834]: Failed password for user13 from 203.0.113.1 port 35177 ssh2
+2026-12-28T00:15:34.124681-05:00 host01 sshd[28834]: Connection closed by authenticating user user13 203.0.113.1 port 35177 [preauth]
+2026-12-28T00:15:34.332420-05:00 host01 sshd[28839]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:36.021029-05:00 host01 sshd[28839]: Failed password for user13 from 203.0.113.1 port 44365 ssh2
+2026-12-28T00:15:37.675097-05:00 host01 sshd[28839]: Connection closed by authenticating user user13 203.0.113.1 port 44365 [preauth]
+2026-12-28T00:15:37.867791-05:00 host01 sshd[28844]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:39.968030-05:00 host01 sshd[28844]: Failed password for user13 from 203.0.113.1 port 32865 ssh2
+2026-12-28T00:15:41.213461-05:00 host01 sshd[28844]: Connection closed by authenticating user user13 203.0.113.1 port 32865 [preauth]
+2026-12-28T00:15:41.408334-05:00 host01 sshd[28849]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:43.724354-05:00 host01 sshd[28849]: Failed password for user13 from 203.0.113.1 port 52121 ssh2
+2026-12-28T00:15:44.752745-05:00 host01 sshd[28849]: Connection closed by authenticating user user13 203.0.113.1 port 52121 [preauth]
+2026-12-28T00:15:44.942073-05:00 host01 sshd[28854]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:46.670804-05:00 host01 sshd[28854]: Failed password for user13 from 203.0.113.1 port 48849 ssh2
+2026-12-28T00:15:48.291421-05:00 host01 sshd[28854]: Connection closed by authenticating user user13 203.0.113.1 port 48849 [preauth]
+2026-12-28T00:15:48.494840-05:00 host01 sshd[28860]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:50.769341-05:00 host01 sshd[28860]: Failed password for user13 from 203.0.113.1 port 50533 ssh2
+2026-12-28T00:15:51.828433-05:00 host01 sshd[28860]: Connection closed by authenticating user user13 203.0.113.1 port 50533 [preauth]
+2026-12-28T00:15:52.021423-05:00 host01 sshd[28865]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:54.376482-05:00 host01 sshd[28865]: Failed password for user13 from 203.0.113.1 port 49219 ssh2
+2026-12-28T00:15:55.365395-05:00 host01 sshd[28865]: Connection closed by authenticating user user13 203.0.113.1 port 49219 [preauth]
+2026-12-28T00:15:55.552788-05:00 host01 sshd[28870]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:56.788984-05:00 host01 sshd[28870]: Failed password for user13 from 203.0.113.1 port 47263 ssh2
+2026-12-28T00:15:57.213768-05:00 host01 sshd[28870]: Connection closed by authenticating user user13 203.0.113.1 port 47263 [preauth]
+2026-12-28T00:15:57.393047-05:00 host01 sshd[28875]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:15:58.905984-05:00 host01 sshd[28875]: Failed password for user13 from 203.0.113.1 port 50029 ssh2
+2026-12-28T00:15:59.052339-05:00 host01 sshd[28875]: Connection closed by authenticating user user13 203.0.113.1 port 50029 [preauth]
+2026-12-28T00:15:59.242690-05:00 host01 sshd[28880]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.1  user=user13
+2026-12-28T00:16:02.030434-05:00 host01 sshd[28880]: Failed password for user13 from 203.0.113.1 port 36825 ssh2
+2026-12-28T00:16:02.588957-05:00 host01 sshd[28880]: Connection closed by authenticating user user13 203.0.113.1 port 36825 [preauth]
+2026-12-28T00:16:02.811212-05:00 host01 sshd[28888]: Accepted password for user13 from 203.0.113.1 port 58099 ssh2
+2026-12-28T00:16:02.812626-05:00 host01 sshd[28888]: pam_unix(sshd:session): session opened for user user13(uid=30034) by user13(uid=0)
+2026-12-28T00:16:02.872488-05:00 host01 sshd[28899]: Received disconnect from 203.0.113.1 port 58099:11: disconnected by user
+2026-12-28T00:16:02.872619-05:00 host01 sshd[28899]: Disconnected from user user13 203.0.113.1 port 58099
+2026-12-28T00:16:02.873021-05:00 host01 sshd[28888]: pam_unix(sshd:session): session closed for user user13
+2026-12-28T00:19:57.782365-05:00 host01 sshd[29216]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=user11
+2026-12-28T00:20:00.243765-05:00 host01 sshd[29216]: Failed password for user11 from 203.0.113.2 port 54213 ssh2
+2026-12-28T00:20:00.912497-05:00 host01 sshd[29216]: Connection closed by authenticating user user11 203.0.113.2 port 54213 [preauth]
+2026-12-28T00:20:01.086599-05:00 host01 sshd[29274]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=user13
+2026-12-28T00:20:03.096396-05:00 host01 sshd[29274]: Failed password for user13 from 203.0.113.2 port 52073 ssh2
+2026-12-28T00:20:04.433775-05:00 host01 sshd[29274]: Connection closed by authenticating user user13 203.0.113.2 port 52073 [preauth]
+2026-12-28T00:20:04.604016-05:00 host01 sshd[29279]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=user14
+2026-12-28T00:20:07.025014-05:00 host01 sshd[29279]: Failed password for user14 from 203.0.113.2 port 55501 ssh2
+2026-12-28T00:20:08.125743-05:00 host01 sshd[29279]: Connection closed by authenticating user user14 203.0.113.2 port 55501 [preauth]
+2026-12-28T00:20:08.271240-05:00 host01 sshd[29380]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=root
+2026-12-28T00:20:10.576878-05:00 host01 sshd[29380]: Failed password for root from 203.0.113.2 port 41447 ssh2
+2026-12-28T00:20:12.513750-05:00 host01 sshd[29380]: Connection closed by authenticating user root 203.0.113.2 port 41447 [preauth]
+2026-12-28T00:20:12.653530-05:00 host01 sshd[29385]: Invalid user admin from 203.0.113.2 port 39051
+2026-12-28T00:20:12.655430-05:00 host01 sshd[29385]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-28T00:20:12.655457-05:00 host01 sshd[29385]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2 
+2026-12-28T00:20:14.840953-05:00 host01 sshd[29385]: Failed password for invalid user admin from 203.0.113.2 port 39051 ssh2
+2026-12-28T00:20:16.055982-05:00 host01 sshd[29385]: Connection closed by invalid user admin 203.0.113.2 port 39051 [preauth]
+2026-12-28T00:20:16.197602-05:00 host01 sshd[29390]: Invalid user user15 from 203.0.113.2 port 33493
+2026-12-28T00:20:16.199564-05:00 host01 sshd[29390]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-28T00:20:16.199591-05:00 host01 sshd[29390]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2 
+2026-12-28T00:20:18.600946-05:00 host01 sshd[29390]: Failed password for invalid user user15 from 203.0.113.2 port 33493 ssh2
+2026-12-28T00:20:18.896577-05:00 host01 sshd[29390]: Connection closed by invalid user user15 203.0.113.2 port 33493 [preauth]
+2026-12-28T00:20:19.041599-05:00 host01 sshd[29395]: Invalid user user16 from 203.0.113.2 port 52779
+2026-12-28T00:20:19.043392-05:00 host01 sshd[29395]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-28T00:20:19.043415-05:00 host01 sshd[29395]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2 
+2026-12-28T00:20:20.857408-05:00 host01 sshd[29395]: Failed password for invalid user user16 from 203.0.113.2 port 52779 ssh2
+2026-12-28T00:20:22.595926-05:00 host01 sshd[29395]: Connection closed by invalid user user16 203.0.113.2 port 52779 [preauth]
+2026-12-28T00:20:22.739011-05:00 host01 sshd[29438]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=user17
+2026-12-28T00:20:24.964634-05:00 host01 sshd[29438]: Failed password for user17 from 203.0.113.2 port 60699 ssh2
+2026-12-28T00:20:25.443017-05:00 host01 sshd[29438]: Connection closed by authenticating user user17 203.0.113.2 port 60699 [preauth]
+2026-12-28T00:20:25.577509-05:00 host01 sshd[29443]: Invalid user user18 from 203.0.113.2 port 56865
+2026-12-28T00:20:25.579258-05:00 host01 sshd[29443]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-28T00:20:25.579285-05:00 host01 sshd[29443]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2 
+2026-12-28T00:20:27.549035-05:00 host01 sshd[29443]: Failed password for invalid user user18 from 203.0.113.2 port 56865 ssh2
+2026-12-28T00:20:27.553223-05:00 host01 sshd[29443]: Connection closed by invalid user user18 203.0.113.2 port 56865 [preauth]
+2026-12-28T00:20:27.699065-05:00 host01 sshd[29461]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=user19
+2026-12-28T00:20:29.944724-05:00 host01 sshd[29461]: Failed password for user19 from 203.0.113.2 port 51003 ssh2
+2026-12-28T00:20:30.277998-05:00 host01 sshd[29461]: Connection closed by authenticating user user19 203.0.113.2 port 51003 [preauth]
+2026-12-28T00:20:30.425607-05:00 host01 sshd[29466]: Invalid user user20 from 203.0.113.2 port 35077
+2026-12-28T00:20:30.427384-05:00 host01 sshd[29466]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-28T00:20:30.427413-05:00 host01 sshd[29466]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2 
+2026-12-28T00:20:32.753080-05:00 host01 sshd[29466]: Failed password for invalid user user20 from 203.0.113.2 port 35077 ssh2
+2026-12-28T00:20:34.029544-05:00 host01 sshd[29466]: Connection closed by invalid user user20 203.0.113.2 port 35077 [preauth]
+2026-12-28T00:20:34.179601-05:00 host01 sshd[29471]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.2  user=user21
+2026-12-28T00:20:36.385552-05:00 host01 sshd[29471]: Failed password for user21 from 203.0.113.2 port 51227 ssh2
+2026-12-28T00:20:38.079302-05:00 host01 sshd[29471]: Connection closed by authenticating user user21 203.0.113.2 port 51227 [preauth]
+2026-12-28T00:20:38.308689-05:00 host01 sshd[29480]: Accepted password for user22 from 203.0.113.2 port 47379 ssh2
+2026-12-28T00:20:38.309761-05:00 host01 sshd[29480]: pam_unix(sshd:session): session opened for user user22(uid=30035) by user22(uid=0)
+2026-12-28T00:20:38.368297-05:00 host01 sshd[29491]: Received disconnect from 203.0.113.2 port 47379:11: disconnected by user
+2026-12-28T00:20:38.368405-05:00 host01 sshd[29491]: Disconnected from user user22 203.0.113.2 port 47379
+2026-12-28T00:20:38.368976-05:00 host01 sshd[29480]: pam_unix(sshd:session): session closed for user user22
+2026-12-28T00:20:38.628471-05:00 host01 sshd[29510]: Accepted password for user13 from 10.10.0.1 port 60213 ssh2
+2026-12-28T00:20:38.629563-05:00 host01 sshd[29510]: pam_unix(sshd:session): session opened for user user13(uid=30034) by user13(uid=0)
+2026-12-28T00:20:38.726935-05:00 host01 sudo:   user13 : user NOT in sudoers ; TTY=pts/1 ; PWD=/home/user13 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-28T00:20:38.762158-05:00 host01 sudo:   user13 : command not allowed ; TTY=pts/1 ; PWD=/home/user13 ; USER=root ; COMMAND=list
+2026-12-28T00:20:38.763684-05:00 host01 sshd[29521]: Received disconnect from 10.10.0.1 port 60213:11: disconnected by user
+2026-12-28T00:20:38.763815-05:00 host01 sshd[29521]: Disconnected from user user13 10.10.0.1 port 60213
+2026-12-28T00:20:38.764341-05:00 host01 sshd[29510]: pam_unix(sshd:session): session closed for user user13
+2026-12-28T00:20:38.959926-05:00 host01 sshd[29530]: Accepted password for user11 from 10.10.0.1 port 43339 ssh2
+2026-12-28T00:20:38.961132-05:00 host01 sshd[29530]: pam_unix(sshd:session): session opened for user user11(uid=30033) by user11(uid=0)
+2026-12-28T00:20:39.053765-05:00 host01 sudo: pam_unix(sudo:auth): authentication failure; logname=user11 uid=30033 euid=0 tty=/dev/pts/1 ruser=user11 rhost=  user=user11
+2026-12-28T00:20:41.279556-05:00 host01 sudo: pam_unix(sudo:auth): conversation failed
+2026-12-28T00:20:41.279564-05:00 host01 sudo: pam_unix(sudo:auth): auth could not identify password for [user11]
+2026-12-28T00:20:41.279729-05:00 host01 sudo:   user11 : 1 incorrect password attempt ; TTY=pts/1 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-28T00:20:41.314186-05:00 host01 sudo: pam_unix(sudo:auth): authentication failure; logname=user11 uid=30033 euid=0 tty=/dev/pts/1 ruser=user11 rhost=  user=user11
+2026-12-28T00:20:47.699556-05:00 host01 sudo:   user11 : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/bin/id
+2026-12-28T00:20:47.700810-05:00 host01 sshd[29541]: Received disconnect from 10.10.0.1 port 43339:11: disconnected by user
+2026-12-28T00:20:47.700992-05:00 host01 sshd[29541]: Disconnected from user user11 10.10.0.1 port 43339
+2026-12-28T00:20:47.701489-05:00 host01 sshd[29530]: pam_unix(sshd:session): session closed for user user11
+2026-12-28T00:20:47.764693-05:00 host01 usermod[29563]: add 'user22' to group 'adm'
+2026-12-28T00:20:47.764718-05:00 host01 usermod[29563]: add 'user22' to shadow group 'adm'
+2026-12-28T00:20:47.775386-05:00 host01 gpasswd[29570]: user user13 added by root to group sudo
+2026-12-28T00:20:47.778808-05:00 host01 usermod[29577]: add 'user14' to group 'adm'
+2026-12-28T00:20:47.778830-05:00 host01 usermod[29577]: add 'user14' to group 'user14'
+2026-12-28T00:20:47.778836-05:00 host01 usermod[29577]: add 'user14' to shadow group 'adm'
+2026-12-28T00:20:47.778844-05:00 host01 usermod[29577]: add 'user14' to shadow group 'user14'
+2026-12-28T00:20:47.833009-05:00 host01 gpasswd[29588]: members of group adm set by root to user19,syslog,user14
+2026-12-28T00:20:47.840231-05:00 host01 gpasswd[29594]: user user13 removed by root from group sudo
+2026-12-28T00:36:17.390769-05:00 host01 sshd[17492]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:36:20.053073-05:00 host01 sshd[17492]: Failed password for user14 from 203.0.113.3 port 46595 ssh2
+2026-12-28T00:36:33.540625-05:00 host01 sshd[17492]: message repeated 5 times: [ Failed password for user14 from 203.0.113.3 port 46595 ssh2]
+2026-12-28T00:36:35.141139-05:00 host01 sshd[17492]: error: maximum authentication attempts exceeded for user14 from 203.0.113.3 port 46595 ssh2 [preauth]
+2026-12-28T00:36:35.141160-05:00 host01 sshd[17492]: Disconnecting authenticating user user14 203.0.113.3 port 46595: Too many authentication failures [preauth]
+2026-12-28T00:36:35.141638-05:00 host01 sshd[17492]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:36:35.141641-05:00 host01 sshd[17492]: PAM service(sshd) ignoring max retries; 6 > 3
+2026-12-28T00:36:35.324159-05:00 host01 sshd[17525]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:36:37.123401-05:00 host01 sshd[17525]: Failed password for user14 from 203.0.113.3 port 49353 ssh2
+2026-12-28T00:36:51.609122-05:00 host01 sshd[17525]: message repeated 5 times: [ Failed password for user14 from 203.0.113.3 port 49353 ssh2]
+2026-12-28T00:36:53.074003-05:00 host01 sshd[17525]: error: maximum authentication attempts exceeded for user14 from 203.0.113.3 port 49353 ssh2 [preauth]
+2026-12-28T00:36:53.074077-05:00 host01 sshd[17525]: Disconnecting authenticating user user14 203.0.113.3 port 49353: Too many authentication failures [preauth]
+2026-12-28T00:36:53.074610-05:00 host01 sshd[17525]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:36:53.074624-05:00 host01 sshd[17525]: PAM service(sshd) ignoring max retries; 6 > 3
+2026-12-28T00:36:53.267216-05:00 host01 sshd[17557]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:36:55.206687-05:00 host01 sshd[17557]: Failed password for user14 from 203.0.113.3 port 57809 ssh2
+2026-12-28T00:37:05.594055-05:00 host01 sshd[17557]: message repeated 5 times: [ Failed password for user14 from 203.0.113.3 port 57809 ssh2]
+2026-12-28T00:37:05.694223-05:00 host01 sshd[17557]: error: maximum authentication attempts exceeded for user14 from 203.0.113.3 port 57809 ssh2 [preauth]
+2026-12-28T00:37:05.694247-05:00 host01 sshd[17557]: Disconnecting authenticating user user14 203.0.113.3 port 57809: Too many authentication failures [preauth]
+2026-12-28T00:37:05.694499-05:00 host01 sshd[17557]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:37:05.694504-05:00 host01 sshd[17557]: PAM service(sshd) ignoring max retries; 6 > 3
+2026-12-28T00:37:05.884883-05:00 host01 sshd[17587]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:37:07.804406-05:00 host01 sshd[17587]: Failed password for user14 from 203.0.113.3 port 36797 ssh2
+2026-12-28T00:37:21.770753-05:00 host01 sshd[17587]: message repeated 5 times: [ Failed password for user14 from 203.0.113.3 port 36797 ssh2]
+2026-12-28T00:37:21.870592-05:00 host01 sshd[17587]: error: maximum authentication attempts exceeded for user14 from 203.0.113.3 port 36797 ssh2 [preauth]
+2026-12-28T00:37:21.870704-05:00 host01 sshd[17587]: Disconnecting authenticating user user14 203.0.113.3 port 36797: Too many authentication failures [preauth]
+2026-12-28T00:37:21.870963-05:00 host01 sshd[17587]: PAM 5 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.3  user=user14
+2026-12-28T00:37:21.871025-05:00 host01 sshd[17587]: PAM service(sshd) ignoring max retries; 6 > 3
