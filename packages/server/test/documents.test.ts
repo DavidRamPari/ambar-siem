@@ -62,3 +62,18 @@ it('every link of the documents to a file or to a heading of the repository is t
   expect(broken).toEqual([]);
   expect(links).toBeGreaterThan(1000);
 });
+
+it('says where the copies and the archive are before it deletes the file that says so (review)', () => {
+  // "Removing it" deleted /opt/ambar, with deploy/.env in it, and two paragraphs later sent
+  // whoever followed it to that file for BACKUP_DIR and EVENT_ARCHIVE_DIR.
+  for (const guide of ['INSTALL.md', 'INSTALL.es.md']) {
+    const text = readFileSync(join(repoRoot, 'docs', guide), 'utf8');
+    const removing = text.slice(text.lastIndexOf('\n## '));
+    const deleted = removing.indexOf('rm -r /opt/ambar');
+    expect(deleted).toBeGreaterThan(0);
+    for (const named of ['deploy/.env', 'BACKUP_DIR', 'EVENT_ARCHIVE_DIR']) {
+      expect(removing.indexOf(named)).toBeGreaterThan(0);
+      expect(removing.lastIndexOf(named)).toBeLessThan(deleted);
+    }
+  }
+});

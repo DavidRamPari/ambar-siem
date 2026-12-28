@@ -245,9 +245,12 @@ Empieza por las máquinas, mientras el panel todavía está para ayudarte. En **
 cd /opt/ambar
 sudo ./deploy/ambar compose down                          # lo quita, y deja los datos
 sudo ./deploy/ambar compose down --volumes --rmi local    # quita también los datos, para siempre
+sudo docker volume ls --filter label=com.docker.compose.project=ambar    # lo que queda de él: nada
 ```
 
-Queda lo que está fuera de Docker, con todos los secretos: la carpeta de Ámbar y la de las copias. Bórralas cuando estés seguro:
+La última nombra un volumen solo si un ajuste llevó a una carpeta lo que guardaba después de creado, y `sudo docker volume rm` con ese nombre lo quita.
+
+Queda lo que está fuera de Docker, con todos los secretos: la carpeta de Ámbar, la de las copias y, si los pediste, la de los días archivados. `deploy/.env` dice dónde están las dos últimas (`BACKUP_DIR` y `EVENT_ARCHIVE_DIR`), así que míralo antes de que se vaya. Bórralas cuando estés seguro:
 
 ```bash
 sudo rm -r /opt/ambar /var/backups/ambar
@@ -255,4 +258,4 @@ sudo rm -r /opt/ambar /var/backups/ambar
 
 Docker también guarda lo que bajó y lo que fue dejando al armarlo, unos 2 GB, sin nada tuyo dentro. Si en esa máquina no hay nada más con Docker, `sudo docker system prune --all` lo quita. Si lo hay, mira antes: esa orden también se lleva los contenedores, las imágenes y las redes de lo que esté detenido.
 
-Si las copias o los días archivados iban a otro lugar, están ahí (`BACKUP_DIR` y `EVENT_ARCHIVE_DIR`, en `deploy/.env`). Y si el certificado lo firmó la propia instalación, quita de los equipos que abrían el panel la autoridad que les agregaste, que se llama «Caddy Local Authority»: nadie va a renovarla ni a cuidar su llave.
+Si el certificado lo firmó la propia instalación, quita de los equipos que abrían el panel la autoridad que les agregaste, que se llama «Caddy Local Authority»: nadie va a renovarla ni a cuidar su llave.

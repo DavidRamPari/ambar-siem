@@ -245,9 +245,12 @@ Begin with the machines, while the dashboard is still there to help. In **Hosts*
 cd /opt/ambar
 sudo ./deploy/ambar compose down                          # takes it away, and leaves the data
 sudo ./deploy/ambar compose down --volumes --rmi local    # takes the data away too, for ever
+sudo docker volume ls --filter label=com.docker.compose.project=ambar    # what is left of it: nothing
 ```
 
-What is outside of Docker stays, with every secret: the folder of Ámbar and the one of the copies. Delete them when you are sure:
+The last one names a volume only when a setting moved what it kept to a folder after it was made, and `sudo docker volume rm` with that name takes it away.
+
+What is outside of Docker stays, with every secret: the folder of Ámbar, the one of the copies and, if you asked for them, the one of the archived days. `deploy/.env` says where the last two are (`BACKUP_DIR` and `EVENT_ARCHIVE_DIR`), so look before it goes. Delete them when you are sure:
 
 ```bash
 sudo rm -r /opt/ambar /var/backups/ambar
@@ -255,4 +258,4 @@ sudo rm -r /opt/ambar /var/backups/ambar
 
 Docker also keeps what it downloaded and what it saved while it built, around 2 GB, with nothing of yours in it. If that machine has nothing else with Docker, `sudo docker system prune --all` takes it away. If it has, look first: that also takes the containers, the images and the networks of whatever is stopped.
 
-If the copies or the archived days went to another place, they are there (`BACKUP_DIR` and `EVENT_ARCHIVE_DIR`, in `deploy/.env`). And if the installation signed its own certificate, take out of the computers that opened the dashboard the authority that you added to them, which is called “Caddy Local Authority”: nobody is going to renew it nor look after its key.
+If the installation signed its own certificate, take out of the computers that opened the dashboard the authority that you added to them, which is called “Caddy Local Authority”: nobody is going to renew it nor look after its key.
