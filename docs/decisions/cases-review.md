@@ -1,6 +1,6 @@
 # Review of the cases, the lists, the risk and what the screen shows
 
-Somebody who did not write them read S27 (the lists of indicators), S28 (the risk and the inventory), S33 (the cases) and the dashboard on 25 and 26 December, on the branch `review/cases`. Each suspicion became a test that failed, or a measurement, before any code changed. Nothing was added that the product did not do.
+A session that had written none of it read S27 (the lists of indicators), S28 (the risk and the inventory), S33 (the cases) and the dashboard on 25 and 26 December, on the branch `review/cases`. Each suspicion became a test that failed, or a measurement, before any code changed. Nothing was added that the product did not do.
 
 The reading had five things beside it. A program in which two people and the alert sink work on the same case at once, and which then compares the case with what each of them was told. A real Chrome in front of a server to which alerts keep arriving. 321 alerts whose users, hosts, addresses and command lines are what somebody hostile would write: HTML, links, letters that are read backwards, characters that are not seen, names that look like the ones of Ámbar, words of 250 letters, `__proto__`, and the marks of the translations. And an nginx 1.24 and an Apache 2.4.58 as Ubuntu installs them, to see what they really write for a request. The demo was built and visited as a host of files serves it.
 
