@@ -208,7 +208,8 @@ function webhookBody(
 /** Takes a message to a destination, or throws a `DeliveryFailure`. */
 export async function deliver(options: DeliverOptions): Promise<void> {
   const { to, message, reader, now } = options;
-  const text = message.short ? shortText(reader) : textOf(message.content, reader);
+  const { createdAt } = message;
+  const text = message.short ? shortText(reader) : textOf(message.content, reader, createdAt);
   switch (to.kind) {
     case 'email':
       return (options.mail ?? sendMail)({
@@ -230,7 +231,11 @@ export async function deliver(options: DeliverOptions): Promise<void> {
         body: JSON.stringify(teamsBody(text)),
       });
     case 'telegram':
-      return toTelegram(to, message.short ? text : markedText(message.content, reader), options);
+      return toTelegram(
+        to,
+        message.short ? text : markedText(message.content, reader, createdAt),
+        options,
+      );
     case 'webhook':
       return postSigned(to.credentials, `msg_${message.id}`, {
         ...options,
