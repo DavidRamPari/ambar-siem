@@ -14725,7 +14725,16 @@
      "closeOpen": {
       "default": false,
       "type": "boolean",
-      "description": "Closes the alerts that are open and it would have left out, as false alarms."
+      "description": "Closes the alerts that are open and it would have left out."
+     },
+     "closeAs": {
+      "default": "false_positive",
+      "type": "string",
+      "enum": [
+       "false_positive",
+       "benign"
+      ],
+      "description": "What those are: a rule that was wrong, or something that did happen and is normal here, as the scanner of the house."
      },
      "alertId": {
       "type": "string",

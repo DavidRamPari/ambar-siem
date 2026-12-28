@@ -2192,6 +2192,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 3. The group that reads the logs is not one of the privileged ones.
 4. A quote that nginx or Apache wrote in their own way is read as it was sent.
 5. The rest of the server has its turn while the rules go over many events.
+6. Whoever writes an exception says whether what it closes was a false alarm or something normal.
 
 **Acceptance.**
 
@@ -2199,4 +2200,4 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Of a public log of three scanners, every address that asks something to a database is seen, and none of two public sites is.
 - Installing a package raises no high alert.
 
-**Not in S79.** Which word an exception closes the open alerts with.
+**Not in S79.** Many accounts of a VPN tried one by one in a MikroTik.
