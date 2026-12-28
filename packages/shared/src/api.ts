@@ -174,6 +174,14 @@ function isIanaTimeZone(zone: string): boolean {
 export const INGEST_ACK_MODES = ['evaluated', 'stored'] as const;
 export type IngestAck = (typeof INGEST_ACK_MODES)[number];
 
+/**
+ * Whether the name of a host can be a part of an address. A browser reads `.` and `..` there as
+ * "this folder" and "the one above", so a host with such a name could be added and seen, and its
+ * page could not be opened, changed, taken out nor retired.
+ */
+export const isAddressable = (name: string): boolean => name !== '.' && name !== '..';
+export const NOT_ADDRESSABLE = 'a host is not called "." or ".."';
+
 export const ingestQuerySchema = z.object({
   /** What wrote the lines. */
   source: sourceTypeSchema,
@@ -184,6 +192,7 @@ export const ingestQuerySchema = z.object({
     .min(1)
     .max(255)
     .regex(/^[A-Za-z0-9._-]+$/, 'host may contain letters, digits, ".", "_" and "-"')
+    .refine(isAddressable, NOT_ADDRESSABLE)
     .default('unknown'),
   /** IANA zone for timestamps without an offset (RFC 3164 syslog). */
   tz: z

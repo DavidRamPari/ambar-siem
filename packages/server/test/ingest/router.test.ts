@@ -87,6 +87,8 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       ['an unknown source', 'source=windows_eventlog'],
       ['a missing source', 'host=a'],
       ['an invalid host', 'source=linux_auth&host=a%20b'],
+      // No page of the dashboard could open it (review).
+      ['a host called as the folder above', 'source=linux_auth&host=..'],
       ['an unknown time zone', 'source=linux_auth&tz=Mars%2FOlympus'],
       ['a repeated source', 'source=linux_auth&source=nginx_access'],
     ])('answers 400 for %s', async (_name, query) => {

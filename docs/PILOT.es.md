@@ -6,14 +6,15 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 
 ## Antes de empezar
 
-**Qué ve.** Quién entra a cada máquina y desde dónde, qué programas se abren y con qué órdenes, qué falla, y lo que anotan tu servidor web y tu firewall. No ve lo que hay dentro de los archivos ni de los correos, ni la contraseña que alguien escribe al entrar. Una que se escribe dentro de una orden sí queda, porque Linux y Windows anotan la orden entera.
+**Qué ve.** Quién entra a cada máquina y desde dónde, qué programas se abren y con qué órdenes, qué falla, y lo que anotan tu servidor web y tu firewall. De un Windows, también el texto de los scripts de PowerShell que se ejecutan. De Microsoft 365, si lo conectas, lo que tiene su registro de auditoría: quién hizo qué, con el asunto de un correo y el nombre de un archivo cuando el registro los trae. No ve lo que hay dentro de ningún otro archivo ni el texto de un correo, ni la contraseña que alguien escribe al entrar. La que se escribe donde no va sí queda: dentro de una orden o de un script, porque se anotan enteros, y en el lugar del usuario, porque Linux y Windows anotan el nombre que no pudo entrar.
 
 **Qué sale de tu red.** Nada que no pidas. Ámbar no llama a nadie por su cuenta, ni para contar quién lo usa ni para buscar versiones nuevas. Sale lo que tú configures:
 
 - los avisos, a donde digas. Llevan títulos y nombres de máquinas, y no las líneas de los registros;
-- el resumen de un caso escrito por una IA, que viene apagado.
+- el resumen de un caso escrito por una IA, que viene apagado;
+- aquello a lo que lo conectes: Microsoft 365, el proveedor con el que entran las personas, o un programa que hace lo que una persona aprobó. En [A dónde sale](INSTALL.es.md#a-dónde-sale) están todos.
 
-El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm.
+El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cada vez que traes una versión nueva, cambias uno de sus ajustes o enciendes o apagas syslog.
 
 **Qué cambia.** Nada por sí solo. No bloquea ni borra. Solo le pide algo a otro equipo, como bloquear una dirección en el firewall, si tú agregas esa acción y una persona la aprueba cada vez.
 
@@ -40,7 +41,7 @@ Un día que no puedas mirar no pasa nada. Las alertas esperan.
 Ver una alerta de verdad por primera vez el día de un ataque es tarde. Avísale a quien dirige, y haz en una máquina tuya lo que haría alguien que acaba de entrar:
 
 1. Desde otro equipo, prueba diez usuarios que no existen, como en [Comprueba que funciona](GUIDE.es.md#comprueba-que-funciona), y después entra con tu cuenta.
-2. Ya dentro, crea una cuenta nueva y ponla en el grupo de los administradores. En Linux, `sudo useradd prueba9` y `sudo usermod -aG sudo prueba9`.
+2. Ya dentro, crea una cuenta nueva y ponla en el grupo de los administradores. En Linux, `sudo useradd prueba9` y `sudo usermod -aG sudo prueba9`; en Red Hat y su familia el grupo es `wheel`.
 
 En menos de un minuto Ámbar lo dice con varias alertas. Atiéndelas como si no supieras que fuiste tú: [abre un caso](GUIDE.es.md#trabajar-un-caso), junta en él lo que va junto, quita la cuenta, escribe lo que hiciste, ciérralo e imprime su informe. Lo que buscaste y no encontraste es lo que más nos sirve.
 

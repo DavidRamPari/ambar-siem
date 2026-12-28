@@ -28,7 +28,7 @@ For administrators.
 
 | In the path | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host as the list has it: letters, digits, ".", "_" and "-". |
 
 Body: [HostPatchBody](#hostpatchbody).
 
@@ -42,7 +42,7 @@ For administrators.
 
 | In the path | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host as the list has it: letters, digits, ".", "_" and "-". |
 
 Answers `204`, with nothing in it.
 
@@ -54,7 +54,7 @@ For whoever can look, also with a key.
 
 | In the path | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host as the list has it: letters, digits, ".", "_" and "-". |
 
 Answers `200`: [UnreadLines](#unreadlines).
 
@@ -66,7 +66,7 @@ For administrators.
 
 | In the path | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host as the list has it: letters, digits, ".", "_" and "-". |
 
 Answers `200`: [HostRetired](#hostretired).
 
@@ -96,7 +96,7 @@ For administrators.
 
 | In the path | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host as the list has it: letters, digits, ".", "_" and "-". |
 
 Body: [DevicePatchBody](#devicepatchbody).
 
@@ -110,7 +110,7 @@ For administrators.
 
 | In the path | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host as the list has it: letters, digits, ".", "_" and "-". |
 
 Answers `204`, with nothing in it.
 
@@ -799,7 +799,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host that is added or that sends, by the ingest endpoint's rule for `host` (`ingestQuerySchema`). It is not "." nor "..", which the address of its page cannot have. |
 | `address` | text |  |
 | `kind` | `fortigate`, `mikrotik`, `linux` or `other` |  |
 | `timezone` | text (64 characters at most) |  |
@@ -856,7 +856,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `name` | text (255 characters at most) | The ingest endpoint's rule for `host` (`ingestQuerySchema`). |
+| `name` | text (255 characters at most) | The name of a host that is added or that sends, by the ingest endpoint's rule for `host` (`ingestQuerySchema`). It is not "." nor "..", which the address of its page cannot have. |
 | `system` | `linux` or `windows` |  |
 | `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` (6 at most) |  |
 | `channels` (optional) | list of `security`, `system`, `powershell`, `defender` or `sysmon` (5 at most) | For Windows: the channels to read. |

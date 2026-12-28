@@ -5386,9 +5386,12 @@
       "name": "name",
       "in": "path",
       "required": true,
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "description": "The name of a host as the list has it: letters, digits, \".\", \"_\" and \"-\".",
       "schema": {
-       "$ref": "#/components/schemas/HostName"
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 255,
+       "pattern": "^[A-Za-z0-9._-]+$"
       }
      }
     ],
@@ -5442,9 +5445,12 @@
       "name": "name",
       "in": "path",
       "required": true,
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "description": "The name of a host as the list has it: letters, digits, \".\", \"_\" and \"-\".",
       "schema": {
-       "$ref": "#/components/schemas/HostName"
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 255,
+       "pattern": "^[A-Za-z0-9._-]+$"
       }
      }
     ],
@@ -5486,9 +5492,12 @@
       "name": "name",
       "in": "path",
       "required": true,
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "description": "The name of a host as the list has it: letters, digits, \".\", \"_\" and \"-\".",
       "schema": {
-       "$ref": "#/components/schemas/HostName"
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 255,
+       "pattern": "^[A-Za-z0-9._-]+$"
       }
      }
     ],
@@ -5534,9 +5543,12 @@
       "name": "name",
       "in": "path",
       "required": true,
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "description": "The name of a host as the list has it: letters, digits, \".\", \"_\" and \"-\".",
       "schema": {
-       "$ref": "#/components/schemas/HostName"
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 255,
+       "pattern": "^[A-Za-z0-9._-]+$"
       }
      }
     ],
@@ -5667,9 +5679,12 @@
       "name": "name",
       "in": "path",
       "required": true,
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "description": "The name of a host as the list has it: letters, digits, \".\", \"_\" and \"-\".",
       "schema": {
-       "$ref": "#/components/schemas/HostName"
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 255,
+       "pattern": "^[A-Za-z0-9._-]+$"
       }
      }
     ],
@@ -5723,9 +5738,12 @@
       "name": "name",
       "in": "path",
       "required": true,
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+      "description": "The name of a host as the list has it: letters, digits, \".\", \"_\" and \"-\".",
       "schema": {
-       "$ref": "#/components/schemas/HostName"
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 255,
+       "pattern": "^[A-Za-z0-9._-]+$"
       }
      }
     ],
@@ -13877,7 +13895,7 @@
     "properties": {
      "name": {
       "$ref": "#/components/schemas/HostName",
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`)."
+      "description": "The name of a host that is added or that sends, by the ingest endpoint's rule for `host` (`ingestQuerySchema`). It is not \".\" nor \"..\", which the address of its page cannot have."
      },
      "address": {
       "$ref": "#/components/schemas/DeviceAddress"
@@ -15092,7 +15110,7 @@
     "properties": {
      "name": {
       "$ref": "#/components/schemas/HostName",
-      "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`)."
+      "description": "The name of a host that is added or that sends, by the ingest endpoint's rule for `host` (`ingestQuerySchema`). It is not \".\" nor \"..\", which the address of its page cannot have."
      },
      "system": {
       "$ref": "#/components/schemas/ShipperSystem"
@@ -15232,7 +15250,7 @@
     "additionalProperties": false
    },
    "HostName": {
-    "description": "The ingest endpoint's rule for `host` (`ingestQuerySchema`).",
+    "description": "The name of a host that is added or that sends, by the ingest endpoint's rule for `host` (`ingestQuerySchema`). It is not \".\" nor \"..\", which the address of its page cannot have.",
     "type": "string",
     "minLength": 1,
     "maxLength": 255,

@@ -12,10 +12,12 @@
  * messages reach the server in the order they arrived.
  *
  * Bound: the bytes not yet sent, on disk and waiting to be written, stay under `maxBytes`.
- * Past it the oldest segment of any sender is deleted and its unsent messages are counted
- * as dropped; when nothing older can go (only the batch being sent remains), the new
- * message is dropped instead. Folders are created `0700` and files `0600`: they hold log
- * messages.
+ * Past it the oldest segment of the sender that waits with the most is deleted and its unsent
+ * messages are counted as dropped; when nothing older can go (only the batch being sent
+ * remains), the new message is dropped instead. Whoever fills the spool is who loses: until the
+ * connect-and-leave review it was the oldest segment of any sender, so while the server was down
+ * one sender that wrote without end pushed out what all the others waited with. Folders are
+ * created `0700` and files `0600`: they hold log messages.
  */
 import {
   appendFileSync,
@@ -219,16 +221,19 @@ export class Spool {
   }
 
   /**
-   * Delete the oldest segment that is not being sent, in any queue. Returns false when
-   * there is none.
+   * Delete the oldest segment that is not being sent, of the queue that has the most bytes written
+   * and not sent; among queues with as many, the oldest segment. Returns false when there is none.
    */
   private dropOldest(): boolean {
-    let victim: { queue: Queue; index: number; seq: number } | undefined;
+    let victim: { queue: Queue; index: number; seq: number; waits: number } | undefined;
     for (const queue of this.queues.values()) {
       const index = queue.segments.findIndex((segment) => segment.seq !== queue.inFlight);
       const segment = queue.segments[index];
-      if (segment !== undefined && (victim === undefined || segment.seq < victim.seq)) {
-        victim = { queue, index, seq: segment.seq };
+      if (segment === undefined) continue;
+      const waits = queue.segments.reduce((sum, { size }) => sum + size, 0) - queue.offset;
+      const more = victim === undefined || waits > victim.waits;
+      if (more || (waits === victim?.waits && segment.seq < victim.seq)) {
+        victim = { queue, index, seq: segment.seq, waits };
       }
     }
     if (victim === undefined) return false;

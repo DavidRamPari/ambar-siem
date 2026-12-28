@@ -39,11 +39,40 @@ const timezoneSchema = z
 /** Addresses that nobody sends from: of nobody yet, of everybody, and of many at once. */
 const NOBODYS = /^(?:0\.|255\.255\.255\.255$|22[4-9]\.|23\d\.|::$|ff)/i;
 
+const HEX_GROUP = /^[0-9a-f]{1,4}$/i;
+
+/** The eight numbers of an IPv6 address written with letters only, or undefined when it is not one. */
+function groupsOf(text: string): number[] | undefined {
+  const halves = text.split('::');
+  if (halves.length > 2) return undefined;
+  const [head, tail] = halves.map((part) => (part === '' ? [] : part.split(':')));
+  const said = [...(head ?? []), ...(tail ?? [])];
+  const left = 8 - said.length;
+  if (halves.length === 1 ? left !== 0 : left < 1) return undefined;
+  if (!said.every((group) => HEX_GROUP.test(group))) return undefined;
+  const zeros = Array.from({ length: halves.length === 2 ? left : 0 }, () => '0');
+  return [...(head ?? []), ...zeros, ...(tail ?? [])].map((group) => Number.parseInt(group, 16));
+}
+
+/**
+ * The IPv4 address that an IPv6 one stands for (`::ffff:10.20.0.1`), also when it is written with
+ * letters (`::ffff:a14:1`, `0:0:0:0:0:ffff:0a14:0001`). The collector hears such a device from its
+ * IPv4 address, so it is the same device: kept as IPv6, two could have one address, and the
+ * second would take what the first one sends.
+ */
+function mappedAddress(text: string): string {
+  const dotted = text.replace(/^::ffff:(?=\d+\.)/i, '');
+  const groups = groupsOf(dotted);
+  if (groups === undefined) return dotted;
+  const [high = 0, low = 0] = groups.slice(6);
+  const mapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
+  return mapped ? [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.') : dotted;
+}
+
 export const deviceAddressSchema = z
   .string()
   .trim()
-  // The IPv6 way of writing an IPv4 address: it is the same device.
-  .transform((text) => text.replace(/^::ffff:(?=\d+\.)/i, ''))
+  .transform(mappedAddress)
   .pipe(ipAddressSchema)
   .refine((address) => !NOBODYS.test(address), { message: 'no device sends from this address' });
 

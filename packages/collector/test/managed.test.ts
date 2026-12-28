@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createCollector } from '../src/collector.js';
 import type { Logger } from '../src/log.js';
 import {
   createManagedCollector,
@@ -306,6 +307,109 @@ describe('the collector of an installation', () => {
     await new Promise<void>((resolve) => busy.close(() => resolve()));
     await collector.ask();
     expect(collector.running()?.listeners()).toHaveLength(2);
+  });
+
+  describe('when one device cannot be listened to (review)', () => {
+    /** One that cannot start when `fails` says so, as a real one answers, and is real otherwise. */
+    const failing =
+      (fails: (loaded: Parameters<typeof createCollector>[0]) => string | undefined) =>
+      (...[loaded, options]: Parameters<typeof createCollector>) => {
+        const real = createCollector(loaded, options);
+        const code = fails(loaded);
+        if (code === undefined) return real;
+        const start = () => Promise.reject(Object.assign(new Error(`listen ${code}`), { code }));
+        return { ...real, start };
+      };
+    /** What the kernel of a machine without IPv6 answers to whoever listens on `::`. */
+    const withoutIpv6 = failing(({ config }) =>
+      config.listeners.some(({ host }) => host === '::') ? 'EAFNOSUPPORT' : undefined,
+    );
+    const BY_IPV6: Device = { ...SWITCH, address: '2001:db8::7' };
+    const errors = () => said.filter(({ level }) => level === 'error');
+    const hears = async (text: string) => {
+      const before = server.stored.length;
+      const socket = await tcpClient(portOf('tcp'));
+      socket.write(octets(`<189>date=2026-12-26 devname="FW-01" type="event" ${text}`));
+      await until(() => server.stored.length === before + 1, 8_000, text);
+      socket.destroy();
+    };
+
+    it('goes on with the others on a machine without IPv6, and says which one it does not hear', async () => {
+      collector = make({ collector: withoutIpv6 });
+      server.devices = { items: [FIREWALL] };
+      await collector.start();
+      await hears('before');
+      // Somebody adds a switch by its IPv6 address. Until now this left nobody listening.
+      server.devices = { items: [FIREWALL, BY_IPV6] };
+      await collector.ask();
+      const listening = collector.running();
+      expect(listening?.listeners().map(({ host }) => host)).toEqual(['0.0.0.0', '0.0.0.0']);
+      await hears('after');
+      expect(errors()).toHaveLength(1);
+      expect(errors()[0]).toMatchObject({ fields: { devices: ['sw.piso-2'] } });
+      // It is not tried at every question: each try would cut the firewall off.
+      await collector.ask();
+      expect(collector.running()).toBe(listening);
+      // And it begins in the same way after it is started again, with or without the server.
+      await collector.stop();
+      await server.stop();
+      collector = make({ collector: withoutIpv6 });
+      await collector.start();
+      expect(
+        collector
+          .running()
+          ?.listeners()
+          .map(({ host }) => host),
+      ).toEqual(['0.0.0.0', '0.0.0.0']);
+    });
+
+    it('listens to nobody when every device has an IPv6 address there, and tries again', async () => {
+      collector = make({ collector: withoutIpv6 });
+      server.devices = { items: [BY_IPV6] };
+      await collector.start();
+      expect(collector.running()).toBeUndefined();
+      expect(said.map(({ message }) => message)).toContain(
+        'could not listen to the devices; trying again',
+      );
+    });
+
+    it('goes on with the devices of before when the new list cannot be listened to', async () => {
+      let clock = Date.parse('2026-12-26T14:00:00.000Z');
+      // The disk has no room for the folder of one more device, for example.
+      const fullDisk = failing(({ config }) =>
+        config.senders.some(({ host }) => host === 'sw.piso-2') ? 'ENOSPC' : undefined,
+      );
+      collector = make({ collector: fullDisk, now: () => new Date(clock) });
+      const gone: Device = { ...SWITCH, name: 'old-01', address: '127.0.0.3' };
+      server.devices = { items: [FIREWALL, gone] };
+      await collector.start();
+      const remembered = readFileSync(join(spool.path, 'devices.json'), 'utf8');
+      server.devices = { items: [FIREWALL, SWITCH] };
+      await collector.ask();
+      const listening = collector.running();
+      expect(listening).toBeDefined();
+      await hears('with the new list refused');
+      // The one that somebody took out does not go on: the server would refuse what it sends.
+      await udpFrom('127.0.0.3', '<13>1 - old-01 - - - - still here');
+      await until(() => listening?.counters.refusedAddress === 1, 5_000, 'the one taken out');
+      expect(errors().map(({ message }) => message)).toEqual([
+        'could not listen to the new list of devices; going on with the ones of before',
+      ]);
+      // What it begins with the next time is what it could listen to.
+      expect(readFileSync(join(spool.path, 'devices.json'), 'utf8')).toBe(remembered);
+      // Nobody is cut off at each question, and it tries again after a while.
+      await collector.ask();
+      expect(collector.running()).toBe(listening);
+      clock += 11 * 60_000;
+      await collector.ask();
+      expect(collector.running()).not.toBe(listening);
+      await hears('after another try');
+      // Another list is tried at once.
+      server.devices = { items: [FIREWALL, { ...SWITCH, name: 'sw.piso-3' }] };
+      await collector.ask();
+      expect(readFileSync(join(spool.path, 'devices.json'), 'utf8')).toContain('sw.piso-3');
+      await hears('with a list that can be listened to');
+    });
   });
 
   it('does not begin with a file that is not a list', async () => {
