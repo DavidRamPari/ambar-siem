@@ -29,6 +29,7 @@ import {
   ingestSummarySchema,
   normalizedEventSchema,
   problemSchema,
+  recognizedLogSchema,
   ruleDetailResponseSchema,
   ruleMetaSchema,
   rulesPageSchema,
@@ -130,7 +131,7 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   params?: QueryParams;
   json?: unknown;
-  text?: string | Blob;
+  text?: string | Blob | Uint8Array<ArrayBuffer>;
   signal?: AbortSignal;
   /** Default true. False for the sign-in calls, whose `401` is an answer, not a lost session. */
   notifyUnauthorized?: boolean;
@@ -146,7 +147,7 @@ export async function apiRequest<T extends z.ZodType>(
   const csrf =
     method === 'GET' ? undefined : (readCookie(CSRF_COOKIE) ?? readCookie(LOCAL_CSRF_COOKIE));
   if (csrf) headers[CSRF_HEADER] = csrf;
-  let body: string | Blob | undefined;
+  let body: RequestOptions['text'];
   if (options.json !== undefined) {
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(toSend(options.json));
@@ -213,6 +214,16 @@ export const api = {
   attackMatrix: (params?: QueryParams, signal?: AbortSignal) =>
     apiRequest('/attack', attackResponseSchema, { params, signal }),
   coverage: (signal?: AbortSignal) => apiRequest('/coverage', coverageResponseSchema, { signal }),
-  uploadLog: (query: UploadQuery, text: string) =>
-    apiRequest('/ingest/upload', ingestSummarySchema, { method: 'POST', params: query, text }),
+  uploadLog: (query: UploadQuery, text: Uint8Array<ArrayBuffer>) =>
+    apiRequest('/ingest/upload', ingestSummarySchema, {
+      method: 'POST',
+      params: query,
+      text,
+    }),
+  recognizeLog: (name: string, text: Uint8Array<ArrayBuffer>) =>
+    apiRequest('/ingest/recognize', recognizedLogSchema, {
+      method: 'POST',
+      params: { name },
+      text,
+    }),
 };

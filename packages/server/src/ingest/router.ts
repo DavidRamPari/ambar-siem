@@ -10,6 +10,8 @@
  *   reorder buffer (ARCHITECTURE §6.2). A scoped token sends only its sources and hosts.
  * - `POST /api/ingest/upload`: file upload from the dashboard, same pipeline, at most 5 MB,
  *   behind the dashboard session and its CSRF token (S6), in every environment.
+ * - `POST /api/ingest/recognize`: the first lines of a file, for the dashboard to say which log
+ *   it is before it is uploaded. Nothing is stored (S72).
  *
  * `/api/ingest` checks, in order: the client address's budget for requests without a
  * valid token (429) → credentials (401) → the token's own budget (429) → query (400) →
@@ -19,7 +21,7 @@
  * (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`, `INGEST_MAX_PENDING_PER_TOKEN`,
  * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`).
  */
-import { ingestQuerySchema, type IngestQuery } from '@centinela/shared';
+import { ingestQuerySchema, recognizeQuerySchema, type IngestQuery } from '@centinela/shared';
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -37,7 +39,7 @@ import type { AppDeps } from '../deps.js';
 import { DEVICE_KEY, ENV_TOKEN } from '../health/room.js';
 import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
-import { parserInputOf } from '../parsers/index.js';
+import { createParserRegistry, parserInputOf } from '../parsers/index.js';
 import { StreamLimitError, type IngestSummary, type StreamKind } from '../pipeline/types.js';
 import { MAX_REJECTION_SAMPLES } from '../pipeline/orchestrator.js';
 import { createRateLimiter, createWindowCounter, sendRateLimited } from '../security/rate-limit.js';
@@ -52,10 +54,13 @@ import {
   type DecodedBody,
 } from './body.js';
 import { readText } from './read-text.js';
+import { recognizeLog } from './recognize.js';
 import { allowsHost, allowsSource } from './scope.js';
 
-/** Of a file that somebody uploads. */
+/** Of a file that somebody uploads: the dashboard sends a longer one in pieces (S72). */
 export const UPLOAD_BODY_LIMIT = '5mb';
+/** Of the first lines of one, to say which log it is. */
+const RECOGNIZE_BODY_LIMIT = '256kb';
 /**
  * How much of a delivery is read, to get past a line that has no end and go on with the next one.
  * Any user of a Linux machine writes entries of tens of megabytes in its journal, and as JSON each
@@ -288,6 +293,22 @@ const takeUpload: RequestHandler[] = [
   },
 ];
 
+/** Which log the first lines of a file are of. */
+function recognize(): RequestHandler[] {
+  const parsers = createParserRegistry();
+  return [
+    express.text({ type: 'text/plain', limit: RECOGNIZE_BODY_LIMIT }),
+    (req, res) => {
+      const { name } = validate(recognizeQuerySchema, req.query, 'query');
+      if (req.is('text/plain') === false) throw new HttpError(415, 'Send the lines as text/plain');
+      const text: unknown = req.body;
+      res.json(
+        recognizeLog(parsers, typeof text === 'string' ? text : '', { name, at: new Date() }),
+      );
+    },
+  ];
+}
+
 /** What is done before any of the `lines` is stored. */
 type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void>;
 
@@ -414,6 +435,14 @@ export function createIngestRouter(
     needsRoom(deps, 'upload'),
     ...takeUpload,
     runPipeline(deps, 'upload', auditUpload(deps)),
+  );
+  router.post(
+    '/ingest/recognize',
+    createRateLimiter(rateLimits.upload, RATE_LIMITED),
+    auth.requireSession(),
+    auth.requireCsrf,
+    allow('analyst'),
+    ...recognize(),
   );
   return router;
 }

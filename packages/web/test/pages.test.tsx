@@ -81,7 +81,7 @@ const cases: PageCase[] = [
     name: 'ingest',
     path: () => '/ingest',
     heading: 'Ingest',
-    ready: () => screen.findByRole('heading', { name: 'Upload a log file' }),
+    ready: () => screen.findByRole('heading', { name: 'Upload log files' }),
   },
   {
     name: 'hosts',

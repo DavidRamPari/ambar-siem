@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { delay, http } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { backoffDelay } from '../src/features/live/live-source';
@@ -53,6 +54,33 @@ describe('live updates (SSE)', () => {
     await waitFor(() =>
       expect(within(table).getByText('Live brute force alert')).toBeInTheDocument(),
     );
+  });
+
+  it('does not cover the page with the alerts of a file that is being uploaded (S72)', async () => {
+    let answer: () => void = () => undefined;
+    server.use(
+      http.post('/api/ingest/upload', async () => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        // Nothing is returned: the handler of the mocks answers.
+      }),
+    );
+    const live = createFakeLiveSource();
+    renderApp({ path: '/ingest', language: 'en', liveSource: live.source });
+    act(() => live.open());
+    const line = '2026-12-20T06:25:01Z web-01 sshd[1]: Connection closed\n';
+    await userEvent.upload(await screen.findByLabelText('Log files'), new File([line], 'auth.log'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Upload one file' }));
+    const region = screen.getByRole('region', { name: 'Notifications' });
+    act(() => live.emit('alert.created', newAlert()));
+    expect(within(region).queryByText('New alert')).not.toBeInTheDocument();
+    await waitFor(() => {
+      answer();
+      expect(screen.getByText('Upload processed')).toBeInTheDocument();
+    });
+    act(() =>
+      live.emit('alert.created', { ...newAlert(), id: '019a1b2c-3d4e-7f00-8a00-0000000000ab' }),
+    );
+    expect(await within(region).findByText('New alert')).toBeInTheDocument();
   });
 
   it('goes on showing what arrives while alerts keep arriving', async () => {

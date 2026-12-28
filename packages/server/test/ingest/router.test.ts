@@ -209,6 +209,20 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       expect((res.body as { rejections: unknown[] }).rejections).toHaveLength(20);
     });
 
+    it('says from when to when what it took is, whatever the order (S72)', async () => {
+      const at = (time: string) => `2026-10-25T${time}Z period-host sshd[1]: x`;
+      const res = await request(app)
+        .post('/api/ingest?source=linux_auth')
+        .set('Authorization', AUTH)
+        .type('text/plain')
+        .send([at('14:03:12'), at('09:00:01'), 'no line', at('11:30:00')].join('\n'))
+        .expect(200);
+      expect(ingestSummarySchema.parse(res.body).period).toEqual({
+        from: '2026-10-25T09:00:01.000Z',
+        to: '2026-10-25T14:03:12.000Z',
+      });
+    });
+
     it('accepts an empty body', async () => {
       const res = await request(app)
         .post('/api/ingest?source=linux_auth')
@@ -227,7 +241,13 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
         .type('text/plain')
         .send('Oct 25 14:03:12 upload-host sshd[1]: Invalid user x from 192.0.2.1 port 1\n')
         .expect(200);
-      expect(res.body).toMatchObject({ accepted: 1 });
+      const year = new Date().getUTCFullYear();
+      const at = new Date(Date.UTC(year, 9, 25, 14, 3, 12));
+      if (at.getTime() > Date.now()) at.setUTCFullYear(year - 1);
+      expect(res.body).toMatchObject({
+        accepted: 1,
+        period: { from: at.toISOString(), to: at.toISOString() },
+      });
       expect(await countEvents('upload-host')).toBe(1);
       const { rows } = await db.pool.query<{ actor: string; details: unknown }>(
         `SELECT actor, details FROM audit_log WHERE action = 'ingest.upload'`,

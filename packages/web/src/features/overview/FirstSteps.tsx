@@ -48,6 +48,7 @@ export function FirstSteps({ status }: { status: Status }) {
   const { t, i18n } = useTranslation();
   const steps = useSteps(status);
   const administrator = useCan('admin');
+  const uploads = useCan('analyst');
   return (
     <section
       aria-labelledby="first-steps"
@@ -105,6 +106,15 @@ export function FirstSteps({ status }: { status: Status }) {
         <p className="mt-3 border-t border-line pt-3.5 text-muted">
           {t('overview.steps.demo')}{' '}
           <ExternalLink href={DEMO_URL}>{t('overview.steps.demoLink')}</ExternalLink>
+          {uploads ? (
+            <>
+              {' '}
+              {t('overview.steps.or')}{' '}
+              <Link to="/ingest" className={LINK}>
+                {t('overview.steps.upload')}
+              </Link>
+            </>
+          ) : null}
         </p>
       )}
     </section>

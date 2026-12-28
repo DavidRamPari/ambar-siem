@@ -129,6 +129,7 @@ const right = (of: Record<string, string>): Record<string, Right> => {
   return {
     'POST /ingest': { query: { source: 'linux_auth', host: 'web-01', tz: 'UTC', ack: 'stored' } },
     'POST /ingest/upload': { query: { source: 'linux_auth', host: 'web-01', tz: 'America/Lima' } },
+    'POST /ingest/recognize': { query: { name: 'auth.log' } },
     'GET /events': { query: { ...CONDITIONS, limit: '5' } },
     'GET /events/histogram': { query: { ...CONDITIONS, bucket: '1h', utcOffset: '-300' } },
     'GET /events/values': { query: { ...CONDITIONS, fields: 'user.name,source.ip', limit: '5' } },

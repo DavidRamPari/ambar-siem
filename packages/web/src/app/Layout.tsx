@@ -12,6 +12,7 @@ import { IS_DEMO } from '../demo/is-demo';
 import { useStatus } from '../features/health/hooks';
 import { inShort } from '../features/health/says';
 import { useFreshAlerts } from '../features/live/live-context';
+import { UploadsProvider } from '../features/ingest/UploadsProvider';
 import { LiveUpdates } from '../features/live/LiveUpdates';
 import { useKeepFocus } from '../lib/keep-focus';
 import { usePhone } from '../lib/media';
@@ -29,9 +30,11 @@ import { CountPill, RailFoot, RailNav } from './navigation';
 export function Layout() {
   return (
     <ToastProvider>
-      <LiveUpdates>
-        <Shell />
-      </LiveUpdates>
+      <UploadsProvider>
+        <LiveUpdates>
+          <Shell />
+        </LiveUpdates>
+      </UploadsProvider>
     </ToastProvider>
   );
 }

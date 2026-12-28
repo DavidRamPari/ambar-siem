@@ -59,6 +59,7 @@ What the machines send. It takes a token of its own (`Authorization: Bearer …`
 | --- | --- | --- |
 | [`POST /api/ingest`](ingest.md#post-apiingest) | Lines of one source, as the machine writes them. The body may be compressed with gzip | a program, with its token |
 | [`POST /api/ingest/upload`](ingest.md#post-apiingestupload) | A file that somebody uploads in the dashboard, with the session instead of a token | analysts |
+| [`POST /api/ingest/recognize`](ingest.md#post-apiingestrecognize) | Which log the first lines of a file are of. Nothing is stored | analysts |
 
 ## Events
 

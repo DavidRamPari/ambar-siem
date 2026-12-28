@@ -88,11 +88,14 @@ function CopyStatus({ state }: { state: CopyState }) {
 export function CopyTextButton({
   value,
   label,
+  what,
   ...props
-}: { value: string; label: string } & Omit<
-  ButtonProps,
-  'onClick' | 'icon' | 'loading' | 'children'
->) {
+}: {
+  value: string;
+  label: string;
+  /** What it copies, for whoever does not see what is beside it, where there are several. */
+  what?: string;
+} & Omit<ButtonProps, 'onClick' | 'icon' | 'loading' | 'children'>) {
   const { t } = useTranslation();
   const { state, copy } = useCopy();
   const labels: Record<CopyState, string> = {
@@ -103,7 +106,11 @@ export function CopyTextButton({
   const icons: Record<CopyState, LucideIcon> = { idle: Copy, copied: Check, failed: X };
   return (
     <span className="inline-flex">
-      <Button {...props} aria-label={label} onClick={() => void copy(value)}>
+      <Button
+        {...props}
+        aria-label={what === undefined ? label : `${label}: ${what}`}
+        onClick={() => void copy(value)}
+      >
         {/* Each label carries its icon, so a short one stays centred in the width of the longest. */}
         <span aria-hidden="true" className="inline-grid justify-items-center">
           {(Object.keys(labels) as CopyState[]).map((key) => {

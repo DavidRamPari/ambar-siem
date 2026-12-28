@@ -21,6 +21,21 @@ class NoopResizeObserver {
 }
 globalThis.ResizeObserver ??= NoopResizeObserver;
 
+// Nor have its files a stream, which every browser gives.
+if (typeof Blob !== 'undefined' && !('stream' in Blob.prototype)) {
+  Object.defineProperty(Blob.prototype, 'stream', {
+    configurable: true,
+    value(this: Blob) {
+      return new ReadableStream<Uint8Array>({
+        start: async (controller) => {
+          controller.enqueue(new Uint8Array(await this.arrayBuffer()));
+          controller.close();
+        },
+      });
+    },
+  });
+}
+
 // Nor does its window scroll, which it says in the output each time that a page asks for it.
 if (typeof window !== 'undefined') window.scrollTo = () => undefined;
 

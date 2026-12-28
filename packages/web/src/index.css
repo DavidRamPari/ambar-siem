@@ -390,6 +390,45 @@
   }
 }
 
+/* With the high contrast of Windows the system paints every fill, and what was pressed or where one
+ * is looks like the rest. It takes the colours that the system has for what is chosen (S72). Out of
+ * the layers, so that the fills of the utilities do not win. */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [aria-current='step'],
+  a[aria-current='page'],
+  a[aria-current='true'] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+
+    &,
+    & * {
+      color: HighlightText;
+    }
+
+    & * {
+      background-color: transparent;
+    }
+  }
+
+  /* A row has marks of its own colours in it. */
+  tr[aria-selected='true'],
+  tr[aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* How far something is. */
+  [role='progressbar'] {
+    border: 1px solid;
+
+    & > * {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
+  }
+}
+
 /* The one framed area per page, the one that answers the page's question (S7b-04): a quiet
  * outline with 14 px corners, on the panels' fill. */
 @utility answer-frame {

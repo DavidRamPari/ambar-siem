@@ -207,6 +207,7 @@ describe('mergeRejections', () => {
     durationMs: 1,
     pending: 0,
     late: 0,
+    period: null,
   };
 
   it('adds counts and keeps samples in line order, capped', () => {

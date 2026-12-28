@@ -220,10 +220,10 @@ describe('one submit at a time', () => {
     const uploads = countRequests('POST', '/api/ingest/upload');
     renderApp({ path: '/ingest', language: 'en' });
     await user.upload(
-      await screen.findByLabelText('Log file'),
-      new File(['not a log line\n'], 'auth.log', { type: 'text/plain' }),
+      await screen.findByLabelText('Log files'),
+      new File(['2026-12-20T06:25:01Z web-01 sshd[1]: Connection closed\n'], 'auth.log'),
     );
-    const button = screen.getByRole('button', { name: 'Upload' });
+    const button = await screen.findByRole('button', { name: 'Upload one file' });
     act(() => {
       fireEvent.submit(button.closest('form') as HTMLFormElement);
       fireEvent.submit(button.closest('form') as HTMLFormElement);
@@ -400,7 +400,8 @@ describe('copy buttons', () => {
   it('turns a labelled copy button into "Copied" in place, keeping its name', async () => {
     const user = userEvent.setup();
     renderApp({ path: '/ingest', language: 'en' });
-    const button = await screen.findByRole('button', { name: 'Copy' });
+    // There are three, and each one says what it copies.
+    const button = await screen.findByRole('button', { name: 'Copy: curl' });
     await user.click(button);
     expect(await navigator.clipboard.readText()).toContain('curl -X POST');
     await waitFor(() =>
@@ -408,6 +409,6 @@ describe('copy buttons', () => {
         'Copied',
       ),
     );
-    expect(button).toHaveAccessibleName('Copy');
+    expect(button).toHaveAccessibleName('Copy: curl');
   });
 });
