@@ -250,7 +250,7 @@
       "remove": "Remove",
       "removeLabel": "Remove the passkey \"{{name}}\"",
       "confirmRemove": "Yes, remove it",
-      "confirmRemoveLabel": "Yes, remove the passkey \"{{name}}\"",
+      "confirmRemoveLabel": "Yes, remove it: the passkey \"{{name}}\"",
       "cannot": {
         "address": "There are none when this page is opened with an address of numbers: a passkey is made for a name, such as siem.company.lan.",
         "browser": "There are none in this browser, or this page is not open with HTTPS."
@@ -288,7 +288,7 @@
       "lastSeen": "Last used {{when}}.",
       "current": "This one",
       "end": "Close it",
-      "endLabel": "Close {{name}}, open since {{since}}",
+      "endLabel": "Close it: {{name}}, open since {{since}}",
       "endOthers": "Close all but this one"
     },
     "keys": {
@@ -332,9 +332,9 @@
       },
       "never": "Never",
       "end": "End it",
-      "endLabel": "End the key \"{{name}}\"",
+      "endLabel": "End it: the key \"{{name}}\"",
       "confirmEnd": "Yes, end it",
-      "confirmEndLabel": "Yes, end the key \"{{name}}\"",
+      "confirmEndLabel": "Yes, end it: the key \"{{name}}\"",
       "empty": {
         "own": "None of your programs has a key",
         "everybody": "Nobody has a key"
@@ -450,7 +450,7 @@
       "actions": "Actions",
       "revoke": "Revoke",
       "confirmRevoke": "Confirm revoke",
-      "confirmRevokeLabel": "Confirm revoking \"{{label}}\"",
+      "confirmRevokeLabel": "Confirm revoke: \"{{label}}\"",
       "cancel": "Cancel",
       "emptyHint": "Create one for each server or script that sends logs, so you can revoke each on its own.",
       "loading": "Loading tokens…",
@@ -2889,9 +2889,10 @@
       "limit": "Plain text, one line per event, up to 5 MB.",
       "source": "Source type",
       "host": "Host",
-      "hostHint": "Used when a line does not name its host (web access logs).",
+      "hostHint": "Only for the lines that do not say which machine they are of.",
+      "hostNeeded": "Its lines do not say which machine they are of, so write it here.",
       "tz": "Time zone",
-      "tzHint": "IANA zone for timestamps without an offset, e.g. America/Lima.",
+      "tzHint": "The one of that machine, for the times that do not say theirs. Such as America/Lima.",
       "submit": "Upload",
       "sending": "Uploading…",
       "description": "The file goes through the same parsing and detection as live logs.",
@@ -2902,6 +2903,7 @@
       "noFile": "Choose a file to upload.",
       "tooLarge": "The file is larger than 5 MB.",
       "host": "The host may contain letters, digits, dots, underscores and hyphens only.",
+      "hostMissing": "Write which machine this log is of.",
       "tz": "Unknown time zone.",
       "read": "The file could not be read."
     },
@@ -2927,7 +2929,8 @@
       "file": "File",
       "accepted": "Accepted",
       "rejected": "Rejected",
-      "counts": "{{accepted}} accepted, {{rejected}} rejected"
+      "counts": "{{accepted}} accepted, {{rejected}} rejected",
+      "eachLine": "Each line says it"
     }
   },
   "refusals": {
@@ -3231,7 +3234,7 @@
       "by": "{{when}}, by {{who}}",
       "back": "Somebody retired it, and it has sent again since. It does so with a key that is not only its own, or somebody uses its name.",
       "waiting": "It is back in the list, and has not sent anything new yet.",
-      "stepsOf": "See what to take out of {{host}}",
+      "stepsOf": "See the steps: what to take out of {{host}}",
       "still": {
         "token": "The key “{{label}}” is still valid, because it is of others too. If it was in this machine, change it in Security.",
         "environment": "The key of the server, INGEST_TOKEN, is still valid. If it was in this machine, change it.",
@@ -3335,7 +3338,7 @@
       "turnOn": "Turn on",
       "turnOnName": "Turn on {{name}}",
       "secret": "Replace secret",
-      "secretName": "Replace the secret of {{name}}",
+      "secretName": "Replace secret: {{name}}",
       "remove": "Remove",
       "removeName": "Remove {{name}}"
     },

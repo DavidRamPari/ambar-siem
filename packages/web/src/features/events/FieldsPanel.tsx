@@ -174,7 +174,7 @@ function Field({
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1">
-      <div className="flex min-h-6 items-center gap-2">
+      <div className="flex min-h-7 items-center gap-2">
         <h3
           id={id}
           className="min-w-0 truncate font-mono text-small font-bold text-fg"
@@ -191,7 +191,7 @@ function Field({
             aria-label={t('events.values.remove', { field })}
             title={t('events.values.remove', { field })}
             onClick={onRemove}
-            className="grid size-6 shrink-0 place-items-center rounded-control text-muted transition-colors duration-100 hover:bg-hover hover:text-fg active:bg-pressed"
+            className="grid size-7 shrink-0 place-items-center rounded-control text-muted transition-colors duration-100 hover:bg-hover hover:text-fg active:bg-pressed"
           >
             <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
           </button>

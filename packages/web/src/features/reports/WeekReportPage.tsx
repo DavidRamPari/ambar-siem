@@ -165,7 +165,7 @@ function WeekSheet({ report, range }: { report: WeekReport; range: string }) {
           <Pending pending={pending} />
         </SheetSection>
       )}
-      <SheetSection title={t('reports.week.alerts')}>
+      <SheetSection title={t('reports.week.alerts')} together>
         <Alerts alerts={report.alerts} week={report.week} />
       </SheetSection>
       <SheetSection title={t('reports.week.cases')}>

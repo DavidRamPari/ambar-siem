@@ -38,7 +38,8 @@ export function PageHeader({ title, description, eyebrow, actions, titleAside }:
         ) : null}
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2 sm:pt-1.5">{actions}</div>
+        // On one line below: a range of one's own has its two dates under their names.
+        <div className="flex flex-wrap items-end gap-2 sm:pt-1.5">{actions}</div>
       ) : null}
     </header>
   );

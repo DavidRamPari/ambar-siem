@@ -35,6 +35,8 @@ describe('ingest page', () => {
     );
     await user.clear(screen.getByLabelText('Time zone'));
     await user.type(screen.getByLabelText('Time zone'), 'America/Lima');
+    // Each of its lines says its machine, so there is no name to write.
+    expect(screen.getByLabelText('Host')).not.toBeRequired();
     await user.click(screen.getByRole('button', { name: 'Upload' }));
 
     const summary = await screen.findByText('Upload processed');
@@ -45,7 +47,7 @@ describe('ingest page', () => {
       /It is not a line of syslog$/,
     );
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]?.query.toString()).toBe('source=linux_auth&host=bastion-01&tz=America%2FLima');
+    expect(sent[0]?.query.toString()).toBe('source=linux_auth&host=unknown&tz=America%2FLima');
     expect(sent[0]?.type).toContain('text/plain');
     expect(sent[0]?.body).toBe(AUTH_LOG);
 
@@ -53,7 +55,44 @@ describe('ingest page', () => {
       .getByRole('heading', { name: 'Last uploads (this browser)' })
       .closest('section') as HTMLElement;
     expect(within(history).getByText('auth.log')).toBeInTheDocument();
+    expect(within(history).getByText('Each line says it')).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem(UPLOAD_HISTORY_KEY) ?? '[]')).toHaveLength(1);
+  });
+
+  it('invents no machine and no time zone for a log (S71)', async () => {
+    const user = userEvent.setup();
+    const sent: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const url = new URL(request.url);
+      if (url.pathname === '/api/ingest/upload') sent.push(url.searchParams.toString());
+    });
+    renderApp({ path: '/ingest', language: 'en' });
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(await screen.findByLabelText('Time zone')).toHaveValue(zone);
+    expect(screen.getByLabelText('Host')).toHaveValue('');
+
+    // A web log does not say whose it is, so nobody can leave that out.
+    await user.selectOptions(screen.getByLabelText('Source type'), 'nginx access log');
+    await user.upload(
+      screen.getByLabelText('Log file'),
+      new File(
+        ['203.0.113.9 - - [27/Dec/2026:12:00:00 +0000] "GET / HTTP/1.1" 200 5 "-" "curl/8.5"\n'],
+        'access.log',
+      ),
+    );
+    expect(screen.getByLabelText('Host')).toBeRequired();
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Write which machine this log is of.',
+    );
+    expect(sent).toEqual([]);
+
+    await user.type(screen.getByLabelText('Host'), ' tienda ');
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+    await screen.findByText('Upload processed');
+    expect(new URLSearchParams(sent[0]).get('host')).toBe('tienda');
+    const history = screen.getByRole('table', { name: 'Last uploads (this browser)' });
+    expect(within(history).getByText('tienda')).toBeInTheDocument();
   });
 
   it('rejects files above 5 MB and invalid hosts before sending anything', async () => {
@@ -121,7 +160,8 @@ describe('ingest page', () => {
   it('shows a curl example with a bearer token for POST /api/ingest', async () => {
     renderApp({ path: '/ingest', language: 'en' });
     const example = await screen.findByLabelText('Send lines from a server');
-    expect(example).toHaveTextContent('/api/ingest?source=linux_auth');
+    expect(example).toHaveTextContent('/api/ingest?source=linux_auth&tz=');
+    expect(example).not.toHaveTextContent('host=');
     expect(example).toHaveTextContent('Authorization: Bearer $INGEST_TOKEN');
   });
 });
