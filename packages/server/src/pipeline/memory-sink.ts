@@ -3,13 +3,9 @@
  * The default when the pipeline has no database pool (tests); `src/db/alert-sink.ts` is the
  * PostgreSQL sink with the same rules.
  */
-import {
-  ALERT_SUPPRESSION_WINDOW_MS,
-  MAX_ALERT_EVENTS,
-  type Alert,
-  type Entities,
-} from '@centinela/shared';
+import { MAX_ALERT_EVENTS, type Alert, type Entities } from '@centinela/shared';
 import { v7 as uuidv7 } from 'uuid';
+import { isSameRun, lastSeenOf } from './same-run.js';
 import type { AlertCandidate, AlertSink } from './types.js';
 
 export interface MemoryAlertSink extends AlertSink {
@@ -50,15 +46,15 @@ export function createMemoryAlertSink(options: MemoryAlertSinkOptions = {}): Mem
   const newId = options.newId ?? (() => uuidv7());
   const alerts = new Map<string, Alert>();
   const links = new Map<string, string[]>();
-  /** dedupKey → id of the most recent alert with that key. */
-  const latestByDedupKey = new Map<string, string>();
+  /** dedupKey → ids of the alerts with that key. */
+  const idsByDedupKey = new Map<string, string[]>();
 
   function openAlertFor(candidate: AlertCandidate): Alert | undefined {
-    const id = latestByDedupKey.get(candidate.dedupKey);
-    const alert = id === undefined ? undefined : alerts.get(id);
-    if (!alert || alert.status === 'closed') return undefined;
-    const gap = Date.parse(candidate.firstSeen) - Date.parse(alert.lastSeen);
-    return gap <= ALERT_SUPPRESSION_WINDOW_MS ? alert : undefined;
+    const same = (idsByDedupKey.get(candidate.dedupKey) ?? []).flatMap(
+      (id) => alerts.get(id) ?? [],
+    );
+    const near = same.filter((alert) => alert.status !== 'closed' && isSameRun(alert, candidate));
+    return lastSeenOf(near, (alert) => alert);
   }
 
   function create(candidate: AlertCandidate, timestamp: string): Alert {
@@ -90,7 +86,9 @@ export function createMemoryAlertSink(options: MemoryAlertSinkOptions = {}): Mem
     };
     alerts.set(alert.id, alert);
     links.set(alert.id, candidate.eventIds.slice(0, MAX_ALERT_EVENTS));
-    latestByDedupKey.set(alert.dedupKey, alert.id);
+    const same = idsByDedupKey.get(alert.dedupKey);
+    if (same === undefined) idsByDedupKey.set(alert.dedupKey, [alert.id]);
+    else same.push(alert.id);
     return alert;
   }
 
