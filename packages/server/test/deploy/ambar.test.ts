@@ -32,6 +32,7 @@ import { TEST_AUTHORITY, TEST_AUTHORITY_FINGERPRINT } from '../helpers/certifica
 
 const FAKE_DOCKER = `#!/bin/bash
 printf '%s\\n' "$*" >> "$FAKE/calls"
+printf '[%s] %s\\n' "$COMPOSE_PROFILES" "$*" >> "$FAKE/asked"
 case "$*" in
   *' up --detach '*) echo "$PROXY_CONFIGURATION" >> "$FAKE/proxies"; echo "with $COMPOSE_PROFILES" >> "$FAKE/profiles"; : > "$FAKE/database"; rm -f "$FAKE/stopped" ;;
   'info --format {{.SecurityOptions}}') cat "$FAKE/security" 2>/dev/null ;;
@@ -638,6 +639,40 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       });
       expect(config.syslog).toEqual({ token: null, port: 514 });
       expect((await ambar(['check'])).out).not.toContain('syslog');
+    });
+
+    it('leaves with the rest when Ámbar is taken away, also when it is off (review)', async () => {
+      // Docker Compose takes the volumes and the images of the services that are on. With the
+      // collector off, the two commands of the guide left its volume, with the devices and their
+      // last messages, and its image (seen with a real Docker).
+      const named = Object.values(
+        composeSchema.parse(
+          parseYaml(await readFile(join(folder, 'deploy', 'compose.yml'), 'utf8')),
+        ).services,
+      ).flatMap((service) => service.profiles ?? []);
+      expect(named).toEqual(['syslog']);
+      /** With which profiles each command of Docker Compose was asked for. */
+      const asked = async (command: string) =>
+        (await readFile(join(fake, 'asked'), 'utf8'))
+          .trimEnd()
+          .split('\n')
+          .filter((line) => line.includes(' --env-file ') && line.endsWith(` ${command}`))
+          .map((line) => line.slice(1, line.indexOf(']')));
+
+      await install();
+      await ambar(['compose', 'down']);
+      await ambar(['syslog', 'on', '--port', await freePort()]);
+      await ambar(['syslog', 'off']);
+      await ambar(['compose', 'down']);
+      await ambar(['compose', 'down', '--volumes', '--rmi', 'local']);
+      expect(await asked('down')).toEqual(['syslog', 'syslog']);
+      expect(await asked('down --volumes --rmi local')).toEqual(['syslog']);
+      // And nothing else turns on what somebody turned off.
+      await ambar(['compose', 'ps']);
+      await ambar(['compose', 'logs', 'down']);
+      expect(await asked('ps')).toEqual(['']);
+      expect(await asked('logs down')).toEqual(['']);
+      expect((await profiles()).at(-1)).toBe('with');
     });
 
     it('says what a Docker without root hides', async () => {
