@@ -1,3 +1,4 @@
+import { isStorable } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import {
   buildEvent,
@@ -141,6 +142,35 @@ describe('how much an event keeps (S69)', () => {
 });
 
 describe('buildEvent', () => {
+  it('leaves no half of a pair in an event, wherever a parser found one', () => {
+    // JSON writes half a surrogate pair as `\ud800`, so a parser that reads a line of JSON can
+    // make one out of a line that had none. PostgreSQL refuses it in `jsonb` as it refuses a null
+    // character, and a refused event is never evaluated (unseen review, R08).
+    const result = buildEvent({
+      ts: Date.UTC(2026, 9, 21),
+      source: 'caddy_access',
+      host: 'h\ud800ost',
+      logsources: [],
+      category: 'web',
+      action: 'http_request',
+      outcome: 'success',
+      user: 'a\udc00na',
+      message: 'm\ud800',
+      fields: { decoded: 'q=\ud800', pair: 'a😀b', number: 7, both: '\udc00\ud800\u0000' },
+    });
+    if (!result.ok) throw new Error('rejected');
+    const { event } = result;
+    const texts = [event.host, event.user, event.message, ...Object.values(event.fields)];
+    for (const text of texts) if (typeof text === 'string') expect(isStorable(text)).toBe(true);
+    expect(event).toMatchObject({
+      host: 'h\uFFFDost',
+      user: 'a\uFFFDna',
+      message: 'm\uFFFD',
+      // A whole pair stays as it is.
+      fields: { decoded: 'q=\uFFFD', pair: 'a😀b', number: 7, both: '\uFFFD\uFFFD\uFFFD' },
+    });
+  });
+
   it('leaves no null character in an event, wherever a parser found one', () => {
     // A parser that decodes something, as the query of a web request, can make one out of a
     // line that had none. PostgreSQL refuses the event, and a refused event is never evaluated.

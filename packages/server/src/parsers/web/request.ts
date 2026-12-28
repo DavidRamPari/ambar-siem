@@ -3,9 +3,21 @@
  * makes (ARCHITECTURE §4.2): the fields of Sigma's `webserver` category, which keep the raw,
  * URL-encoded text, and the ones of ECS beside them.
  */
-import type { FieldValue, LogSource, WebLogSource } from '@centinela/shared';
+import {
+  MAX_MESSAGE_LENGTH,
+  type FieldValue,
+  type LogSource,
+  type WebLogSource,
+} from '@centinela/shared';
 import type { IngestContext, ParseResult } from '../../pipeline/types.js';
-import { buildEvent, LOG_FLAGS_FIELD, normalizeIp, TRUNCATED_FLAG, withoutNul } from '../common.js';
+import {
+  buildEvent,
+  LOG_FLAGS_FIELD,
+  MAX_FIELD_LENGTH,
+  normalizeIp,
+  TRUNCATED_FLAG,
+  withoutNul,
+} from '../common.js';
 
 export interface WebRequest {
   method: string;
@@ -46,18 +58,28 @@ export function absent(value: string | undefined): string | undefined {
   return value === undefined || value === '-' || value === '' ? undefined : value;
 }
 
-/** The parts of the target of a request, as it was written. */
+/**
+ * `http://site` at the beginning of a target. A client may ask for an address with its site in it
+ * (`GET http://shop.example/admin HTTP/1.1`), and nginx, Apache and Caddy answer it as they answer
+ * `/admin`: with it in the stem, a rule that asks for a path, or for how one begins, found nothing.
+ */
+const SITE = /^[A-Za-z][A-Za-z0-9+.-]{0,15}:\/\/[^/?#]*/;
+
+/** The parts of the target of a request. The target stays as it was written. */
 export function webRequest(
   method: string,
   target: string,
   version: string | undefined,
 ): WebRequest {
-  const q = target.indexOf('?');
+  const asked = target.slice(SITE.exec(target)?.[0].length ?? 0);
+  const q = asked.indexOf('?');
+  // An address that ends with its site asks for `/`.
+  const stem = q === -1 ? asked : asked.slice(0, q);
   return {
     method,
     target,
-    stem: q === -1 ? target : target.slice(0, q),
-    query: q === -1 ? undefined : absent(target.slice(q + 1)),
+    stem: stem === '' && asked !== target ? '/' : stem,
+    query: q === -1 ? undefined : absent(asked.slice(q + 1)),
     version,
   };
 }
@@ -86,6 +108,40 @@ export function domainOf(site: string): string {
     .replace(/:\d{1,5}$/, '')
     .replace(/^\[(.*)\]$/, '$1')
     .toLowerCase();
+}
+
+/** Where the headers of a request are, when its line is longer than what an event keeps of it. */
+export const HEADERS_FIELD = 'http.request.headers';
+
+/**
+ * The headers that a server wrote of a request, as the client sent them: `Name: value`, one in
+ * each line. Caddy writes every one, and Traefik the ones that it is told to keep, and only the
+ * user agent and the referer are fields. An event keeps the first `MAX_MESSAGE_LENGTH` characters
+ * of its line, and what a rule looks for anywhere in the line is looked for there and in the
+ * fields (S70-02): a header after them was looked at by no rule, and since no field was cut
+ * nothing said so. Behind an address of 8,200 letters, Log4Shell in a header of its own raised
+ * nothing (unseen review, R07).
+ *
+ * Undefined for a line that the event keeps whole, which says them already. A text longer than
+ * a field keeps is cut there, and the event says that something of it was left out.
+ */
+export function headersOf(
+  line: string,
+  headers: Iterable<readonly [name: string, value: unknown]>,
+): string | undefined {
+  if (line.length <= MAX_MESSAGE_LENGTH) return undefined;
+  const said: string[] = [];
+  let length = 0;
+  for (const [name, value] of headers) {
+    for (const one of Array.isArray(value) ? value : [value]) {
+      // Nothing after what a field keeps is kept: the rest is not gone through.
+      if (length > MAX_FIELD_LENGTH) return said.join('\n');
+      const text = `${name}: ${typeof one === 'string' ? one : (JSON.stringify(one) ?? '')}`;
+      said.push(text);
+      length += text.length + 1;
+    }
+  }
+  return said.length === 0 ? undefined : said.join('\n');
 }
 
 /** The log that a server has as it comes. It is of the only site, or of any that has no other. */

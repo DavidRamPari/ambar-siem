@@ -123,15 +123,22 @@ describe('a request of Caddy that is longer than a line may be', () => {
     written.replace('"headers":{', `"headers":{"X-Relleno":["${'\\"'.repeat(length)}"],`);
 
   it('is whole up to a megabyte', () => {
-    const event = read(padded(500_000));
-    expect(event).toMatchObject({
-      srcIp: '127.0.0.1',
-      outcome: 'success',
-      fields: { 'cs-uri-stem': '/', 'sc-status': 200, 'cs-host': 'tienda.example' },
-    });
-    expect(event.fields['cs-user-agent']).toMatch(/^sqlmap/);
-    expect(event.fields).not.toHaveProperty(['log.flags']);
-    expect(event.message).toHaveLength(8_192);
+    for (const quotes of [10_000, 500_000]) {
+      const event = read(padded(quotes));
+      expect(event).toMatchObject({
+        srcIp: '127.0.0.1',
+        outcome: 'success',
+        fields: { 'cs-uri-stem': '/', 'sc-status': 200, 'cs-host': 'tienda.example' },
+      });
+      expect(event.fields['cs-user-agent']).toMatch(/^sqlmap/);
+      expect(event.message).toHaveLength(8_192);
+      // Its headers are a field when the line is longer than that (unseen review, R07): the
+      // event says that something was left out only when they are more than a field keeps.
+      const headers = String(event.fields['http.request.headers']);
+      expect(headers.startsWith(`X-Relleno: ${'"'.repeat(1_000)}`)).toBe(true);
+      expect(event.fields['log.flags']).toBe(quotes === 10_000 ? undefined : 'truncated');
+      expect(headers.includes('sqlmap')).toBe(quotes === 10_000);
+    }
   });
 
   it('is there when a shipper cut it, with what came before the cut', () => {

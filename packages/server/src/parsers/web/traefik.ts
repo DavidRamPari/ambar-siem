@@ -17,14 +17,20 @@
  * The text does not say which site was asked for, and it has a trap: Traefik escapes in it the
  * quotes of the user agent and of the referer, and neither their backslashes nor anything of the
  * address. A user agent that ends in `\`, or a quote in a query, makes a line that a reader of
- * nginx's format does not understand, and whoever attacks writes both. So each part is looked for
- * where only Traefik can have put it: the address has no spaces, what follows it is a number, and
- * what goes last is read from the end.
+ * nginx's format does not understand, and whoever attacks writes both. Over HTTP/2 the query of an
+ * address takes spaces too, which Go's `net/http` hands over as they came. So a line is read from
+ * its end, where only Traefik writes: what goes last, the user agent, the referer, the size and
+ * the status. The request is all that there is between the time and that status, whatever it has.
  *
  * The user is what the client wrote in its `Authorization: Basic` header, with a good password or
- * not. `ClientHost` is the whole `X-Forwarded-For` of whoever Traefik was told to trust. Each one
- * that passes a request on adds at the end who gave it to them, so the last one is who the one
- * that Traefik trusts saw, and the ones before it are what somebody said.
+ * not, or in the address itself (`GET http://user@site/`). `ClientHost` is the whole
+ * `X-Forwarded-For` of whoever Traefik was told to trust. Each one that passes a request on adds
+ * at the end who gave it to them, so the last one is who the one that Traefik trusts saw, and the
+ * ones before it are what somebody said. Neither is escaped: when what is before the time has
+ * ` - ` more than once, which address Traefik saw is not in the line, and the event has none.
+ *
+ * None of this makes its text something to trust: only its JSON says for certain who asked
+ * (`docs/GUIDE.md`).
  */
 import { z } from 'zod';
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
@@ -39,7 +45,15 @@ import {
 import { parseAccessLogTime, parseRfc3339Time } from '../time.js';
 import { readJsonLine } from '../json-line.js';
 import { INVALID_TIME_REASON } from './reasons.js';
-import { absent, webEvent, webRequest, type WebLine } from './request.js';
+import {
+  absent,
+  HEADERS_FIELD,
+  headersOf,
+  webEvent,
+  webRequest,
+  type WebLine,
+  type WebRequest,
+} from './request.js';
 
 export const NOT_TRAEFIK_REASON = 'not a line of the access log of Traefik';
 
@@ -72,6 +86,15 @@ const lineSchema = z.object({
   'request_User-Agent': text,
   request_Referer: text,
 });
+
+/** The headers that it was told to keep: each is under `request_` and its name. */
+const HEADER = 'request_';
+function* requestHeaders(line: unknown): Generator<[string, unknown]> {
+  if (typeof line !== 'object' || line === null) return;
+  for (const [key, value] of Object.entries(line)) {
+    if (key.startsWith(HEADER)) yield [key.slice(HEADER.length), value];
+  }
+}
 
 function readJson(raw: string, ctx: IngestContext): WebLine | string {
   const json = readJsonLine(raw);
@@ -110,6 +133,7 @@ function readJson(raw: string, ctx: IngestContext): WebLine | string {
       'traefik.router': absent(line.RouterName),
       // Who connected, when it is not who asked.
       'traefik.peer': peer !== srcIp ? peer : undefined,
+      [HEADERS_FIELD]: headersOf(raw, requestHeaders(json.value)),
     },
     cut: json.cut,
   };
@@ -117,10 +141,13 @@ function readJson(raw: string, ctx: IngestContext): WebLine | string {
 
 /** The first text between brackets that is a time and has the quote of the request after it. */
 const TIME = / \[(\d{2}\/[A-Z][a-z]{2}\/\d{4}:\d{2}:\d{2}:\d{2} [+-]\d{4})\] "/;
-const BEFORE = /^(.*?) - (.*)$/;
-/** An address has no spaces, whatever else it has: Traefik would not have understood it. */
+/** Between the address and the user. */
+const AND = ' - ';
+/** A request as it is when nothing in it is a space: what is read of a line that does not end. */
 const REQUEST = /^(\S+) (\S+) ([^\s"]+)" (\d{3}|-) (\d+|-)(?: |$)/;
 const CUT_REQUEST = /^(\S+) (\S+)/;
+/** How a request ends, right before the referer: its quote, the status and the size. */
+const ANSWER = /" (\d{3}|-) (\d+|-) $/;
 /** What goes last: how many it had, the router, the server behind and the time that it took. */
 const COUNT = / (?:\d+|-)$/;
 const TOOK = / (\d{1,12})ms$/;
@@ -159,16 +186,95 @@ function readHeaders(text: string): { referer: string | undefined; userAgent: st
     : { referer: absent(inner.slice(0, at)), userAgent: absent(inner.slice(at + 3)) };
 }
 
+/** Who asked and as whom: what is before the time, `<address> - <user>`. */
+function readWho(before: string): Pick<WebLine, 'client' | 'srcIp' | 'user'> {
+  const at = before.indexOf(AND);
+  // The beginning of the line is not here: nothing of this is an address.
+  if (at === -1) return { client: undefined, srcIp: undefined, user: undefined };
+  // Whoever asks writes both. With more than one of these, which address Traefik saw is not
+  // here: it is said as it was written, for whoever reads it, and nobody is named.
+  if (at !== before.lastIndexOf(AND)) return { client: before, srcIp: undefined, user: undefined };
+  const client = before.slice(0, at);
+  return {
+    client: absent(client),
+    srcIp: lastAddress(client),
+    user: absent(before.slice(at + AND.length)),
+  };
+}
+
+/** What a line says after the quote that opens its request, read from where Traefik ends it. */
+interface End {
+  /** `<method> <address> <version>`, with whatever the address has. */
+  request: string;
+  status: string | undefined;
+  bytes: string | undefined;
+  referer: string | undefined;
+  userAgent: string | undefined;
+  tail: ReturnType<typeof readTail>;
+}
+
+/**
+ * From the end: what goes last, `"<user agent>"`, `"<referer>"`, the size and the status. Traefik
+ * puts a backslash before each quote of the last two, so `" "` is only where one ends and the
+ * other begins, and a quote without a backslash before it is the one that opens the referer.
+ * Whoever asks writes the address, and can write there what a request ends with: read from the
+ * left, a request that was answered looked like one that was not found, or like no request at all.
+ */
+function readEnd(rest: string): End | undefined {
+  const tail = readTail(rest);
+  const body = tail?.before ?? rest;
+  if (!body.endsWith('"')) return undefined;
+  const between = body.lastIndexOf('" "');
+  if (between === -1) return undefined;
+  let opens = body.lastIndexOf('"', between - 1);
+  while (opens > 0 && body[opens - 1] === '\\') opens = body.lastIndexOf('"', opens - 1);
+  const answer = opens === -1 ? null : ANSWER.exec(body.slice(0, opens));
+  if (answer === null) return undefined;
+  return {
+    request: body.slice(0, answer.index),
+    status: absent(answer[1]),
+    bytes: absent(answer[2]),
+    referer: absent(body.slice(opens + 1, between)),
+    userAgent: absent(body.slice(between + 3, -1)),
+    tail,
+  };
+}
+
+/** The request of `<method> <address> <version>`: the address is all that is between the two. */
+function readRequest(text: string): WebRequest | undefined {
+  const first = text.indexOf(' ');
+  const last = text.lastIndexOf(' ');
+  if (first === -1 || first === last) return undefined;
+  const method = text.slice(0, first);
+  // Traefik writes a dash for what it did not get.
+  if (method === '-') return undefined;
+  return webRequest(method, text.slice(first + 1, last), absent(text.slice(last + 1)));
+}
+
 function readText(line: string, long: boolean): WebLine | string {
   const at = TIME.exec(line);
-  const before = at === null ? null : BEFORE.exec(line.slice(0, at.index));
-  const ts = at === null ? undefined : parseAccessLogTime(at[1] ?? '');
-  if (at === null || before === null) return NOT_TRAEFIK_REASON;
+  if (at === null) return NOT_TRAEFIK_REASON;
+  const ts = parseAccessLogTime(at[1] ?? '');
   if (ts === undefined) return INVALID_TIME_REASON;
-  const [, client = '', user] = before;
+  const who = { ts, ...readWho(line.slice(0, at.index)) };
   const rest = line.slice(at.index + at[0].length);
+  const end = readEnd(rest);
+  if (end !== undefined) {
+    return {
+      ...who,
+      request: readRequest(end.request),
+      status: parseCount(end.status),
+      bytes: parseCount(end.bytes),
+      referer: end.referer,
+      userAgent: end.userAgent,
+      seconds: end.tail?.seconds,
+      more: { 'traefik.router': absent(end.tail?.router) },
+      // What goes last did not come. `genericCLF` does not have it, and is not that long.
+      cut: long && end.tail === undefined,
+    };
+  }
+  // It does not end as Traefik ends a line: it was cut, and is read from the left up to there.
   const whole = REQUEST.exec(rest);
-  const who = { ts, client: absent(client), srcIp: lastAddress(client), user: absent(user) };
   if (whole === null) {
     const [, method, path] = (long && CUT_REQUEST.exec(rest)) || [];
     if (method === undefined || path === undefined) return NOT_TRAEFIK_REASON;
@@ -185,16 +291,15 @@ function readText(line: string, long: boolean): WebLine | string {
     ...readHeaders(tail?.before ?? after),
     seconds: tail?.seconds,
     more: { 'traefik.router': absent(tail?.router) },
-    // What goes last did not come. `genericCLF` does not have it, and is not that long.
     cut: long && tail === undefined,
   };
 }
 
 function parse(raw: string, ctx: IngestContext): ParseResult {
   const line = sanitizeLine(raw);
-  const read = line.trimStart().startsWith('{')
-    ? readJson(raw, ctx)
-    : readText(line, raw.length >= MAX_LINE_LENGTH);
+  const json = line.trimStart().startsWith('{') ? readJson(raw, ctx) : NOT_TRAEFIK_REASON;
+  // Its text begins like JSON too, when the address that somebody says of themselves does.
+  const read = json === NOT_TRAEFIK_REASON ? readText(line, raw.length >= MAX_LINE_LENGTH) : json;
   return typeof read === 'string' ? reject(read) : webEvent('traefik_access', ctx, line, read);
 }
 

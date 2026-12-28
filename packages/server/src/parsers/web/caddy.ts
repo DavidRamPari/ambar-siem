@@ -21,7 +21,7 @@ import { normalizeIp, parsePort, reject, sanitizeLine } from '../common.js';
 import { parseAccessLogTime, parseRfc3339Time } from '../time.js';
 import { readJsonLine } from '../json-line.js';
 import { INVALID_TIME_REASON } from './reasons.js';
-import { absent, webEvent, webRequest } from './request.js';
+import { absent, HEADERS_FIELD, headersOf, webEvent, webRequest } from './request.js';
 
 export const NOT_CADDY_REASON = 'not a line of the access log of Caddy';
 const ACCESS_LOGGER = 'http.log.access';
@@ -107,8 +107,11 @@ function parse(raw: string, ctx: IngestContext): ParseResult {
     userAgent: header(request.headers, 'user-agent'),
     site: absent(request.host),
     seconds: line.duration,
-    // Who connected, when it is not who asked.
-    more: { 'caddy.peer': direct ? undefined : absent(connected) },
+    more: {
+      // Who connected, when it is not who asked.
+      'caddy.peer': direct ? undefined : absent(connected),
+      [HEADERS_FIELD]: headersOf(raw, Object.entries(request.headers ?? {})),
+    },
     cut: json.cut,
   });
 }

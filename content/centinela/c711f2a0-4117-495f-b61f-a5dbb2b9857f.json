@@ -15,10 +15,10 @@
   "playbook": {
     "es": {
       "summary": "Alguien pidió algo a un servidor web con un texto tan largo que Ámbar solo guardó su comienzo. Un navegador no hace eso.",
-      "what_it_detects": "Un evento de servidor web con log.flags: truncated. De la dirección que se pide, del user agent y del referer se guardan 32,767 caracteres de cada uno, y de una línea un megabyte. Lo que seguía no se guardó y ninguna regla lo leyó.",
+      "what_it_detects": "Un evento de servidor web con log.flags: truncated. De la dirección que se pide, del user agent y del referer se guardan 32,767 caracteres de cada uno, lo mismo de todas las cabeceras juntas cuando el servidor las escribe (Caddy, o Traefik si se le pide), y de una línea un megabyte. Lo que seguía no se guardó y ninguna regla lo leyó.",
       "why_it_matters": "Quien cree que lo vigilan puede poner miles de letras delante de lo que quiere hacer, para que quede después del corte (MITRE ATT&CK T1027). También puede estar probando cuánto aguanta el servidor.",
       "triage_steps": [
-        "Abra el evento y vea cuál de sus campos es el largo: cs-uri-stem, cs-uri-query, cs-user-agent o cs-referer.",
+        "Abra el evento y vea cuál de sus campos es el largo: cs-uri-stem, cs-uri-query, cs-user-agent, cs-referer o http.request.headers, que son las demás cabeceras.",
         "Busque la línea entera en el servidor, por su hora y su source.ip. Si el evento tiene log.file.path, está en ese archivo. Lea sobre todo cómo termina.",
         "Mire http.response.status_code: con 400, 413, 414 o 431 el servidor no la aceptó, y con otro llegó a la aplicación.",
         "Vea qué más pidió esa source.ip una hora antes y una después."
@@ -37,10 +37,10 @@
     },
     "en": {
       "summary": "Somebody asked a web server for something with a text so long that Ámbar only kept its beginning. A browser does not do that.",
-      "what_it_detects": "An event of a web server with log.flags: truncated. Of the address that is asked for, the user agent and the referer, 32,767 characters of each are kept, and of a line, a megabyte. What followed was not kept and no rule read it.",
+      "what_it_detects": "An event of a web server with log.flags: truncated. Of the address that is asked for, the user agent and the referer, 32,767 characters of each are kept, as many of all the headers together when the server writes them (Caddy, or Traefik when it is told to), and of a line, a megabyte. What followed was not kept and no rule read it.",
       "why_it_matters": "Whoever thinks they are watched can put thousands of letters before what they want to do, so that it is past the cut (MITRE ATT&CK T1027). They can also be trying how much the server takes.",
       "triage_steps": [
-        "Open the event and see which of its fields is the long one: cs-uri-stem, cs-uri-query, cs-user-agent or cs-referer.",
+        "Open the event and see which of its fields is the long one: cs-uri-stem, cs-uri-query, cs-user-agent, cs-referer or http.request.headers, which is the other headers.",
         "Look for the whole line on the server, by its time and its source.ip. If the event has log.file.path, it is in that file. Read above all how it ends.",
         "Look at http.response.status_code: with 400, 413, 414 or 431 the server did not take it, and with any other it reached the application.",
         "See what else that source.ip asked for one hour before and one after."

@@ -14,9 +14,9 @@
  *
  * nginx has the two of Nginx Proxy Manager (`proxy-manager.ts`), which begin with the time.
  *
- * `-` means absent. A request line that is not `METHOD SP target SP HTTP/x` (TLS handshakes,
- * scanner garbage) becomes `action: "http_malformed"`; a line that is not of an access log at all
- * is rejected.
+ * `-` means absent. A request line that is not `METHOD SP target SP HTTP/x`, nor one of HTTP/0.9
+ * without its version (TLS handshakes, scanner garbage), becomes `action: "http_malformed"`; a
+ * line that is not of an access log at all is rejected.
  *
  * A line longer than `MAX_LINE_LENGTH` is read up to the cut and marked `log.flags: truncated`,
  * as an event of Sysmon for Linux is (S15-R01). Whoever sends a request chooses how long its
@@ -62,16 +62,38 @@ const REQUEST_ON =
  */
 const CUT_REQUEST_ON =
   /^"((?:[^"\\]|\\.)*)(?:" (\d{3}) (?:(\d+|-) (?:"((?:[^"\\]|\\.)*)(?:" "((?:[^"\\]|\\.)*))?)?)?)?/;
-const REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) (\S+) (HTTP\/\d(?:\.\d)?)$/;
+/**
+ * `METHOD SP target SP HTTP/x`, as the servers themselves read it and not only as it should be
+ * written. nginx takes more than one space between the parts and answers. Both answer a request
+ * without a version, which is one of HTTP/0.9: its target is a path, so two words of a scanner
+ * are still no request. Read as garbage, a request that got its answer had no method and no
+ * address, and the rules that ask for a `GET` found nothing in it (unseen review, R04).
+ *
+ * A method is any token (RFC 9110, 5.6.2), of any length. nginx takes capitals, `_` and `-`, and
+ * Apache every token, and each passes it on to the application: PHP runs the page whatever the
+ * method says. As a word of at most 32 letters, digits, `_` and `-` that begins with a letter,
+ * `GE.T /wp-login.php HTTP/1.1` and a method of 40 letters were garbage with an answer of 200,
+ * and no rule that reads the path or the query found them (unseen review, R06). What a client of
+ * TLS says first has a backslash where nginx and Apache escape it, which no token has.
+ */
+const METHOD = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
+const REQUEST_LINE = new RegExp(`^(${METHOD}) +(?:(\\S+) +(HTTP\\/\\d(?:\\.\\d)?)|(\\/\\S*)) *$`);
 /** A request that the cut fell in: its method and what arrived of its target. */
-const CUT_REQUEST_LINE = /^([A-Za-z][A-Za-z0-9_-]{0,31}) (\S+)(?: \S*)?$/;
+const CUT_REQUEST_LINE = new RegExp(`^(${METHOD}) +(\\S+)(?: \\S*)?$`);
 const REQUEST_TIME = /^(\d{1,9}(?:\.\d{1,9})?)(?: |$)/;
 
 function parseRequestLine(request: string, cut: boolean): WebRequest | undefined {
-  const m = (cut ? CUT_REQUEST_LINE : REQUEST_LINE).exec(request);
-  if (!m) return undefined;
-  const [, method = '', target = '', version] = m;
-  return webRequest(method, target, version);
+  if (cut) {
+    const [, method, target] = CUT_REQUEST_LINE.exec(request) ?? [];
+    return method === undefined || target === undefined
+      ? undefined
+      : webRequest(method, target, undefined);
+  }
+  const [, method, target, version, path] = REQUEST_LINE.exec(request) ?? [];
+  const asked = target ?? path;
+  return method === undefined || asked === undefined
+    ? undefined
+    : webRequest(method, asked, version);
 }
 
 /** Who asked, and what for: all that there is before the time. */
