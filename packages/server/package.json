@@ -1,6 +1,6 @@
 {
   "name": "@centinela/server",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "Centinela API server, ingestion pipeline and detection engine.",
   "license": "AGPL-3.0-only",
@@ -26,7 +26,7 @@
     "captures:sanitize": "tsx --conditions=@centinela/source src/captures/cli.ts"
   },
   "dependencies": {
-    "@centinela/shared": "^0.4.2",
+    "@centinela/shared": "^0.4.3",
     "argon2": "^0.45.1",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.1",
@@ -43,8 +43,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@centinela/collector": "^0.4.2",
-    "@centinela/loggen": "^0.4.2",
+    "@centinela/collector": "^0.4.3",
+    "@centinela/loggen": "^0.4.3",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
     "@types/pg-copy-streams": "^1.2.5",
