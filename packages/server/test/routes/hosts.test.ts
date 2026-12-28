@@ -553,6 +553,17 @@ describe('hosts API', () => {
       expect(await auditRows('host.create')).toEqual([]);
     });
 
+    it.each(['.', '..'])('refuses the name %s, which no page could open (review)', async (name) => {
+      const before = await tokenCount();
+      const res = await request(app)
+        .post('/api/hosts')
+        .send({ ...LINUX_BODY, name })
+        .expect(400);
+      expect(problemSchema.parse(res.body).errors?.[0]?.path).toBe('name');
+      expect(await tokenCount()).toBe(before);
+      expect(hostListSchema.parse((await request(app).get('/api/hosts')).body).items).toEqual([]);
+    });
+
     it('refuses a host when the active tokens are used up, and declares and audits nothing', async () => {
       await db.pool.query(
         `INSERT INTO ingest_tokens (id, label, token_hash, prefix, created_by)

@@ -4,6 +4,7 @@
  * its token and its Fluent Bit configuration.
  */
 import { z } from 'zod';
+import { NOT_ADDRESSABLE, isAddressable } from './api.js';
 import { ingestTokenSchema } from './auth.js';
 import {
   sourceTypeSchema,
@@ -13,13 +14,19 @@ import {
   type WebLogSource,
 } from './events.js';
 
-/** The ingest endpoint's rule for `host` (`ingestQuerySchema`). */
-export const hostNameSchema = z
+/** The name of a host as the list has it: letters, digits, ".", "_" and "-". */
+const hostNameLettersSchema = z
   .string()
   .trim()
   .min(1)
   .max(255)
   .regex(/^[A-Za-z0-9._-]+$/, 'host may contain letters, digits, ".", "_" and "-"');
+
+/**
+ * The name of a host that is added or that sends, by the ingest endpoint's rule for `host`
+ * (`ingestQuerySchema`). It is not "." nor "..", which the address of its page cannot have.
+ */
+export const hostNameSchema = hostNameLettersSchema.refine(isAddressable, NOT_ADDRESSABLE);
 
 /**
  * `ok`: a signal within `silentAfterSeconds`; `silent`: none for longer; `waiting`: added
@@ -99,7 +106,8 @@ export const hostRetiredSchema = z.object({
 });
 export type HostRetired = z.infer<typeof hostRetiredSchema>;
 
-export const hostNameParamsSchema = z.object({ name: hostNameSchema });
+/** In the address of a request: one that got another name before that rule can still be named. */
+export const hostNameParamsSchema = z.object({ name: hostNameLettersSchema });
 
 /** How many lines are kept of the first ones of a reason, and as many of the last ones (S59). */
 export const UNREAD_KEPT_AT_EACH_END = 3;

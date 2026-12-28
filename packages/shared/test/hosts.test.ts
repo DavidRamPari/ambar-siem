@@ -10,9 +10,12 @@ import {
   SHIPPER_SOURCES,
   WINDOWS_CHANNELS,
   alertSchema,
+  deviceCreateBodySchema,
   fluentBitCommands,
   hostCreateBodySchema,
+  hostNameParamsSchema,
   hostNameSchema,
+  ingestQuerySchema,
   hostPatchBodySchema,
   isMonitorId,
   monitorMetaSchema,
@@ -29,6 +32,7 @@ const linux = {
   sources: ['linux_auth', 'nginx_access'],
   serverUrl: 'https://siem.example.org',
 } as const;
+const device = { name: 'fw-01', address: '10.20.0.1', kind: 'fortigate', timezone: 'UTC' } as const;
 
 describe('host schemas', () => {
   it('take host names as the ingest endpoint does', () => {
@@ -36,6 +40,28 @@ describe('host schemas', () => {
     expect(hostNameSchema.parse(' web-01.example.org\n')).toBe('web-01.example.org');
     for (const bad of ['', 'web 01', 'web\n01', 'a/b', '<b>', 'x'.repeat(256), 'ñandú']) {
       expect(hostNameSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it('take no name that the address of its page cannot have (review)', () => {
+    // A browser reads them as "this folder" and "the one above": what the dashboard asks for
+    // `/api/hosts/..` goes to `/api/`, so such a host could be added and never changed or retired.
+    for (const name of ['.', '..']) {
+      expect(
+        new URL(`/api/hosts/${encodeURIComponent(name)}/retire`, 'https://siem.example').pathname,
+      ).not.toContain(name);
+      expect(hostNameSchema.safeParse(name).success, name).toBe(false);
+      expect(hostCreateBodySchema.safeParse({ ...linux, name }).success, name).toBe(false);
+      expect(deviceCreateBodySchema.safeParse({ ...device, name }).success, name).toBe(false);
+      expect(ingestQuerySchema.safeParse({ source: 'linux_auth', host: name }).success).toBe(false);
+      // One that is there since before can still be named by a program that writes its address.
+      expect(hostNameParamsSchema.parse({ name })).toEqual({ name });
+    }
+    for (const name of ['...', 'a..b', '.a', 'web-01.', '-']) {
+      expect(hostNameSchema.parse(name)).toBe(name);
+      expect(
+        new URL(`/api/hosts/${encodeURIComponent(name)}`, 'https://siem.example').pathname,
+      ).toBe(`/api/hosts/${name}`);
     }
   });
 
