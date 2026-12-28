@@ -140,7 +140,8 @@ function readAccessLog(line: string, long: boolean): WebLine | string {
   return {
     ts,
     client: client.address,
-    user: absent(client.user),
+    // Apache writes a user that is empty as two quotes.
+    user: client.user === '""' ? undefined : absent(client.user),
     // The cut fell in the request when the quote that ends it is not there.
     request: parseRequestLine(request, cut && rest[request.length + 1] !== '"'),
     status: status === undefined ? undefined : Number(status),
