@@ -324,6 +324,13 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The paper is white, also for whoever asks for the backgrounds to be printed (S71). */
+  @media print {
+    body {
+      background: none;
+    }
+  }
+
   /* What logs say goes in this type. Its letters that are read from right to left move nothing
      that is around them (S55). */
   .font-mono {
@@ -362,6 +369,63 @@
     font-family: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
     font-size: 8.5pt;
     color: #56616f;
+  }
+}
+
+/* A heading of a report goes to the next page with what it introduces. Firefox does not know
+ * `break-after: avoid`, so on paper the heading also asks for room for a few lines under it,
+ * which it gives back (S71). It has to be a block: in a flex container the room stays. */
+@utility keep-with-next {
+  break-after: avoid;
+
+  @media print {
+    break-inside: avoid;
+
+    &::after {
+      content: '';
+      display: block;
+      height: 10rem;
+      margin-bottom: -10rem;
+    }
+  }
+}
+
+/* With the high contrast of Windows the system paints every fill, and what was pressed or where one
+ * is looks like the rest. It takes the colours that the system has for what is chosen (S72). Out of
+ * the layers, so that the fills of the utilities do not win. */
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [aria-current='step'],
+  a[aria-current='page'],
+  a[aria-current='true'] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+
+    &,
+    & * {
+      color: HighlightText;
+    }
+
+    & * {
+      background-color: transparent;
+    }
+  }
+
+  /* A row has marks of its own colours in it. */
+  tr[aria-selected='true'],
+  tr[aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  /* How far something is. */
+  [role='progressbar'] {
+    border: 1px solid;
+
+    & > * {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
   }
 }
 

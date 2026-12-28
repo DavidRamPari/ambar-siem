@@ -31,6 +31,11 @@ describe('an installation to which nothing has arrived', () => {
     expect(screen.queryByText(/how activity compares with before/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Time range' })).toBeNull();
     expect(list.getByRole('link', { name: /Open the demo/ })).toHaveAttribute('target', '_blank');
+    // Or with what one has, and nothing installed anywhere (S72).
+    expect(list.getByRole('link', { name: 'upload the logs of a machine' })).toHaveAttribute(
+      'href',
+      '/ingest',
+    );
     expect(await violations()).toEqual([]);
   });
 
@@ -50,6 +55,7 @@ describe('an installation to which nothing has arrived', () => {
     const said = await steps('Nothing has arrived yet');
     expect(said.getByText(/An administrator has to connect the first machine/)).toBeVisible();
     expect(said.queryByRole('list')).toBeNull();
+    expect(said.queryByRole('link', { name: 'upload the logs of a machine' })).toBeNull();
     // The form is not theirs either, whatever address they write.
     renderApp({ path: '/hosts?add', language: 'en', role: 'viewer' });
     await screen.findByRole('heading', { name: 'Hosts', level: 1 });

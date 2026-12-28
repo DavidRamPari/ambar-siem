@@ -240,7 +240,7 @@ function AttentionRow({
         to={`/alerts/${alert.id}`}
         className={clsx(
           'group -mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-control px-2 py-2.5 transition-[background-color,box-shadow] duration-150 ease-out [grid-template-areas:"level_time"_"title_title"_"meta_meta"] hover:bg-hover active:bg-pressed',
-          '@3xl:grid-cols-[7rem_minmax(0,1fr)_17rem_7.5rem] @3xl:[grid-template-areas:"level_title_meta_time"]',
+          '@3xl:grid-cols-[7rem_minmax(0,1fr)_16rem_8.5rem] @3xl:[grid-template-areas:"level_title_meta_time"]',
           fresh && 'bg-arrive shadow-[inset_3px_0_0_var(--c-info)]',
         )}
         data-fresh={fresh || undefined}
@@ -266,7 +266,7 @@ function AttentionRow({
         <time
           dateTime={at}
           title={format.dateTime(at)}
-          className="text-right text-small whitespace-nowrap text-muted [grid-area:time] @3xl:text-body"
+          className="text-right text-small whitespace-nowrap text-muted [grid-area:time] @3xl:text-body @3xl:text-balance @3xl:whitespace-normal"
         >
           {found ? t('alerts.found', { time: format.relative(found) }) : format.relative(at)}
         </time>

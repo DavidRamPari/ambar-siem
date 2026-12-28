@@ -250,7 +250,7 @@
       "remove": "Quitar",
       "removeLabel": "Quitar la llave de acceso \"{{name}}\"",
       "confirmRemove": "Sí, quitarla",
-      "confirmRemoveLabel": "Sí, quitar la llave de acceso \"{{name}}\"",
+      "confirmRemoveLabel": "Sí, quitarla: la llave de acceso \"{{name}}\"",
       "cannot": {
         "address": "No hay cuando esta página se abre con una dirección de números: una llave de acceso se crea para un nombre, como siem.empresa.lan.",
         "browser": "No hay en este navegador, o esta página no está abierta con HTTPS."
@@ -288,7 +288,7 @@
       "lastSeen": "Se usó {{when}}.",
       "current": "Esta",
       "end": "Cerrarla",
-      "endLabel": "Cerrar {{name}}, abierta desde el {{since}}",
+      "endLabel": "Cerrarla: {{name}}, abierta desde el {{since}}",
       "endOthers": "Cerrar todas menos esta"
     },
     "keys": {
@@ -332,9 +332,9 @@
       },
       "never": "Nunca",
       "end": "Terminarla",
-      "endLabel": "Terminar la clave \"{{name}}\"",
+      "endLabel": "Terminarla: la clave \"{{name}}\"",
       "confirmEnd": "Sí, terminarla",
-      "confirmEndLabel": "Sí, terminar la clave \"{{name}}\"",
+      "confirmEndLabel": "Sí, terminarla: la clave \"{{name}}\"",
       "empty": {
         "own": "Ningún programa tuyo tiene una clave",
         "everybody": "Nadie tiene una clave"
@@ -450,7 +450,7 @@
       "actions": "Acciones",
       "revoke": "Revocar",
       "confirmRevoke": "Confirmar revocación",
-      "confirmRevokeLabel": "Confirmar la revocación de \"{{label}}\"",
+      "confirmRevokeLabel": "Confirmar revocación: \"{{label}}\"",
       "cancel": "Cancelar",
       "emptyHint": "Crea uno por cada servidor o script que envía logs, para poder revocarlos por separado.",
       "loading": "Cargando tokens…",
@@ -1202,6 +1202,8 @@
       },
       "demo": "¿Quieres verlo lleno antes de conectar nada?",
       "demoLink": "Abre la demo, con datos inventados",
+      "or": "o",
+      "upload": "sube los logs de una máquina",
       "left_one": "Falta un paso",
       "left_other": "Faltan {{count}} pasos",
       "hide": "Ocultar"
@@ -2884,35 +2886,75 @@
   },
   "ingest": {
     "upload": {
-      "title": "Subir un archivo de log",
-      "file": "Archivo de log",
-      "limit": "Texto plano, una línea por evento, hasta 5 MB.",
+      "title": "Subir archivos de log",
+      "file": "Archivos de log",
+      "limit": "Texto de cualquier tamaño, también comprimido en .gz. Ámbar reconoce de qué log es cada uno.",
       "source": "Tipo de origen",
       "host": "Host",
-      "hostHint": "Se usa cuando una línea no indica su host (logs de acceso web).",
+      "hostHint": "Solo para las líneas que no dicen de qué máquina son.",
+      "hostNeeded": "Sus líneas no dicen de qué máquina son: escríbelo aquí.",
       "tz": "Zona horaria",
-      "tzHint": "Zona IANA para marcas de tiempo sin desfase, por ejemplo America/Lima.",
+      "tzHint": "La de esa máquina, para las horas que no dicen la suya. Por ejemplo, America/Lima.",
       "submit": "Subir",
       "sending": "Subiendo…",
-      "description": "El archivo pasa por el mismo análisis y la misma detección que los logs en vivo.",
-      "choose": "Elegir un archivo",
-      "noFile": "Aún no elegiste un archivo"
+      "description": "Los de una máquina, para ver qué encuentra Ámbar en ellos sin instalarle nada. Pasan por la misma detección que los logs en vivo.",
+      "choose": "Elegir archivos",
+      "submitMany_one": "Subir un archivo",
+      "submitMany_other": "Subir {{count}} archivos",
+      "goOn": "Seguir subiendo",
+      "stop": "Detener",
+      "meanwhile": "Puedes usar el resto del panel mientras tanto. Si cierras esta pestaña, lo que falta no se sube.",
+      "orDrop": "o suéltalos aquí"
+    },
+    "files": {
+      "title": "Archivos por subir",
+      "remove": "Quitar {{name}}",
+      "sourceOf": "De qué log es {{name}}",
+      "reading": "Reconociendo…",
+      "unknown": "No se reconoce: elige",
+      "waiting": "En espera",
+      "percent": "{{percent}} %",
+      "paused": "El servidor pidió esperar",
+      "halfway": "Se quedó en {{percent}} %",
+      "taken": "{{value}} líneas",
+      "before": "Ya subiste uno que empieza igual, {{date}}. Lo que se repita quedará dos veces.",
+      "otherLog": "Ninguna de sus primeras líneas es de este log. Elige otro tipo y súbelo otra vez.",
+      "useless": {
+        "unreadable": "No se pudo leer. Si es una carpeta, elige los archivos que tiene dentro.",
+        "empty": "Está vacío.",
+        "notText": "No es texto.",
+        "evtx": "Es un registro de Windows en su propio formato, que no es texto."
+      }
     },
     "errors": {
       "noFile": "Elige un archivo para subir.",
-      "tooLarge": "El archivo supera los 5 MB.",
       "host": "El host solo puede contener letras, dígitos, puntos, guiones bajos y guiones.",
+      "hostMissing": "Escribe de qué máquina es este log.",
       "tz": "Zona horaria desconocida.",
-      "read": "No se pudo leer el archivo."
+      "noSource": "Elige de qué log es cada archivo."
     },
     "result": {
-      "title": "Archivo procesado",
       "accepted": "Aceptadas: {{value}}",
       "rejected": "Rechazadas: {{value}}",
-      "alerts": "Alertas: {{value}}",
-      "duration": "Tiempo: {{value}}",
-      "rejections": "Primeras líneas rechazadas",
-      "line": "Línea {{line}}:"
+      "alerts": "Alertas nuevas: {{value}}",
+      "rejections": "Primeras líneas rechazadas de {{name}}",
+      "line": "Línea {{line}}:",
+      "title_one": "Archivo procesado",
+      "title_other": "{{count}} archivos procesados",
+      "period": "Son del {{from}} al {{to}}.",
+      "noAlerts": "Ninguna regla saltó con estas líneas.",
+      "demo": "Esta demo solo cuenta las líneas: no las analiza.",
+      "seeAlerts": "Ver las alertas de esas fechas",
+      "seeEvents": "Ver los eventos",
+      "oldAlerts": "Lo que encontraron las reglas se sumó a alertas que ya estaban abiertas.",
+      "soFar": "Lo que se subió hasta ahora"
+    },
+    "where": {
+      "title": "De dónde sacarlos",
+      "linux": "En una máquina Linux casi siempre están aquí. Los que terminan en .1 o en .2.gz son de días anteriores, y también sirven.",
+      "journal": "Si no hay auth.log, sus líneas están en el diario de systemd:",
+      "copy": "Para traerlos a esta computadora:",
+      "copyCommand": "scp 'usuario@servidor:/var/log/auth.log*' ."
     },
     "curl": {
       "title": "Enviar líneas desde un servidor",
@@ -2927,7 +2969,8 @@
       "file": "Archivo",
       "accepted": "Aceptadas",
       "rejected": "Rechazadas",
-      "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas"
+      "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas",
+      "eachLine": "Lo dice cada línea"
     }
   },
   "refusals": {
@@ -3231,7 +3274,7 @@
       "by": "{{when}}, por {{who}}",
       "back": "Alguien lo dio de baja, y después ha vuelto a enviar. Lo hace con una clave que no es solo suya, o alguien usa su nombre.",
       "waiting": "Volvió a la lista, y todavía no envía nada nuevo.",
-      "stepsOf": "Ver qué quitar de {{host}}",
+      "stepsOf": "Ver los pasos: qué quitar de {{host}}",
       "still": {
         "token": "La clave «{{label}}» sigue sirviendo, porque también es de otros. Si estaba en esta máquina, cámbiala en Seguridad.",
         "environment": "La clave del servidor, INGEST_TOKEN, sigue sirviendo. Si estaba en esta máquina, cámbiala.",
@@ -3335,7 +3378,7 @@
       "turnOn": "Encender",
       "turnOnName": "Encender {{name}}",
       "secret": "Reemplazar secreto",
-      "secretName": "Reemplazar el secreto de {{name}}",
+      "secretName": "Reemplazar secreto: {{name}}",
       "remove": "Eliminar",
       "removeName": "Eliminar {{name}}"
     },

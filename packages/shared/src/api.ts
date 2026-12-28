@@ -216,8 +216,26 @@ export const ingestSummarySchema = z.object({
   pending: z.number().int().min(0).default(0),
   /** Accepted events that arrived behind events already evaluated (ARCHITECTURE §6.2). */
   late: z.number().int().min(0).default(0),
+  /** When the first and the last of the accepted events were, by their own time; none, null. */
+  period: z.object({ from: z.iso.datetime(), to: z.iso.datetime() }).nullable().default(null),
 });
 export type IngestSummary = z.infer<typeof ingestSummarySchema>;
+
+/** The name of the file, which tells two servers that write the same line apart. */
+export const recognizeQuerySchema = z.object({ name: z.string().max(255).optional() });
+
+/** Which log a file is, by its first lines (S72). */
+export const recognizedLogSchema = z.object({
+  /** Null when nobody reads half of them. */
+  source: sourceTypeSchema.nullable(),
+  /** How many lines were looked at. */
+  lines: z.number().int().min(0),
+  /** How many of them are of that log. */
+  read: z.number().int().min(0),
+  /** When the first of those was, to send the oldest file first; without one, null. */
+  from: z.iso.datetime().nullable(),
+});
+export type RecognizedLog = z.infer<typeof recognizedLogSchema>;
 
 // ---------------------------------------------------------------------------
 // Events

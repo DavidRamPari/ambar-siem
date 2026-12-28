@@ -12,7 +12,9 @@ import { IS_DEMO } from '../demo/is-demo';
 import { useStatus } from '../features/health/hooks';
 import { inShort } from '../features/health/says';
 import { useFreshAlerts } from '../features/live/live-context';
+import { UploadsProvider } from '../features/ingest/UploadsProvider';
 import { LiveUpdates } from '../features/live/LiveUpdates';
+import { useKeepFocus } from '../lib/keep-focus';
 import { usePhone } from '../lib/media';
 import { TO_SEARCH } from '../lib/to-search';
 import { BOTTOM_ITEMS, MORE_ICON, useNewAlertCount, type NavItem } from './nav-items';
@@ -28,9 +30,11 @@ import { CountPill, RailFoot, RailNav } from './navigation';
 export function Layout() {
   return (
     <ToastProvider>
-      <LiveUpdates>
-        <Shell />
-      </LiveUpdates>
+      <UploadsProvider>
+        <LiveUpdates>
+          <Shell />
+        </LiveUpdates>
+      </UploadsProvider>
     </ToastProvider>
   );
 }
@@ -43,6 +47,7 @@ function Shell() {
   // back is at the top (S50b-09).
   const phone = usePhone();
   const actionsAtFoot = useMatch('/alerts/:id') !== null && phone;
+  useKeepFocus();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const shown = useRef(pathname);

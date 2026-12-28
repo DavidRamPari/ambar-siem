@@ -106,6 +106,7 @@ Sign in as admin / centinela-dev (development credentials).
 Abre <http://localhost:8080> e inicia sesión como `admin` con la contraseña `centinela-dev`. El idioma del panel se cambia en la barra lateral (Preferencias). Los datos terminan en la hora actual: elige **Últimos 7 días** para ver todos los escenarios. `--wait` solo termina cuando PostgreSQL y el servidor están sanos (con las migraciones aplicadas), así que nada compite con el arranque de la base de datos.
 
 - Si ejecutas la demostración otra vez, se niega a cargar una segunda copia. Para empezar de nuevo, borra la base de datos con `docker compose down -v` y repite los dos últimos comandos.
+- Para ver qué encuentra en logs tuyos, abre **Ingesta** y suéltalos ahí: un `auth.log`, el log de accesos de un servidor web, también rotados y comprimidos. En la máquina de donde salen no se instala nada.
 - Para ver llegar una alerta en vivo, deja el panel abierto y envía doce inicios de sesión SSH fallidos seguidos de uno exitoso desde la misma dirección:
 
   ```bash
@@ -210,7 +211,7 @@ Limitaciones conocidas, tomadas de los registros de decisiones de cada sesión:
 - **El ancho del eje de los gráficos** se estima a partir de la longitud de la etiqueta, no se mide ([S7b-15](docs/decisions/S7b.md)).
 - **Los usuarios de Windows** aparecen sin su dominio en la tabla de alertas; la página de la alerta muestra `DOMINIO\nombre` ([S7b-15](docs/decisions/S7b.md)).
 - **Un equipo Windows que escribe muchos eventos de golpe** puede perder algunos: Fluent Bit lee como mucho unos 700 de Sysmon por segundo, y lo que no lee a tiempo se pierde ([SECURITY.md](docs/SECURITY.md#hosts-and-their-fluent-bit-configuration), en inglés).
-- **Firefox y Safari** no se miraron con el diseño de hoy, solo Chromium ([S50-11](docs/decisions/S50.md)).
+- **Safari** en sí no se usó. El panel se usó en su motor, WebKitGTK 2.52, y en Firefox 162, los dos en Linux ([S71-01](docs/decisions/S71.md)).
 - El estado de detección está en un solo proceso ([modelo de amenazas](docs/THREAT_MODEL.md#residual-risks)).
 
 Próximos pasos: la [hoja de ruta](docs/ROADMAP.md) es el camino a la versión 1.0, y dice cómo va cada fase. Las dos primeras están cerradas: la ingesta real, con siete días de eventos reales en los que no faltó nada de lo que mandaron las dos máquinas ([notas de la 0.2](docs/releases/0.2.0.md)), y el almacenamiento y la búsqueda a escala, con tres meses de eventos generados de 35 hosts en una máquina pequeña ([notas de la 0.3](docs/releases/0.3.0.md)). La versión 0.4 trae lo que construyen las siguientes: una detección más fuerte, los casos y la respuesta, la instalación y su cuidado, y las formas de iniciar sesión ([notas de la 0.4](docs/releases/0.4.0.md)). Ninguna está cerrada, porque para eso hacen falta dos semanas en una red real y alguien de afuera que lo instale. Lo que no está construido es tener varias organizaciones en una sola instalación, y después viene una revisión que solo busque fallas.

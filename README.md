@@ -106,6 +106,7 @@ Sign in as admin / centinela-dev (development credentials).
 Open <http://localhost:8080> and sign in as `admin` with the password `centinela-dev`. The language of the dashboard is changed in the sidebar (Preferences). The data ends at the current hour: choose **Last 7 days** to see every scenario. `--wait` returns only when PostgreSQL and the server are healthy (migrations applied), so nothing races the database start-up.
 
 - Running the demo again refuses to load a second copy. To begin again, delete the database with `docker compose down -v` and repeat the last two commands.
+- To see what it finds in logs of your own, open **Ingest** and drop them there: an `auth.log`, the access log of a web server, also rotated and compressed. Nothing is installed on the machine that they come from.
 - To watch a live alert arrive, keep the dashboard open and send twelve failed SSH sign-ins followed by a successful one from the same address:
 
   ```bash
@@ -210,7 +211,7 @@ Known gaps, from the session decision records:
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).
 - **Windows users** appear without their domain in the alerts table; the alert page shows `DOMAIN\name` ([S7b-15](docs/decisions/S7b.md)).
 - **A Windows host that writes many events at once** can lose some: Fluent Bit reads some 700 of Sysmon a second at most, and what it does not read in time is lost ([SECURITY.md](docs/SECURITY.md#hosts-and-their-fluent-bit-configuration)).
-- **Firefox and Safari** were not looked at with the design of today, only Chromium ([S50-11](docs/decisions/S50.md)).
+- **Safari** itself was not used. The dashboard was used in its engine, WebKitGTK 2.52, and in Firefox 162, both on Linux ([S71-01](docs/decisions/S71.md)).
 - Detection state is in one process ([threat model](docs/THREAT_MODEL.md#residual-risks)).
 
 Next steps: the [roadmap](docs/ROADMAP.md) is the path to version 1.0, and says how far each phase is. The first two are closed: real ingestion, with seven days of real events in which nothing that the two machines sent was missing ([notes of 0.2](docs/releases/0.2.0.md)), and storage and search at scale, with three months of generated events of 35 hosts on one small machine ([notes of 0.3](docs/releases/0.3.0.md)). Version 0.4 has what the next ones build: stronger detection, cases and response, the installation and its care, and the ways of signing in ([notes of 0.4](docs/releases/0.4.0.md)). None of them is closed, because that asks for two weeks in a real network and for somebody from outside who installs it. What is not built is several organizations in one installation, and after it comes a review that only looks for flaws.

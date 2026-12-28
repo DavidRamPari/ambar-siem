@@ -10,7 +10,7 @@
  */
 import { deviceCreateBodySchema, type Device, type DeviceList } from '@centinela/shared';
 import { CircleCheck, Plus } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { DescriptionList } from '../../components/ui/DescriptionList';
@@ -37,14 +37,11 @@ import { useCreateDevice, useDevices, useHosts, useUpdateDevice } from './hooks'
 
 export function AddDeviceForm({
   again = '',
-  choice,
   onCancel,
   onAdded,
 }: {
   /** The name of one that was retired and is back (S67). */
   again?: string | undefined;
-  /** What is above in both forms: which system it is. */
-  choice: ReactNode;
   onCancel: () => void;
   onAdded: (device: Device) => void;
 }) {
@@ -73,8 +70,6 @@ export function AddDeviceForm({
   });
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
-      <p className="text-small text-muted">{t('hosts.device.description')}</p>
-      {choice}
       <DeviceFields
         draft={draft}
         onChange={(change: Partial<DeviceDraft>) => setDraft({ ...draft, ...change })}

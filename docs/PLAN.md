@@ -78,6 +78,8 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S68 | The web log that each one has | S1, S14, S54, S67 | done (PR #113) |
 | S69 | Nothing hides beside something long | S11, S14b, S54, S68 | done (PR #114) |
 | S70 | A long text is read whole | S13, S30, S69 | done (PR #115) |
+| S71 | The other browsers | S50, S54, S67 | done (PR #119) |
+| S72 | The logs that one already has | S1, S50, S71 | done (PR #120) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1966,3 +1968,57 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - A request to Caddy with 40,000 characters before the attack raises the alert of what was not read.
 - The page of an event with a script of 20,000 characters is read with a keyboard, with a screen reader and on a phone.
 - No gate drops.
+
+## S71 — The other browsers
+
+**Depends on.** S50, whose design it looks at, S54, whose reports it prints, and S67, whose drawer of a host it changes ([decisions/S71.md](decisions/S71.md)).
+
+**Owns.** `packages/web/src/lib/keep-focus.ts`, `packages/web/src/components/ui/`, `packages/web/src/pages/IngestPage.tsx`, `packages/web/src/features/reports/Sheet.tsx`, and `docs/decisions/S71.md`.
+
+**Goal.** Whoever opens the dashboard does so in the browser that they have, with a mouse, with a keyboard or with their voice.
+
+**Build.**
+
+1. Every page, and the work of a person from the beginning to the end, in Firefox and in the engine of Safari.
+2. The name of each button with what is written on it, and its size.
+3. The focus in the place where one was, when what had it is gone.
+4. The upload of a file, without a machine and an hour that nobody wrote.
+5. The two reports on paper, from any browser.
+
+**Acceptance.**
+
+- No page and no drawer has a violation of WCAG 2.2 A or AA in either browser, contrast and sizes included.
+- No button that is pressed with the keyboard leaves the focus nowhere.
+- The log of a web server is not sent without the machine that it is of.
+- No heading of a report is the last thing of a page in Firefox, nor in Chromium.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S71.** Safari itself, and Firefox on a phone.
+
+## S72 — The logs that one already has
+
+**Depends on.** S1, whose upload it uses, S50, whose page it changes, and S71 ([decisions/S72.md](decisions/S72.md)).
+
+**Owns.** `packages/server/src/ingest/recognize.ts`, `packages/web/src/features/ingest/`, `packages/web/src/pages/IngestPage.tsx`, and `docs/decisions/S72.md`.
+
+**Goal.** Whoever has the logs of a machine sees what Ámbar finds in them, without installing anything on it and without knowing what they are called here.
+
+**Build.**
+
+1. As many files as somebody chooses or drops, of any size, compressed or not, sent in pieces of whole lines.
+2. Which log each one is, said by the parsers from its first lines.
+3. The oldest first, because the rules look at what happened in order.
+4. How far it is, a way to stop it, and to go on from there.
+5. From when to when it was, and the way to its alerts and its events.
+
+**Acceptance.**
+
+- The samples that real servers wrote, and every file of the demonstration, are recognized; a letter, a table and other JSON are not.
+- A file of 57 MB that is stopped halfway and goes on leaves in the database as many events as it has lines.
+- Nothing is sent twice when a piece fails, and the number of a refused line is the one that it has in the file.
+- The page works in Firefox and in the engine of Safari, without a violation of WCAG 2.2 A or AA.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S72.** The `.evtx` files of Windows, and the export of Microsoft 365.

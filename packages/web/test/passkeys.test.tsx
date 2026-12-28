@@ -239,7 +239,9 @@ describe('one’s own passkeys', () => {
     await user.click(
       await own.findByRole('button', { name: 'Remove the passkey "Office laptop"' }),
     );
-    await user.click(own.getByRole('button', { name: 'Yes, remove the passkey "Office laptop"' }));
+    await user.click(
+      own.getByRole('button', { name: 'Yes, remove it: the passkey "Office laptop"' }),
+    );
     await waitFor(() => expect(own.queryByText('Office laptop')).not.toBeInTheDocument());
   });
 
@@ -283,7 +285,9 @@ describe('where one’s own account is open', () => {
     expect(await open.findByText('This one')).toBeVisible();
     expect(open.getByText('Safari on iPhone')).toBeVisible();
     expect(open.getByText(/from 198\.51\.100\.44\. With a passkey\.$/)).toBeVisible();
-    await user.click(open.getByRole('button', { name: /^Close Safari on iPhone, open since / }));
+    await user.click(
+      open.getByRole('button', { name: /^Close it: Safari on iPhone, open since / }),
+    );
     await waitFor(() => expect(open.queryByText('Safari on iPhone')).not.toBeInTheDocument());
     // With one alone its own button is enough.
     expect(open.queryByRole('button', { name: 'Close all but this one' })).not.toBeInTheDocument();
