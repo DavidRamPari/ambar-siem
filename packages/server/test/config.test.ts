@@ -170,7 +170,7 @@ describe('loadConfig', () => {
     expect(loadConfig({})).toMatchObject({
       rateLimits: {
         ingest: { windowMs: 60_000, limit: 120 },
-        upload: { windowMs: 60_000, limit: 30 },
+        upload: { windowMs: 60_000, limit: 120 },
         auth: { windowMs: 60_000, limit: 30 },
       },
       login: { maxFailures: 5, lockoutMs: 15 * 60_000 },
