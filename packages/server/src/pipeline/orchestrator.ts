@@ -17,7 +17,7 @@
  */
 import { performance } from 'node:perf_hooks';
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { MAX_MESSAGE_LENGTH, type Alert, type NormalizedEvent } from '@centinela/shared';
+import type { Alert, NormalizedEvent } from '@centinela/shared';
 import { z } from 'zod';
 import { SeenNames } from '../context/seen.js';
 import { createEventIds, type EventIds } from './event-ids.js';
@@ -644,9 +644,7 @@ export function createOrchestrator(
   async function onlyNew(parsed: Parsed[], summary: IngestResult, state: CallState) {
     const { before } = state;
     if (before === null || eventStore.timesStored === undefined) return parsed;
-    // One that was cut can be another with the same beginning.
-    const whole = parsed.filter(({ item }) => item.event.message.length < MAX_MESSAGE_LENGTH);
-    const unasked = whole
+    const unasked = parsed
       .map(({ item }) => item.event)
       .filter((event) => !state.stored.has(saidBy(event)));
     const found = await eventStore.timesStored(unasked, before);

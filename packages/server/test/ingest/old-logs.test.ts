@@ -81,19 +81,9 @@ describe('a file that is uploaded again', () => {
     // Six wrong passwords are not a brute force. Twelve would be.
     const lines = failures(6, THEN, ip);
     const first = await upload(lines);
-    expect(said(first)).toEqual({
-      accepted: 6,
-      repeated: 0,
-      alertsCreated: 0,
-      alertsUpdated: 0,
-    });
+    expect(said(first)).toEqual({ accepted: 6, repeated: 0, alertsCreated: 0, alertsUpdated: 0 });
     const again = await upload(lines);
-    expect(said(again)).toEqual({
-      accepted: 0,
-      repeated: 6,
-      alertsCreated: 0,
-      alertsUpdated: 0,
-    });
+    expect(said(again)).toEqual({ accepted: 0, repeated: 6, alertsCreated: 0, alertsUpdated: 0 });
     // It still says from when to when it is, to go to its events.
     expect(again.period).toEqual({ from: at(THEN), to: at(THEN + 5 * 4_000) });
     expect(first.period).toEqual(again.period);
@@ -106,11 +96,7 @@ describe('a file that is uploaded again', () => {
     const lines = failures(12, THEN, ip);
     await upload(lines.slice(0, 7));
     const grown = await upload(lines);
-    expect(said(grown)).toMatchObject({
-      accepted: 5,
-      repeated: 7,
-      alertsCreated: 1,
-    });
+    expect(said(grown)).toMatchObject({ accepted: 5, repeated: 7, alertsCreated: 1 });
     expect(await stored(ip)).toBe(12);
     expect(await alertsOf(ip)).toEqual([[at(THEN), at(THEN + 9 * 4_000), 1]]);
   });
@@ -124,10 +110,7 @@ describe('a file that is uploaded again', () => {
       .type('text/plain')
       .send(lines.slice(5).join('\n'))
       .expect(200);
-    expect(said(await upload(lines))).toMatchObject({
-      accepted: 5,
-      repeated: 3,
-    });
+    expect(said(await upload(lines))).toMatchObject({ accepted: 5, repeated: 3 });
     expect(await stored(ip)).toBe(8);
     // Whoever sends by itself is taken at its word: a machine writes a line twice when it was so.
     const answer = await request(app)
@@ -151,16 +134,9 @@ describe('a file that is uploaded again', () => {
       [web, 'nginx_access', { host: 'bastion-02' }],
       [ssh, 'linux_auth', { tz: 'America/Lima' }],
     ] as const) {
-      expect(said(await upload([line], { source }))).toMatchObject({
-        accepted: 1,
-        repeated: 0,
-      });
-      expect(said(await upload([line], { source, ...more }))).toMatchObject({
-        accepted: 1,
-      });
-      expect(said(await upload([line], { source, ...more }))).toMatchObject({
-        repeated: 1,
-      });
+      expect(said(await upload([line], { source }))).toMatchObject({ accepted: 1, repeated: 0 });
+      expect(said(await upload([line], { source, ...more }))).toMatchObject({ accepted: 1 });
+      expect(said(await upload([line], { source, ...more }))).toMatchObject({ repeated: 1 });
     }
     expect([await stored('203.0.113.13'), await stored('203.0.113.14')]).toEqual([2, 2]);
   });
@@ -177,18 +153,9 @@ describe('a line that a log has several times in a second', () => {
 
   it('is there as many times, and again only when a file has it more', async () => {
     const ip = '203.0.113.20';
-    expect(said(await upload(same(ip, 3), web))).toMatchObject({
-      accepted: 3,
-      repeated: 0,
-    });
-    expect(said(await upload(same(ip, 3), web))).toMatchObject({
-      accepted: 0,
-      repeated: 3,
-    });
-    expect(said(await upload(same(ip, 5), web))).toMatchObject({
-      accepted: 2,
-      repeated: 3,
-    });
+    expect(said(await upload(same(ip, 3), web))).toMatchObject({ accepted: 3, repeated: 0 });
+    expect(said(await upload(same(ip, 3), web))).toMatchObject({ accepted: 0, repeated: 3 });
+    expect(said(await upload(same(ip, 5), web))).toMatchObject({ accepted: 2, repeated: 3 });
     expect(await stored(ip)).toBe(5);
   });
 
@@ -198,43 +165,30 @@ describe('a line that a log has several times in a second', () => {
     expect(first.began).not.toBeNull();
     // Each piece after the first says where that one began.
     const since = { ...web, since: first.began ?? '' };
-    expect(said(await upload(same(ip, 2), since))).toMatchObject({
-      accepted: 2,
-      repeated: 0,
-    });
-    expect(said(await upload(same(ip, 1), since))).toMatchObject({
-      accepted: 1,
-      repeated: 0,
-    });
+    expect(said(await upload(same(ip, 2), since))).toMatchObject({ accepted: 2, repeated: 0 });
+    expect(said(await upload(same(ip, 1), since))).toMatchObject({ accepted: 1, repeated: 0 });
     // The answer to the last one was lost on its way: sent again without that, it is there.
-    expect(said(await upload(same(ip, 1), web))).toMatchObject({
-      accepted: 0,
-      repeated: 1,
-    });
+    expect(said(await upload(same(ip, 1), web))).toMatchObject({ accepted: 0, repeated: 1 });
     expect(await stored(ip)).toBe(5);
   });
 
   it('is there as many times in a file of several batches', async () => {
     const ip = '203.0.113.22';
     // A batch is of a thousand lines: the second one has more of the same.
-    expect(said(await upload(same(ip, 2_500), web))).toMatchObject({
-      accepted: 2_500,
-    });
+    expect(said(await upload(same(ip, 2_500), web))).toMatchObject({ accepted: 2_500 });
     expect(said(await upload(same(ip, 2_501), web))).toMatchObject({
       accepted: 1,
       repeated: 2_500,
     });
   });
 
-  it('is another when it was cut, for what it had after that is not known', async () => {
+  it('is there as many times when it is longer than what is kept of one', async () => {
     const ip = '203.0.113.23';
     const [line = ''] = same(ip, 1);
-    const long = line.replace('/icon', `/${'a'.repeat(9_000)}`);
-    expect(said(await upload([long], web))).toMatchObject({ accepted: 1 });
-    expect(said(await upload([long], web))).toMatchObject({
-      accepted: 1,
-      repeated: 0,
-    });
+    // They are another after what is kept, where nothing is left to tell them apart.
+    const long = ['b', 'c'].map((end) => line.replace('/icon', `/${'a'.repeat(9_000)}${end}`));
+    expect(said(await upload(long, web))).toMatchObject({ accepted: 2, repeated: 0 });
+    expect(said(await upload(long, web))).toMatchObject({ accepted: 0, repeated: 2 });
   });
 });
 
@@ -275,12 +229,7 @@ describe('who is told of what an upload finds', () => {
   it('is nobody else when it is of long ago, and everybody when it is of now', async () => {
     await insertDestination(
       db.pool,
-      {
-        id: crypto.randomUUID(),
-        kind: 'webhook',
-        summaryDay: null,
-        now: new Date(),
-      },
+      { id: crypto.randomUUID(), kind: 'webhook', summaryDay: null, now: new Date() },
       {
         name: 'one',
         settings: {},
