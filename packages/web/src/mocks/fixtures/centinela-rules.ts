@@ -112,7 +112,7 @@ export const CENTINELA_FIXTURE_RULES: CentinelaFixtureRule[] = [
     id: '00628cb9-34ac-4c3e-9bf0-decb6f84701f',
     name: 'centinela-user-added-to-privileged-group',
     title: 'User added to a privileged group',
-    description: 'A user was added to sudo, wheel, adm or root.',
+    description: 'A user was added to sudo, wheel or root.',
     level: 'medium',
     tags: ['attack.persistence', 'attack.t1098'],
     logsource: { product: 'linux', service: 'auth' },
