@@ -86,13 +86,13 @@ export function FirstSteps({ status }: { status: Status }) {
                   </p>
                 </div>
                 {done ? null : step === 'retention' ? (
-                  <span className="inline-flex min-h-6 items-center">
+                  <span className="inline-flex min-h-7 items-center">
                     <ExternalLink href={settingsGuide(i18n.resolvedLanguage)}>
                       {t('overview.steps.retention.action')}
                     </ExternalLink>
                   </span>
                 ) : (
-                  <Link to={WHERE[step]} className={`inline-flex min-h-6 items-center ${LINK}`}>
+                  <Link to={WHERE[step]} className={`inline-flex min-h-7 items-center ${LINK}`}>
                     {t(`overview.steps.${step}.action`)}
                   </Link>
                 )}
@@ -129,7 +129,7 @@ export function StepsLeft({ status }: { status: Status }) {
       </h2>
       <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
         {left.map(({ step }) => (
-          <li key={step} className="inline-flex min-h-6 items-center">
+          <li key={step} className="inline-flex min-h-7 items-center">
             {step === 'retention' ? (
               <ExternalLink href={settingsGuide(i18n.resolvedLanguage)}>
                 {t('overview.steps.retention.short')}
@@ -148,7 +148,7 @@ export function StepsLeft({ status }: { status: Status }) {
           writeStorage(HIDDEN, 'yes');
           setHidden(true);
         }}
-        className="inline-flex min-h-6 items-center gap-1 text-small text-muted hover:text-fg"
+        className="inline-flex min-h-7 items-center gap-1 text-small text-muted hover:text-fg"
       >
         <X aria-hidden="true" strokeWidth={2} className="size-3.5" />
         {t('overview.steps.hide')}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   RANGE_PRESETS,
   fromLocalInput,
+  rangeQuery,
   toLocalInput,
   type RangePreset,
   type TimeRange,
@@ -41,6 +42,9 @@ export function TimeRangeSelect({ value, onChange, compact = false }: TimeRangeS
           const next = event.target.value;
           if (next === 'custom') {
             setCustom(true);
+            // From where the period on the page starts: an empty field looks like a date in
+            // Safari, which writes today's in grey (S71).
+            if (from === '') setFrom(toLocalInput(rangeQuery(value).from));
             return;
           }
           setCustom(false);

@@ -66,12 +66,12 @@ describe('the keys of one’s own programs', () => {
     renderApp({ path: '/account', language: 'en' });
     expect((await rowOf('First try')).getByText('Its days are over')).toBeVisible();
     const row = await rowOf('Weekly report');
-    await user.click(row.getByRole('button', { name: 'End the key "Weekly report"' }));
-    await user.click(row.getByRole('button', { name: 'Yes, end the key "Weekly report"' }));
+    await user.click(row.getByRole('button', { name: 'End it: the key "Weekly report"' }));
+    await user.click(row.getByRole('button', { name: 'Yes, end it: the key "Weekly report"' }));
     await waitFor(async () =>
       expect((await rowOf('Weekly report')).getByText('Ended')).toBeVisible(),
     );
-    expect(screen.queryByRole('button', { name: /^End the key/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^End it/ })).not.toBeInTheDocument();
   });
 
   it('ask for a code of whoever has the second factor', async () => {
@@ -128,8 +128,8 @@ describe('the keys of everybody', () => {
     renderApp({ path: '/security', language: 'en' });
     const row = await rowOf('Ticketing');
     expect(row.getByText('ana.torres')).toBeVisible();
-    await user.click(row.getByRole('button', { name: 'End the key "Ticketing"' }));
-    await user.click(row.getByRole('button', { name: 'Yes, end the key "Ticketing"' }));
+    await user.click(row.getByRole('button', { name: 'End it: the key "Ticketing"' }));
+    await user.click(row.getByRole('button', { name: 'Yes, end it: the key "Ticketing"' }));
     await waitFor(async () => expect((await rowOf('Ticketing')).getByText('Ended')).toBeVisible());
     const log = await screen.findByRole('table', { name: 'Audit log' });
     expect(await within(log).findByText('Key for a program ended')).toBeVisible();

@@ -78,6 +78,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S68 | The web log that each one has | S1, S14, S54, S67 | done (PR #113) |
 | S69 | Nothing hides beside something long | S11, S14b, S54, S68 | done (PR #114) |
 | S70 | A long text is read whole | S13, S30, S69 | done (PR #115) |
+| S71 | The other browsers | S50, S54, S67 | done (PR #119) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -1966,3 +1967,30 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - A request to Caddy with 40,000 characters before the attack raises the alert of what was not read.
 - The page of an event with a script of 20,000 characters is read with a keyboard, with a screen reader and on a phone.
 - No gate drops.
+
+## S71 — The other browsers
+
+**Depends on.** S50, whose design it looks at, S54, whose reports it prints, and S67, whose drawer of a host it changes ([decisions/S71.md](decisions/S71.md)).
+
+**Owns.** `packages/web/src/lib/keep-focus.ts`, `packages/web/src/components/ui/`, `packages/web/src/pages/IngestPage.tsx`, `packages/web/src/features/reports/Sheet.tsx`, and `docs/decisions/S71.md`.
+
+**Goal.** Whoever opens the dashboard does so in the browser that they have, with a mouse, with a keyboard or with their voice.
+
+**Build.**
+
+1. Every page, and the work of a person from the beginning to the end, in Firefox and in the engine of Safari.
+2. The name of each button with what is written on it, and its size.
+3. The focus in the place where one was, when what had it is gone.
+4. The upload of a file, without a machine and an hour that nobody wrote.
+5. The two reports on paper, from any browser.
+
+**Acceptance.**
+
+- No page and no drawer has a violation of WCAG 2.2 A or AA in either browser, contrast and sizes included.
+- No button that is pressed with the keyboard leaves the focus nowhere.
+- The log of a web server is not sent without the machine that it is of.
+- No heading of a report is the last thing of a page in Firefox, nor in Chromium.
+- Every text in English and Spanish.
+- No gate drops.
+
+**Not in S71.** Safari itself, and Firefox on a phone.

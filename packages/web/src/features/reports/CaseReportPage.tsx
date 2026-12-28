@@ -13,6 +13,7 @@ import {
   type KnownThreat,
   type NormalizedEvent,
 } from '@centinela/shared';
+import { clsx } from 'clsx';
 import { ChevronRight, Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -203,7 +204,7 @@ function CaseSheet({ report }: { report: CaseReport }) {
           </p>
         ) : null}
       </SheetSection>
-      <SheetSection title={t('reports.case.evidence')}>
+      <SheetSection title={t('reports.case.evidence')} together>
         <EvidenceFile evidence={evidence} number={found.number} />
       </SheetSection>
       <RulesBy rules={detections} />
@@ -330,7 +331,13 @@ function Found({ detection }: { detection: Detection }) {
   const [first, second, ...last] = events;
   const more = kept - events.length;
   return (
-    <li className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0">
+    // One with a few events goes whole: a single line of it was left alone on the next page.
+    <li
+      className={clsx(
+        'border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0',
+        events.length <= 3 && 'break-inside-avoid',
+      )}
+    >
       <div className="break-inside-avoid">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <SheetHeading below={2} className="min-w-0 font-bold break-words text-fg">

@@ -41,7 +41,7 @@ export function ValueButtons({
         title={label}
         onClick={() => onSearch(editor.toggle(field, value, kind))}
         className={clsx(
-          'grid size-6 place-items-center rounded-control transition-colors duration-100 active:bg-pressed',
+          'grid size-7 place-items-center rounded-control transition-colors duration-100 active:bg-pressed',
           pressed
             ? 'bg-selected text-accent-text ring-1 ring-accent-edge ring-inset'
             : 'text-muted hover:bg-hover hover:text-fg',

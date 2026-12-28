@@ -1,4 +1,9 @@
-import { SOURCE_TYPES, uploadQuerySchema, type SourceType } from '@centinela/shared';
+import {
+  SOURCE_TYPES,
+  WEB_LOG_SOURCES,
+  uploadQuerySchema,
+  type SourceType,
+} from '@centinela/shared';
 import { FileText, Upload } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,25 +25,16 @@ import { useFormat } from '../lib/format';
 import { useRefusal } from '../lib/refusal';
 import { useSingleFlight } from '../lib/single-flight';
 import { useDocumentTitle } from '../lib/document-title';
+import { ownTimeZone } from '../lib/time-zone';
 
 /** Same limit as the server (ARCHITECTURE §9, §12): checked before reading the file. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
-const DEFAULT_HOST: Readonly<Record<SourceType, string>> = {
-  linux_auth: 'bastion-01',
-  nginx_access: 'web-01',
-  apache_access: 'intranet-01',
-  caddy_access: 'web-01',
-  traefik_access: 'web-01',
-  sysmon: 'ws-0142',
-  windows_event: 'ws-0142',
-  syslog: 'db-01',
-  fortigate: 'fw-01',
-  mikrotik: 'router-01',
-  sysmon_linux: 'app-01',
-  journald: 'app-01',
-  m365_audit: 'm365-andes',
-};
+/**
+ * The logs whose lines do not say which machine they are of, so whoever uploads one has to. In
+ * the others the line says it, and what is written here is for the ones that do not (S71).
+ */
+const NAMELESS: ReadonlySet<SourceType> = new Set([...WEB_LOG_SOURCES, 'm365_audit']);
 
 /**
  * Ingest, direction D (S50): the upload and the curl example side by side, the result of
@@ -82,9 +78,10 @@ function UploadCard({
   const fileInputId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState<SourceType>('linux_auth');
-  const [host, setHost] = useState(DEFAULT_HOST.linux_auth);
-  const [tz, setTz] = useState('UTC');
+  const [host, setHost] = useState('');
+  const [tz, setTz] = useState(ownTimeZone);
   const [formError, setFormError] = useState<string | null>(null);
+  const nameless = NAMELESS.has(source);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -99,7 +96,12 @@ function UploadCard({
       setFormError(t('ingest.errors.tooLarge'));
       return;
     }
-    const query = uploadQuerySchema.safeParse({ source, host, tz });
+    const named = host.trim();
+    if (named === '' && nameless) {
+      setFormError(t('ingest.errors.hostMissing'));
+      return;
+    }
+    const query = uploadQuerySchema.safeParse({ source, tz, ...(named && { host: named }) });
     if (!query.success) {
       const field = String(query.error.issues[0]?.path[0] ?? '');
       setFormError(field === 'tz' ? t('ingest.errors.tz') : t('ingest.errors.host'));
@@ -122,7 +124,7 @@ function UploadCard({
               at: new Date().toISOString(),
               fileName: file.name.slice(0, 255),
               source: params.source,
-              host: params.host,
+              host: named,
               summary,
             });
           },
@@ -166,15 +168,16 @@ function UploadCard({
             {t('ingest.upload.limit')}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* The whole width: cut short, four of the logs of web servers read the same. */}
           <SelectField
+            className="sm:col-span-2"
             label={t('ingest.upload.source')}
             value={source}
             onChange={(event) => {
               const next =
                 SOURCE_TYPES.find((value) => value === event.target.value) ?? 'linux_auth';
               setSource(next);
-              setHost(DEFAULT_HOST[next]);
             }}
             options={SOURCE_TYPES.map((value) => ({ value, label: t(`sources.${value}`) }))}
           />
@@ -184,7 +187,8 @@ function UploadCard({
             onChange={(event) => setHost(event.target.value)}
             maxLength={255}
             spellCheck={false}
-            hint={t('ingest.upload.hostHint')}
+            required={nameless}
+            hint={t(nameless ? 'ingest.upload.hostNeeded' : 'ingest.upload.hostHint')}
           />
           <TextField
             label={t('ingest.upload.tz')}
@@ -263,7 +267,7 @@ function CurlCard() {
   const { t } = useTranslation();
   const origin = window.location.origin;
   const command = [
-    `curl -X POST "${origin}/api/ingest?source=linux_auth&host=bastion-01&tz=America/Lima" \\`,
+    `curl -X POST "${origin}/api/ingest?source=linux_auth&tz=${ownTimeZone()}" \\`,
     '  -H "Authorization: Bearer $INGEST_TOKEN" \\',
     '  -H "Content-Type: text/plain" \\',
     '  --data-binary @/var/log/auth.log',
@@ -319,7 +323,7 @@ function HistoryCard({ history }: { history: UploadRecord[] }) {
     {
       id: 'host',
       header: t('ingest.upload.host'),
-      cell: (record) => <span className="font-mono text-small">{record.host}</span>,
+      cell: (record) => <HostOf record={record} />,
       className: 'hidden @xl:table-cell',
     },
     {
@@ -363,6 +367,16 @@ function HistoryCard({ history }: { history: UploadRecord[] }) {
   );
 }
 
+/** The machine that was written for a file, or that its lines say theirs. */
+function HostOf({ record }: { record: UploadRecord }) {
+  const { t } = useTranslation();
+  return record.host === '' ? (
+    <span className="text-small text-muted">{t('ingest.history.eachLine')}</span>
+  ) : (
+    <span className="font-mono text-small">{record.host}</span>
+  );
+}
+
 function HistoryRow({ record }: { record: UploadRecord }): ReactNode {
   const { t } = useTranslation();
   const format = useFormat();
@@ -376,7 +390,7 @@ function HistoryRow({ record }: { record: UploadRecord }): ReactNode {
         })}
       </span>
       <span className="text-small text-muted">
-        {t(`sources.${record.source}`)}, <span className="font-mono">{record.host}</span>
+        {t(`sources.${record.source}`)}, <HostOf record={record} />
       </span>
       <time dateTime={record.at} className="text-small text-muted">
         {format.dateTime(record.at)}
