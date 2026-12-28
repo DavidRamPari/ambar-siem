@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { ALERT_DEPENDENT_KEYS } from '../../api/hooks';
 import { useToasts } from '../../components/ui/toast-context';
 import { readShown } from '../../lib/hidden-characters';
+import { useUploads } from '../ingest/uploads-context';
 import { useTitles } from '../rules/titles';
 import {
   FRESH_ALERT_MS,
@@ -40,9 +41,11 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   // Latest callbacks without reconnecting when they change identity.
   const titles = useTitles();
-  const latest = useRef({ push, t, titles });
+  // The alerts of a file that is being uploaded can be a hundred, and its result counts them (S72).
+  const quiet = useUploads().phase !== 'idle';
+  const latest = useRef({ push, t, titles, quiet });
   useEffect(() => {
-    latest.current = { push, t, titles };
+    latest.current = { push, t, titles, quiet };
   });
 
   useEffect(() => {
@@ -118,6 +121,7 @@ export function LiveUpdates({ children }: { children: ReactNode }) {
           refresh();
           if (type === 'alert.created') {
             markFresh(alert.data.id);
+            if (latest.current.quiet) return;
             latest.current.push({
               title: latest.current.t('live.newAlert'),
               description: latest.current.titles.ofAlert(alert.data),

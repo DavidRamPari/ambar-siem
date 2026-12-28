@@ -73,6 +73,7 @@ export const MOCK_ROLE_OF: Readonly<Record<Exclude<Role, 'viewer'>, readonly str
     'DELETE /api/searches/:id',
     'GET /api/events/export',
     'POST /api/ingest/upload',
+    'POST /api/ingest/recognize',
     'POST /api/archive/restore',
     'POST /api/archive/release',
     'GET /api/rules/new',

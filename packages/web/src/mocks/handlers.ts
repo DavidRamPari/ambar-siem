@@ -19,6 +19,8 @@ import {
   uuidParamsSchema,
   type HealthResponse,
   type IngestSummary,
+  type RecognizedLog,
+  type SourceType,
   type InShortResponse,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
@@ -61,6 +63,44 @@ import {
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
+/** What a line of some logs looks like, for the mock to say which one a file is (S72). */
+const LOOKS: ReadonlyArray<readonly [SourceType, RegExp]> = [
+  ['sysmon', /^\{.*Microsoft-Windows-Sysmon/],
+  ['windows_event', /^\{.*"(EventID|event_id)"/],
+  ['m365_audit', /^\{.*"Workload"/],
+  ['journald', /^\{.*"__REALTIME_TIMESTAMP"/],
+  ['nginx_access', /^\S+ \S+ \S+ \[[^\]]+\] "/],
+  ['syslog', /^<\d+>/],
+  ['linux_auth', /^(\d{4}-\d\d-\d\dT\S+|[A-Z][a-z]{2} [ \d]\d [\d:]{8}) \S+ [^:]+: /],
+];
+
+/** When the lines that carry a whole date were. */
+function periodOf(lines: readonly string[]): IngestSummary['period'] {
+  const times = lines
+    .map((line) => Date.parse(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/.exec(line)?.[0] ?? ''))
+    .filter((time) => !Number.isNaN(time))
+    .sort((a, b) => a - b);
+  const [first, last] = [times[0], times.at(-1)];
+  return first === undefined || last === undefined
+    ? null
+    : { from: new Date(first).toISOString(), to: new Date(last).toISOString() };
+}
+
+export function mockRecognize(text: string): RecognizedLog {
+  const lines = text.split('\n').filter((line) => line.trim() !== '');
+  const [source] =
+    LOOKS.find(([, look]) => 2 * lines.filter((line) => look.test(line)).length > lines.length) ??
+    [];
+  return source === undefined
+    ? { source: null, lines: lines.length, read: 0, from: null }
+    : {
+        source,
+        lines: lines.length,
+        read: lines.length,
+        from: periodOf(lines)?.from ?? null,
+      };
+}
+
 /** Mock "parser": counts lines that look like the chosen source, rejects the rest. */
 export function mockIngest(source: string, text: string): IngestSummary {
   const started = performance.now();
@@ -80,14 +120,14 @@ export function mockIngest(source: string, text: string): IngestSummary {
             : source === 'sysmon_linux'
               ? (line: string) => line.includes('<Event>')
               : (line: string) => /^\S+ \S+ \S+ \[[^\]]+\] "/.test(line);
-  let accepted = 0;
+  const taken: string[] = [];
   let rejected = 0;
   const rejections: IngestSummary['rejections'] = [];
   lines.forEach((raw, index) => {
     const line = raw.replace(/\r$/, '');
     if (line.trim() === '') return;
     if (looksValid(line)) {
-      accepted += 1;
+      taken.push(line);
     } else {
       rejected += 1;
       if (rejections.length < 20) {
@@ -99,7 +139,7 @@ export function mockIngest(source: string, text: string): IngestSummary {
     }
   });
   return {
-    accepted,
+    accepted: taken.length,
     rejected,
     rejections,
     alertsCreated: 0,
@@ -107,6 +147,7 @@ export function mockIngest(source: string, text: string): IngestSummary {
     durationMs: Math.round((performance.now() - started) * 100) / 100,
     pending: 0,
     late: 0,
+    period: periodOf(taken),
   };
 }
 
@@ -257,6 +298,10 @@ export function createHandlers(getDb: () => MockDb) {
     }),
 
     http.get('/api/coverage', () => HttpResponse.json(MOCK_COVERAGE)),
+
+    http.post('/api/ingest/recognize', async ({ request }) =>
+      HttpResponse.json(mockRecognize(await request.text())),
+    ),
 
     http.post('/api/ingest/upload', async ({ request }) => {
       const query = ingestQuerySchema.safeParse(queryObject(request));

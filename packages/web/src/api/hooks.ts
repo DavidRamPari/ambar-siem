@@ -11,7 +11,6 @@ import type {
   AlertBulkBody,
   AlertBulkResponse,
   AlertPatchBody,
-  UploadQuery,
   Page,
   RulePatchBody,
 } from '@centinela/shared';
@@ -209,16 +208,12 @@ export function useCoverage() {
   });
 }
 
-export function useUploadLog() {
+/** Asks again for what new events change. */
+export function useRefreshEvents(): () => void {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ query, text }: { query: UploadQuery; text: string }) =>
-      api.uploadLog(query, text),
-    onSuccess: () =>
-      Promise.all(
-        [['events'], ...ALERT_DEPENDENT_KEYS].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
-  });
+  return () => {
+    for (const queryKey of [['events'], ['status'], ...ALERT_DEPENDENT_KEYS]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  };
 }
