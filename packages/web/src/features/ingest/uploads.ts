@@ -9,7 +9,7 @@ import { firstLines } from './pieces';
 import { NOT_SENT, UnreadableFile, isOtherLog, patiently, sendFile, type Sent } from './send';
 
 /** What makes that a file cannot be sent. */
-export type Useless = 'unreadable' | 'empty' | 'notText' | 'evtx';
+export type Useless = 'unreadable' | 'empty' | 'notText';
 
 export type UploadState =
   /** Its first lines are being looked at. */
@@ -29,8 +29,10 @@ export type UploadState =
 export interface Upload {
   id: number;
   file: File;
-  /** Nobody recognized it when it is null. */
+  /** Nobody has said which one it is when it is null. */
   source: SourceType | null;
+  /** Nobody recognized it. It goes before the others, where somebody sees it and says it. */
+  unknown: boolean;
   /** When its first event was, or else when the file was written. */
   since: number;
   /** Says of another file whether it begins as this one. */
@@ -45,7 +47,7 @@ export interface Upload {
 export type Said = Pick<UploadQuery, 'host' | 'tz'>;
 
 export interface Uploads {
-  /** The oldest first, which is how they are sent: the rules look at what happened in order. */
+  /** The ones that nobody recognized, and then the oldest first. */
   files: readonly Upload[];
   /** What is going on with all of them. */
   phase: 'idle' | 'sending' | 'stopping';
@@ -56,16 +58,17 @@ export interface Uploads {
   tz: string;
 }
 
+/** Of two that say the same, the one that was given first goes first. */
+const byDate = (a: Upload, b: Upload): number => a.since - b.since || a.id - b.id;
+const inOrder = (a: Upload, b: Upload): number =>
+  Number(b.unknown) - Number(a.unknown) || byDate(a, b);
+
 /** The ones that would be sent now. */
 export const isReady = ({ source, state }: Upload): boolean =>
   source !== null && (state.kind === 'ready' || state.kind === 'halfway');
 
-/** The first bytes of an event log of Windows. */
-const EVTX = [0x45, 0x6c, 0x66, 0x46, 0x69, 0x6c, 0x65, 0x00];
-
 function whyUseless(first: Uint8Array): Useless | undefined {
   if (first.byteLength === 0) return 'empty';
-  if (EVTX.every((byte, index) => first[index] === byte)) return 'evtx';
   // No text has it, and almost everything that is not text does.
   return first.includes(0) ? 'notText' : undefined;
 }
@@ -116,8 +119,7 @@ export function createUploads(): UploadStore {
   }
   function change(id: number, next: Partial<Upload>) {
     const files = uploads.files.map((file) => (file.id === id ? { ...file, ...next } : file));
-    // Of two that say the same, the one that was given first goes first.
-    set({ files: files.sort((a, b) => a.since - b.since || a.id - b.id) });
+    set({ files: files.sort(inOrder) });
   }
   const find = (id: number) => uploads.files.find((file) => file.id === id);
 
@@ -143,6 +145,7 @@ export function createUploads(): UploadStore {
     change(id, {
       state: { kind: 'ready' },
       source: found?.source ?? null,
+      unknown: found === undefined || found.source === null,
       mark: markOf(first),
       ...(found?.from ? { since: Date.parse(found.from) } : {}),
     });
@@ -192,6 +195,7 @@ export function createUploads(): UploadStore {
         id: nextId++,
         file,
         source: null,
+        unknown: false,
         since: file.lastModified,
         mark: '',
         state: { kind: 'reading' },
@@ -214,7 +218,11 @@ export function createUploads(): UploadStore {
       set({ files: uploads.files.filter((file) => file.id !== id) });
     },
     send(said, onEnd) {
-      const turns = uploads.files.filter(isReady).map(({ id }) => id);
+      // The oldest first: the rules look at what happened in order.
+      const turns = uploads.files
+        .filter(isReady)
+        .sort(byDate)
+        .map(({ id }) => id);
       if (uploads.phase !== 'idle' || turns.length === 0) return;
       stopper = new AbortController();
       window.addEventListener('beforeunload', askFirst);
