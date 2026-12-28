@@ -88,7 +88,7 @@ spool:
   # Messages wait here until the server has stored them. Keep it on a disk of its own,
   # or at least one where filling max_bytes cannot stop anything else.
   directory: /var/lib/centinela-collector
-  max_bytes: 104857600 # 100 MiB; past it the oldest messages are dropped and counted
+  max_bytes: 104857600 # 100 MiB; past it the oldest of the sender with the most waiting are dropped and counted
 
 limits:
   max_message_bytes: 16384

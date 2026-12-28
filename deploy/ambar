@@ -92,6 +92,9 @@ compose() {
   configuration=$({ cat "$HERE"/caddy/Caddyfile "$HERE"/caddy/certificates/* "$HERE"/certificate/* 2>/dev/null || true; } | sha256sum)
   # The collector of syslog is there while it has a token (`syslog on`).
   [ -z "$(setting SYSLOG_TOKEN)" ] || profiles=syslog
+  # Whoever takes Ámbar away takes what the collector left too, also when it is off: Docker
+  # Compose leaves the volume and the image of a service whose profile is not on.
+  [ "${1:-}" != down ] || profiles=syslog
   COMPOSE_PROFILES=$profiles PROXY_CONFIGURATION=${configuration:0:16} docker compose \
     --project-name ambar --project-directory "$HERE" --file "$HERE/compose.yml" \
     --env-file "$ENV_FILE" "$@"

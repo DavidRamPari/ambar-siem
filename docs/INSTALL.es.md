@@ -111,12 +111,12 @@ En un firewall, un switch o un NAS no se puede instalar Fluent Bit, pero casi to
 sudo ./deploy/ambar syslog on
 ```
 
-Abre el puerto 514 de esta máquina, por TCP y por UDP. Si otro programa lo usa, `syslog on --port 1514`. Después, en **Hosts**, con **Agregar un host** y **Firewall u otro**, dices qué es, cómo llamarlo y desde qué dirección envía, y el panel te da lo que hay que escribir en él. En un FortiGate son ocho líneas de su consola, y en un MikroTik cinco. De esos dos lee los mensajes y tiene reglas para ellos; lo de otros equipos se guarda y se puede buscar.
+Construye el recolector, así que la máquina tiene que llegar a Docker Hub y a npm como el día en que se instaló Ámbar ([A dónde sale](#a-dónde-sale)). Abre el puerto 514 de esta máquina, por TCP y por UDP. Si otro programa lo usa, `syslog on --port 1514`. Después, en **Hosts**, con **Agregar un host** y **Firewall u otro**, dices qué es, cómo llamarlo y desde qué dirección envía, y el panel te da lo que hay que escribir en él. En un FortiGate son ocho líneas de su consola, y en un MikroTik cinco. De esos dos lee los mensajes y tiene reglas para ellos; lo de otros equipos se guarda y se puede buscar.
 
 - **Solo recibe de los equipos que agregaste.** Lo que llega desde otra dirección se descarta. El panel la muestra mientras esperas los primeros mensajes de uno, porque muchas veces es el mismo equipo, que envía desde otra de las suyas.
 - **Una dirección es un equipo.** Todo lo que llega desde ella queda con el nombre que le pusiste, diga lo que diga el mensaje. Una máquina que reenvía lo de otras necesita el recolector con [su propia configuración](../packages/collector/collector.example.yml) (en inglés).
 - **No va cifrado.** Quien pueda escuchar la red entre el equipo y esta máquina lee lo que envía. Por UDP, además, cualquiera de esa red puede enviar un mensaje con la dirección de otro. Usa TCP cuando el equipo lo tenga (un MikroTik envía por UDP) y, si puedes, una red en la que solo entren quienes administran. Con TLS también se puede, con el recolector configurado a mano ([SECURITY.md](SECURITY.md#syslog-collector), en inglés).
-- **Si el servidor se detiene,** el recolector guarda en su disco lo que sigue llegando, hasta 1 GB, y lo entrega cuando vuelve. Si es él quien se detiene, la página **Estado** lo dice, y a los ocho minutos sale una alerta.
+- **Si el servidor se detiene,** el recolector guarda en su disco lo que sigue llegando, hasta 1 GB, y lo entrega cuando vuelve. Pasado eso, se va primero lo más antiguo del equipo que más ha mandado. Si es él quien se detiene, la página **Estado** lo dice, y a los ocho minutos sale una alerta.
 - **Con su dirección IPv4.** Docker esconde desde qué dirección IPv6 llega un mensaje. Si corre sin `root`, puede esconder también las IPv4, y [su documentación](https://docs.docker.com/engine/security/rootless/troubleshoot/) dice cómo cambiarlo (en inglés).
 
 `sudo ./deploy/ambar syslog off` lo apaga y cierra el puerto. Lo que los equipos enviaron se queda.
@@ -211,8 +211,9 @@ Quien puede ejecutar Docker en la máquina puede leerlo todo, igual que quien ti
 | A dónde | Cuándo |
 | --- | --- |
 | `github.com` | traes el código, la primera vez y con cada versión nueva |
-| `registry-1.docker.io` y a donde lo manda Docker Hub desde ahí, y `registry.npmjs.org` | se construye: `install`, `apply` y `restore` |
+| `registry-1.docker.io` y a donde lo manda Docker Hub desde ahí, y `registry.npmjs.org` | se construye: `install`, `apply`, `restore`, `syslog on` y `syslog off`. Cada una le pregunta a Docker Hub si cambió aquello sobre lo que Ámbar se construye, también cuando nada de Ámbar cambió, y no sigue si no puede preguntar |
 | Let's Encrypt | solo con `--certificate public` |
+| el servidor OCSP que nombra tu certificado | solo con `--certificate files`, cuando nombra uno: el proxy le pregunta si el certificado sigue siendo válido, y sigue funcionando si no puede |
 | `login.microsoftonline.com` y `manage.office.com` | solo con un conector de Microsoft 365 |
 | `hooks.slack.com`, `powerplatform.com` o `logic.azure.com` para Teams, `api.telegram.org`, tu servidor de correo o la dirección de tu webhook | solo con ese tipo de destino en **Notificaciones** |
 | la dirección de un programa tuyo | solo cuando una persona aprueba una acción |
@@ -245,9 +246,12 @@ Empieza por las máquinas, mientras el panel todavía está para ayudarte. En **
 cd /opt/ambar
 sudo ./deploy/ambar compose down                          # lo quita, y deja los datos
 sudo ./deploy/ambar compose down --volumes --rmi local    # quita también los datos, para siempre
+sudo docker volume ls --filter label=com.docker.compose.project=ambar    # lo que queda de él: nada
 ```
 
-Queda lo que está fuera de Docker, con todos los secretos: la carpeta de Ámbar y la de las copias. Bórralas cuando estés seguro:
+La última nombra un volumen solo si un ajuste llevó a una carpeta lo que guardaba después de creado, y `sudo docker volume rm` con ese nombre lo quita.
+
+Queda lo que está fuera de Docker, con todos los secretos: la carpeta de Ámbar, la de las copias y, si los pediste, la de los días archivados. `deploy/.env` dice dónde están las dos últimas (`BACKUP_DIR` y `EVENT_ARCHIVE_DIR`), así que míralo antes de que se vaya. Bórralas cuando estés seguro:
 
 ```bash
 sudo rm -r /opt/ambar /var/backups/ambar
@@ -255,4 +259,4 @@ sudo rm -r /opt/ambar /var/backups/ambar
 
 Docker también guarda lo que bajó y lo que fue dejando al armarlo, unos 2 GB, sin nada tuyo dentro. Si en esa máquina no hay nada más con Docker, `sudo docker system prune --all` lo quita. Si lo hay, mira antes: esa orden también se lleva los contenedores, las imágenes y las redes de lo que esté detenido.
 
-Si las copias o los días archivados iban a otro lugar, están ahí (`BACKUP_DIR` y `EVENT_ARCHIVE_DIR`, en `deploy/.env`). Y si el certificado lo firmó la propia instalación, quita de los equipos que abrían el panel la autoridad que les agregaste, que se llama «Caddy Local Authority»: nadie va a renovarla ni a cuidar su llave.
+Si el certificado lo firmó la propia instalación, quita de los equipos que abrían el panel la autoridad que les agregaste, que se llama «Caddy Local Authority»: nadie va a renovarla ni a cuidar su llave.

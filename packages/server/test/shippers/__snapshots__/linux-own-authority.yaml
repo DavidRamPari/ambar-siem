@@ -32,6 +32,7 @@ pipeline:
       match: "ambar.journald"
       call: shorten
       code: |
+        local written = { MESSAGE = true, PRIORITY = true, SYSLOG_FACILITY = true, SYSLOG_IDENTIFIER = true, SYSLOG_PID = true, SYSLOG_TIMESTAMP = true }
         function shorten(tag, timestamp, record)
           local changed, size = false, 0
           for name, value in pairs(record) do
@@ -44,13 +45,23 @@ pipeline:
                 value = value:sub(1, 65536)
                 record[name], changed = value, true
               end
-              size = size + #value
+              size = size + #name + #value
             end
           end
-          if size > 262144 then
-            for name in pairs(record) do
-              if not (name:find("^_") or name:find("^SYSLOG_") or name == "MESSAGE" or name == "PRIORITY") then
+          if size > 131072 then
+            size = 0
+            for name, value in pairs(record) do
+              if name:sub(1, 1) ~= "_" and not written[name] then
                 record[name], changed = nil, true
+              elseif type(value) == "string" then
+                size = size + #name + #value
+              end
+            end
+          end
+          if size > 131072 then
+            for name, value in pairs(record) do
+              if written[name] and type(value) == "string" and #value > 8192 then
+                record[name], changed = value:sub(1, 8192), true
               end
             end
           end

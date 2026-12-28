@@ -5,6 +5,7 @@
  */
 import {
   BUILT_IN_WINDOWS_CHANNELS,
+  MAX_MESSAGE_LENGTH,
   SHIPPER_SOURCES,
   WEB_LOG_SOURCES,
   WINDOWS_CHANNELS,
@@ -14,14 +15,21 @@ import {
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
+import { journalEntrySchema } from '../../src/parsers/journald.js';
+import { MAX_JSON_LINE_LENGTH } from '../../src/parsers/json-line.js';
 import {
+  JOURNAL_ENTRY_BYTES,
   JOURNAL_OWN_ENTRIES,
+  JOURNAL_TEXT_BYTES,
+  JOURNAL_WRITTEN_BYTES,
+  JOURNAL_WRITTEN_FIELDS,
   ShipperConfigError,
   fluentBitConfig,
   parseServerUrl,
   type FluentBitOptions,
 } from '../../src/shippers/fluent-bit.js';
 import { fluentBitOwnEntries, passesFilters } from '../helpers/fluent-bit.js';
+import { journalFilter } from '../helpers/journal-filter.js';
 
 const TOKEN = `cnt_${'Q'.repeat(20)}-${'z'.repeat(22)}`;
 const SERVER = 'https://siem.example.org';
@@ -287,24 +295,163 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(sent({ ...sshd, _CMDLINE: '/opt/fluent-bit/bin/fluent-bit --version' })).toBe(true);
   });
 
-  it('cuts an entry of the journal that somebody made endless, and not who wrote it (S69)', () => {
-    const { filters } = read(fluentBitConfig(linux(['journald'])).text).pipeline;
-    expect(filters).toHaveLength(2);
-    expect(filters?.[1]).toMatchObject({
-      name: 'lua',
-      match: 'ambar.journald',
-      call: 'shorten',
+  describe('the filter that cuts an entry of the journal that somebody made endless (S69)', () => {
+    const text = fluentBitConfig(linux(['journald'])).text;
+    /** What journald writes of who sent an entry, and nobody else can. */
+    const TRUSTED = {
+      _PID: '4123',
+      _UID: '65534',
+      _GID: '65534',
+      _COMM: 'python3',
+      _EXE: '/usr/bin/python3.12',
+      _CMDLINE: 'python3 /tmp/fill-the-journal.py --quietly',
+      _HOSTNAME: 'web-01',
+      _TRANSPORT: 'journal',
+      _SOURCE_REALTIME_TIMESTAMP: '1798414340292450',
+    };
+    const entry = async (fields: Record<string, string | string[]> = {}) => {
+      const filter = await journalFilter(text);
+      for (const [name, value] of Object.entries({ ...TRUSTED, ...fields })) {
+        filter.put(name, ...[value].flat());
+      }
+      return filter;
+    };
+    /** Who wrote it is as it came, and the line is one that the server reads. */
+    const expectReadable = (filter: Awaited<ReturnType<typeof entry>>) => {
+      for (const [name, value] of Object.entries(TRUSTED)) expect(filter.text(name)).toBe(value);
+      expect(filter.written()).toBeLessThan(MAX_JSON_LINE_LENGTH);
+    };
+
+    it('is in the file, after the one that leaves out what Fluent Bit says of itself', () => {
+      const { filters } = read(text).pipeline;
+      expect(filters).toHaveLength(2);
+      expect(filters?.[1]).toMatchObject({ name: 'lua', match: 'ambar.journald', call: 'shorten' });
+      const code = String(filters?.[1]?.code).split('\n');
+      expect(code[1]).toBe('function shorten(tag, timestamp, record)');
+      expect(code.at(-2)).toBe('end');
+      expect(code).toContain('  return changed and 2 or 0, timestamp, record');
     });
-    // It ran in a real one, with entries of up to 70 MB (docs/decisions/S69.md). Here, that it
-    // comes whole, line by line as it was written.
-    const code = String(filters?.[1]?.code).split('\n');
-    expect(code[0]).toBe('function shorten(tag, timestamp, record)');
-    expect(code.at(-2)).toBe('end');
-    expect(code).toContain('      if #value > 65536 then');
-    expect(code).toContain(
-      '      if not (name:find("^_") or name:find("^SYSLOG_") or name == "MESSAGE" or name == "PRIORITY") then',
-    );
-    expect(code).toContain('  return changed and 2 or 0, timestamp, record');
+
+    it('holds an entry to what the server reads of a line, whatever its bytes are', () => {
+      // A byte is at most six characters once Fluent Bit writes it, and a thousand fields, which
+      // is what journald takes in an entry, have eight more each between them.
+      expect(6 * JOURNAL_ENTRY_BYTES + 1024 * 8).toBeLessThan(MAX_JSON_LINE_LENGTH);
+      expect(JOURNAL_TEXT_BYTES).toBeLessThan(JOURNAL_ENTRY_BYTES);
+      expect(JOURNAL_WRITTEN_BYTES).toBe(MAX_MESSAGE_LENGTH);
+      // What the parser reads of what a program writes is what goes on of a long entry.
+      const read = Object.keys(journalEntrySchema.shape).filter((name) => /^[A-Z]/.test(name));
+      expect([...JOURNAL_WRITTEN_FIELDS].sort()).toEqual(read.sort());
+    });
+
+    it('leaves an ordinary entry as it came', async () => {
+      const filter = await entry({
+        MESSAGE: 'Failed password for root from 203.0.113.45 port 40001 ssh2',
+        PRIORITY: '6',
+        SYSLOG_FACILITY: '4',
+        SYSLOG_IDENTIFIER: 'sshd',
+        SYSLOG_PID: '4123',
+        SYSLOG_TIMESTAMP: 'Dec 27 19:00:01 ',
+        CODE_FILE: 'auth.c',
+      });
+      const before = filter.names();
+      expect(filter.run()).toBe(0);
+      expect(filter.names()).toEqual(before);
+      expectReadable(filter);
+      filter.close();
+    });
+
+    it('takes the first of a field that comes several times, and cuts a text at 64 KB', async () => {
+      const filter = await entry({ MESSAGE: ['first', 'second', 'third'], X: 'x'.repeat(70_000) });
+      expect(filter.run()).toBe(2);
+      expect(filter.text('MESSAGE')).toBe('first');
+      expect(filter.length('X')).toBe(JOURNAL_TEXT_BYTES);
+      expectReadable(filter);
+      filter.close();
+    });
+
+    it('leaves of a long entry what journald says of it and what the parser reads', async () => {
+      const others = Object.fromEntries(
+        Array.from({ length: 600 }, (_, n) => [`OTHER_${n}`, 'y'.repeat(1_000)]),
+      );
+      const filter = await entry({
+        MESSAGE: 'somebody made this one long',
+        PRIORITY: '6',
+        ...others,
+      });
+      expect(filter.run()).toBe(2);
+      expect(filter.names()).toEqual(['MESSAGE', 'PRIORITY', ...Object.keys(TRUSTED)].sort());
+      expect(filter.text('MESSAGE')).toBe('somebody made this one long');
+      expectReadable(filter);
+      filter.close();
+    });
+
+    it('does not take a field for one of syslog by how its name begins (review)', async () => {
+      // Any user can write a thousand fields with any name: until now the ones that begin with
+      // SYSLOG_ stayed, 64 MB of them, and the server made no event of that entry.
+      const named = Object.fromEntries(
+        Array.from({ length: 1_000 }, (_, n) => [`SYSLOG_X${n}`, 'z'.repeat(2_000)]),
+      );
+      const filter = await entry({ MESSAGE: 'hello', SYSLOG_IDENTIFIER: 'su', ...named });
+      expect(filter.run()).toBe(2);
+      expect(filter.names()).toEqual(
+        ['MESSAGE', 'SYSLOG_IDENTIFIER', ...Object.keys(TRUSTED)].sort(),
+      );
+      expectReadable(filter);
+      filter.close();
+    });
+
+    it('counts what an entry takes once it is written, and not only its bytes (review)', async () => {
+      // Three texts of 65,000 control characters are 195 KB, which went on whole, and 1.17 MB as
+      // JSON, which the server does not read.
+      const filter = await entry({ MESSAGE: 'hello' });
+      for (const name of ['A', 'B', 'C']) filter.fill(name, 1, 65_000);
+      expect(filter.written()).toBeGreaterThan(MAX_JSON_LINE_LENGTH);
+      expect(filter.run()).toBe(2);
+      expect(filter.names()).toEqual(['MESSAGE', ...Object.keys(TRUSTED)].sort());
+      expectReadable(filter);
+      filter.close();
+    });
+
+    it('cuts what a program wrote when even what the parser reads is long', async () => {
+      const filter = await entry();
+      for (const name of JOURNAL_WRITTEN_FIELDS) filter.fill(name, 1, 70_000);
+      // Its command is of who wrote it, and stays as long as a text may be.
+      filter.fill('_CMDLINE', 1, 70_000);
+      expect(filter.run()).toBe(2);
+      for (const name of JOURNAL_WRITTEN_FIELDS) {
+        expect(filter.length(name)).toBe(JOURNAL_WRITTEN_BYTES);
+      }
+      expect(filter.length('_CMDLINE')).toBe(JOURNAL_TEXT_BYTES);
+      expect(filter.text('_UID')).toBe('65534');
+      expect(filter.written()).toBeLessThan(MAX_JSON_LINE_LENGTH);
+      filter.close();
+    });
+
+    it('leaves whole the long event of Sysmon that came with its line as syslog had it', async () => {
+      // journald adds SYSLOG_RAW when it took something off the line: the two are 120 KB.
+      const event = `<Event>${'e'.repeat(60_000)}</Event>`;
+      const filter = await entry({
+        MESSAGE: event,
+        SYSLOG_IDENTIFIER: 'sysmon',
+        SYSLOG_RAW: `<14>Dec 27 19:00:01 sysmon: ${event}\n`,
+        _COMM: 'sysmon',
+        _UID: '0',
+      });
+      expect(filter.run()).toBe(0);
+      // The longest that Sysmon writes, with the line again: the line goes, and the event stays.
+      const longest = `<Event>${'e'.repeat(JOURNAL_TEXT_BYTES - 15)}</Event>`;
+      const more = await entry({
+        MESSAGE: longest,
+        SYSLOG_IDENTIFIER: 'sysmon',
+        SYSLOG_RAW: `<14>Dec 27 19:00:01 sysmon: ${longest}\n`,
+      });
+      expect(more.run()).toBe(2);
+      expect(more.names()).not.toContain('SYSLOG_RAW');
+      expect(more.text('MESSAGE')).toBe(longest);
+      expectReadable(more);
+      filter.close();
+      more.close();
+    });
   });
 
   it('filters nothing where no journal is read: a log file does not hold its messages', () => {

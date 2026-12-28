@@ -141,6 +141,30 @@ describe('spool', () => {
     expect(numbers[0]).toBeGreaterThanOrEqual(lost - 10);
   });
 
+  it('drops of the sender that waits with the most, not what the others wait with (review)', () => {
+    const size = Buffer.byteLength(record(0, 80)) + 1;
+    const { make, dropped } = spoolIn(size * 100, size * 10);
+    const spool = make();
+    // The server is down. A firewall leaves twenty messages of what somebody did...
+    for (let n = 0; n < 20; n += 1) spool.append('a', record(n, 80));
+    spool.flush();
+    // ...and another device writes without end: three times what the spool holds.
+    for (let n = 1000; n < 1300; n += 1) {
+      spool.append('b', record(n, 80));
+      spool.flush();
+    }
+    expect(spool.stats().bytes).toBeLessThanOrEqual(size * 100);
+    // Until now the oldest of anybody went, which is what the firewall had.
+    expect(spool.waiting('a')).toBe(20);
+    expect(new Set(dropped.map(([sender]) => sender))).toEqual(new Set(['b']));
+    expect(drain(spool, 'a')).toEqual(Array.from({ length: 20 }, (_, n) => record(n, 80)));
+    // The one that writes without end keeps its newest, as before.
+    const kept = drain(spool, 'b');
+    expect(kept.at(-1)).toBe(record(1299, 80));
+    expect(kept.length + dropped.reduce((sum, [, messages]) => sum + messages, 0)).toBe(300);
+    expect(kept.length).toBeGreaterThanOrEqual(70);
+  });
+
   it('never drops the batch being sent; drops the new message instead', () => {
     const size = Buffer.byteLength(record(0, 80)) + 1;
     const { make, dropped } = spoolIn(size * 3, size * 10);
@@ -164,10 +188,10 @@ describe('spool', () => {
       return spool;
     };
     const first = run(['a', 'b']);
-    first.append('a', record(0, 80));
+    first.append('a', record(0, 80 * 15));
     first.flush();
-    // b fills the spool: a's only segment is the oldest and goes, and a's cursor now names
-    // the next segment number of this run.
+    // b fills the spool: a waits with the most, so its only segment goes, and a's cursor now
+    // names the next segment number of this run.
     for (let n = 1; n <= 40; n += 1) {
       first.append('b', record(n, 80));
       first.flush();

@@ -74,8 +74,12 @@ const journalFieldSchema = z.union([
 type JournalScalar = z.infer<typeof journalScalarSchema>;
 type JournalField = z.infer<typeof journalFieldSchema>;
 
-/** The fields Centinela reads; others are ignored. */
-const journalEntrySchema = z.object({
+/**
+ * The fields Centinela reads; others are ignored. The filter of a host's configuration leaves, of
+ * a long entry, the ones that begin with a letter and all that journald itself wrote
+ * (`shippers/fluent-bit.ts`).
+ */
+export const journalEntrySchema = z.object({
   MESSAGE: journalFieldSchema.optional(),
   SYSLOG_IDENTIFIER: journalFieldSchema.optional(),
   SYSLOG_PID: journalFieldSchema.optional(),
