@@ -155,3 +155,81 @@ describe('a request for an address with its site', () => {
     }
   });
 });
+
+describe('a method that is not a word of letters', () => {
+  // A method is any token (RFC 9110, 5.6.2). nginx 1.24.0 takes capitals, `_` and `-`, however
+  // many, and Apache 2.4.58 any token; each passed these to PHP-FPM 8.3.6, which ran the page and
+  // answered 200. They wrote these lines (unseen review, R06).
+  const AT = '127.0.0.1 - - [27/Dec/2026:19:34:48 -0500]';
+  const LONG = 'A'.repeat(40);
+  const SHELL = '/wp-content/plugins/wp2shell_demo/s.php?cmd=id';
+  const UP = '/buscar.php?q=../../../etc/passwd';
+  const WRITTEN: Array<[string, WebLogSource, string, string, string]> = [
+    ['nginx', 'nginx_access', 'GET', SHELL, `${AT} "GET ${SHELL} HTTP/1.1" 200 29 "-" "-"`],
+    ['nginx', 'nginx_access', LONG, SHELL, `${AT} "${LONG} ${SHELL} HTTP/1.1" 200 66 "-" "-"`],
+    ['nginx', 'nginx_access', '_GET', SHELL, `${AT} "_GET ${SHELL} HTTP/1.1" 200 30 "-" "-"`],
+    ['nginx', 'nginx_access', 'GET-', SHELL, `${AT} "GET- ${SHELL} HTTP/1.1" 200 30 "-" "-"`],
+    ['nginx', 'nginx_access', LONG, UP, `${AT} "${LONG} ${UP} HTTP/1.1" 200 81 "-" "-"`],
+    ['nginx', 'nginx_access', '_GET', UP, `${AT} "_GET ${UP} HTTP/1.1" 200 45 "-" "-"`],
+    ['Apache', 'apache_access', 'GET', SHELL, `${AT} "GET ${SHELL} HTTP/1.1" 200 245 "-" "-"`],
+    ['Apache', 'apache_access', 'GE.T', SHELL, `${AT} "GE.T ${SHELL} HTTP/1.1" 200 246 "-" "-"`],
+    ['Apache', 'apache_access', 'G!T', SHELL, `${AT} "G!T ${SHELL} HTTP/1.1" 200 245 "-" "-"`],
+    ['Apache', 'apache_access', 'GET~', SHELL, `${AT} "GET~ ${SHELL} HTTP/1.1" 200 246 "-" "-"`],
+    ['Apache', 'apache_access', LONG, SHELL, `${AT} "${LONG} ${SHELL} HTTP/1.1" 200 282 "-" "-"`],
+    ['Apache', 'apache_access', 'GE.T', UP, `${AT} "GE.T ${UP} HTTP/1.1" 200 261 "-" "-"`],
+    ['Apache', 'apache_access', "G'T", UP, `${AT} "G'T ${UP} HTTP/1.1" 200 260 "-" "-"`],
+    ['Apache', 'apache_access', 'G|T', UP, `${AT} "G|T ${UP} HTTP/1.1" 200 260 "-" "-"`],
+  ];
+  const rule = (path: string) => readFileSync(join(repoRoot, 'rules', path), 'utf8');
+  const PLUGIN =
+    'sigma/emerging-threats/2026/Exploits/CVE-2026-63030/web_exploit_cve_2026_63030_webshell_plugin_access.yml';
+  const TRAVERSAL = 'sigma/web/webserver_generic/web_path_traversal_exploitation_attempt.yml';
+  const rules = ruleSetFrom({ [PLUGIN]: rule(PLUGIN), [TRAVERSAL]: rule(TRAVERSAL) });
+
+  it.each(WRITTEN)('is a request: %s %s %s', (_name, source, method, asked, line) => {
+    const event = read(source, line);
+    expect(event).toMatchObject({ action: 'http_request', outcome: 'success' });
+    const at = asked.indexOf('?');
+    expect(event.fields).toMatchObject({
+      'cs-method': method,
+      'cs-uri-stem': asked.slice(0, at),
+      'cs-uri-query': asked.slice(at + 1),
+      'cs-version': 'HTTP/1.1',
+      'sc-status': 200,
+    });
+  });
+
+  it.each(WRITTEN)('raises what a GET raises: %s %s %s', (_name, source, _method, asked, line) => {
+    const event = read(source, line);
+    const found = createEngine(rules)
+      .process({ ...event, id: testId(), ingestedAt: event.ts })
+      .map(({ rule: { title } }) => title);
+    expect(found).toEqual([
+      asked === SHELL
+        ? 'WordPress Wp2shell Webshell Plugin Access'
+        : 'Path Traversal Exploitation Attempts',
+    ]);
+  });
+
+  it('is cut where the line was, with the method that it has', () => {
+    const long = `${AT} "GE.T /buscar.php?q=${'a'.repeat(70_000)}`;
+    const event = read('apache_access', long);
+    expect(event.fields).toMatchObject({ 'cs-method': 'GE.T', 'cs-uri-stem': '/buscar.php' });
+    expect(event.fields['log.flags']).toBe('truncated');
+  });
+
+  it('is still none when it is not a token', () => {
+    // What a client of TLS, of SSH or of nothing says first, as nginx and Apache write it.
+    for (const request of [
+      '\\x16\\x03\\x01\\x02\\x00\\x01\\x00\\x01\\xFC\\x03\\x03',
+      'G\\x00T / HTTP/1.1',
+      'G(T / HTTP/1.1',
+      'G:T / HTTP/1.1',
+      'G"T / HTTP/1.1'.replace('"', '\\x22'),
+      ' / HTTP/1.1',
+    ]) {
+      const event = read('nginx_access', `${AT} "${request}" 400 166 "-" "-"`);
+      expect(event.action, request).toBe('http_malformed');
+    }
+  });
+});
