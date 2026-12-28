@@ -30,6 +30,13 @@ const disk = { free: 2 * GB, total: 40 * GB, daysLeft: 3 };
 
 const ALL: StatusProblem[] = [
   { code: 'records_changed', entries: 3 },
+  {
+    code: 'set_aside',
+    times: 2,
+    at: new Date(Date.now() - 600_000).toISOString(),
+    logs: [{ host: withMarkup('web-03', HOSTILE.script), source: 'caddy_access' }],
+    more: 0,
+  },
   { code: 'alerts_held', alerts: 1 },
   {
     code: 'work_stopped',
@@ -120,11 +127,12 @@ describe('the page of Health', () => {
     renderApp({ path: '/health', language: 'en' });
     const frame = await answer();
     expect(within(frame).getByRole('heading', { level: 2 })).toHaveTextContent(
-      '17 things to look at',
+      '18 things to look at',
     );
     const items = within(frame).getAllByRole('heading', { level: 3 });
     expect(items.map((item) => item.textContent)).toEqual([
       'Somebody changed the audit log',
+      'Something left Ámbar stuck',
       '1 alert waits to be saved',
       'A part of Ámbar stopped working',
       'Ámbar takes no more events, because the disk is full',
@@ -145,6 +153,9 @@ describe('the page of Health', () => {
     for (const text of [
       'SESSION_SECRET_PREVIOUS and CONNECTOR_SECRET_KEY_PREVIOUS have done their work',
       '3 things in the log, or in the history of the cases, are not as Ámbar wrote them.',
+      'It happened 2 times in the last day, the last one 10 minutes ago',
+      'With three in an hour, nothing of that log is read until the hour ends.',
+      'Caddy access log',
       'For 6h it has not written down how it is: the numbers of this page are of then.',
       'For 7h it has not looked for hosts that stopped sending.',
       'For 8h it has sent no notification: an alert can come and nobody is told.',
@@ -174,6 +185,8 @@ describe('the page of Health', () => {
       .map((link) => link.getAttribute('href'));
     expect(links).toEqual([
       '/security',
+      `/hosts?host=${encodeURIComponent(withMarkup('web-03', HOSTILE.script))}`,
+      'https://github.com/DavidRamPari/ambar-siem/security/advisories/new',
       ...Array.from({ length: 4 }, () => '/hosts'),
       // Each host by its name, whose page has its lines (S59).
       `/hosts?host=${encodeURIComponent(withMarkup('web-02', HOSTILE.script))}`,
@@ -201,7 +214,7 @@ describe('the page of Health', () => {
   it('is in Spanish too', async () => {
     mockProblems(ALL);
     renderApp({ path: '/health', language: 'es' });
-    const frame = await screen.findByRole('region', { name: '17 cosas por revisar' });
+    const frame = await screen.findByRole('region', { name: '18 cosas por revisar' });
     expect(frame).toHaveTextContent('1 alerta espera para guardarse');
     expect(frame).toHaveTextContent('Desde hace 8 h no manda notificaciones');
     expect(frame).toHaveTextContent(
@@ -338,7 +351,7 @@ describe('the rest of the dashboard', () => {
     mockProblems(ALL);
     renderApp({ language: 'en' });
     const link = await screen.findByRole('link', { name: 'See what it is' });
-    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 9 more');
+    expect(link.closest('[role=alert]')).toHaveTextContent('Audit log changed and 10 more');
     await userEvent.click(link);
     expect(await screen.findByRole('heading', { level: 1, name: 'Health' })).toBeInTheDocument();
   });
@@ -434,6 +447,7 @@ describe('in words', () => {
     }
     expect(ALL.filter(losesSomething).map(({ code }) => code)).toEqual([
       'records_changed',
+      'set_aside',
       'alerts_held',
       'work_stopped',
       'disk_full',

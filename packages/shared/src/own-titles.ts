@@ -111,6 +111,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   'centinela-host-silent': 'Un host dejó de enviar eventos',
   'centinela-notices-stuck': 'Las notificaciones no están saliendo',
   'centinela-records-changed': 'Alguien cambió el registro de auditoría de Ámbar',
+  'centinela-set-aside': 'Algo dejó a Ámbar sin responder, y lo apartó',
   'centinela-disk-full': 'Ámbar ya no recibe eventos, porque su disco está lleno',
   'centinela-token-spent': 'Un token trajo todos los eventos que puede en un día',
   'centinela-disk-low': 'El disco de Ámbar está por llenarse',

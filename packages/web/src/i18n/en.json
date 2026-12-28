@@ -616,6 +616,7 @@
     "moreHosts_other": "and {{count}} more",
     "short": {
       "records_changed": "Audit log changed",
+      "set_aside": "Something left it stuck",
       "alerts_held": "Alerts that are not saved",
       "work_stopped": "A part of it stopped",
       "disk_full": "The disk is full",
@@ -637,6 +638,14 @@
       "empty": "Nothing has arrived yet"
     },
     "problems": {
+      "set_aside": {
+        "title": "Something left Ámbar stuck",
+        "text_one": "{{when}} it spent a long time on one line, or on one event. It started again by itself and does not touch that one any more, so no rule has looked at it. Whoever writes in that log may have wanted this.",
+        "text_other": "It happened {{count}} times in the last day, the last one {{when}}: a long time on one line, or on one event. It started again by itself and does not touch those any more, so no rule has looked at them. Whoever writes in that log may have wanted this.",
+        "closed": "With three in an hour, nothing of that log is read until the hour ends.",
+        "tell": "It is also a fault of Ámbar. Tell us in private, because somebody else could use it.",
+        "action": "Report it in private"
+      },
       "records_changed": {
         "title": "Somebody changed the audit log",
         "text_one": "{{count}} thing in the log, or in the history of the cases, is not as Ámbar wrote it. That can only be done with access to the database.",
@@ -3004,6 +3013,7 @@
     "otherHostOfSender": "It names a host that this sender may not use",
     "unknownSource": "Ámbar does not know this kind of log",
     "parser": "Ámbar failed while it was reading it",
+    "setAside": "It left Ámbar stuck, and is not read any more",
     "database": "The database did not take it",
     "syslog": "It is not a line of syslog",
     "syslogEnvelope": "The collector did not send it as Ámbar expects",

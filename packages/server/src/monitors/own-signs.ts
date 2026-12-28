@@ -1,6 +1,6 @@
 /**
- * Eleven monitors about Ámbar itself (S46, S45, S41, S58, S65, ARCHITECTURE §7.1): somebody changed
- * the audit log by hand, its disk is full or about to be, a token brought all it can in a day, more
+ * Twelve monitors about Ámbar itself (S46, S45, S41, S58, S65, S74, ARCHITECTURE §7.1): somebody
+ * changed the audit log by hand, something left it stuck, its disk is full or about to be, a token brought all it can in a day, more
  * arrives than it can take, nobody takes what the devices send by syslog, most of what a host
  * sends is lost, what a host sends says another hour, a connector cannot read, its certificate
  * ends, and there is no good copy of the database.
@@ -21,6 +21,7 @@ import {
   LATE_SIGN,
   readSign,
   RECORDS_SIGN,
+  SET_ASIDE_SIGN,
   TOKEN_SPENT_SIGN,
   UNREAD_SIGN,
 } from '../health/signs.js';
@@ -47,6 +48,20 @@ export const RECORDS_CHANGED: MonitorMeta = {
   },
   techniques: TAMPERING,
   tactics: loadAttackIndexSync().tacticsFor(TAMPERING),
+};
+
+export const SET_ASIDE: MonitorMeta = {
+  id: 'centinela-set-aside',
+  level: 'high',
+  title: {
+    en: 'Something left Ámbar stuck, and it was set aside',
+    es: 'Algo dejó a Ámbar sin responder, y lo apartó',
+  },
+  description: {
+    en: 'Ámbar spent a long time on one line of this log, or on one event, and did nothing else meanwhile. It started again by itself and does not touch that one any more: no rule has looked at it. Those who send kept the rest and sent it afterwards. Whoever writes in that log may have wanted this, so look at what came from there in those minutes. With three in an hour, nothing of that log is read until the hour ends. It is also a fault of Ámbar, so tell whoever makes it.',
+    es: 'Ámbar pasó mucho tiempo en una sola línea de este log, o en un solo evento, y mientras tanto no hizo nada más. Volvió a arrancar solo y ya no toca eso: ninguna regla lo ha mirado. Los que envían guardaron lo demás y lo enviaron después. Puede que quien escribe en ese log quisiera esto, así que mira qué llegó de ahí en esos minutos. Con tres en una hora, no se lee nada de ese log hasta que la hora termine. También es una falla de Ámbar, así que avísale a quien lo hace.',
+  },
+  ...NO_ATTACK,
 };
 
 export const DISK_FULL: MonitorMeta = {
@@ -195,6 +210,7 @@ export const CONNECTORS_FAILING: MonitorMeta = {
  */
 const MONITOR_OF: ReadonlyMap<string, { meta: MonitorMeta; minutes: number }> = new Map([
   [RECORDS_SIGN, { meta: RECORDS_CHANGED, minutes: 0 }],
+  [SET_ASIDE_SIGN, { meta: SET_ASIDE, minutes: 0 }],
   [DISK_FULL_SIGN, { meta: DISK_FULL, minutes: 0 }],
   [DISK_LOW_SIGN, { meta: DISK_LOW, minutes: 10 }],
   [TOKEN_SPENT_SIGN, { meta: TOKEN_SPENT, minutes: 0 }],
