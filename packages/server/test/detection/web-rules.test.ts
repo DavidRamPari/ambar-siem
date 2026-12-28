@@ -393,6 +393,7 @@ describe('an attack that is asked for in another way', () => {
     '/p?id=3--%20-',
     // Another query where a value goes, and another statement after the first
     '/p?id=1%20AND%20ASCII(SUBSTRING((SELECT%20clave%20FROM%20usuarios%20LIMIT%201),1,1))%3E64',
+    '/p?id=1%20AND%20HEX(MID((SELECT(clave)FROM(usuarios)LIMIT%201),1,1))=61',
     '/p?id=1%20AND%20EXISTS(SELECT%201%20FROM%20usuarios)',
     "/p?id='%7C%7C(SELECT%20clave%20FROM%20usuarios)%7C%7C'",
     '/p?id=1;DROP%20TABLE%20pedidos--',

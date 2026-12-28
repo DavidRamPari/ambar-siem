@@ -71,7 +71,8 @@ detection:
         cs-uri-query|contains:
             - 'char('
             - 'chr('
-        cs-uri-query|re|i: 'cha?r\([0-9]{1,3}\) ?[,+|]{1,2} ?cha?r\([0-9]{1,3}\)'
+        # A text written letter by letter: `char(95),char(33)`
+        cs-uri-query|re|i: 'cha?r\([0-9]+\) ?[,+|]+ ?cha?r\('
     selection_compares:
         cs-uri-query|contains:
             - ' and'
@@ -89,15 +90,11 @@ detection:
             - ' where'
             - ' having'
         cs-uri-query|re|i:
-            # Two numbers: `or 1=1`, `and 2*3*8=6*8`, `case when (5=5)`
-            - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]{0,4}[0-9][0-9 +*/-]{0,40}[''"]? ?(=|<|>|r?like ) ?[(''"]{0,4}[0-9]'
-            # A number, and what a function or another query answers: `or 5=abs(5)`
-            - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]{0,4}[0-9]{1,10}[''"]? ?= ?(\(? ?select[ (]|[a-z_.$]{2,40}\()'
-            # Nothing: `' or 1--`, `1 or true`
-            - '['')"] ?(and|or|xor)( not)? ?[0-9]{1,10} ?(--|#)'
-            - '[0-9''")] ?(and|or|xor)( not)? ?(true|false)([ &)#-]|$)'
-            # Two texts, or a text and a function: `' or 'a'='a`
-            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]{0,12}[''"]? ?= ?([''"]|[a-z_.$]{2,40}\()'
+            # A number with another, with what a function answers or with what a query does:
+            # `or 1=1`, `and 2*3*8=6*8`, `case when (5=5)`, `or 5=abs(5)`, `and 5=(select`
+            - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]*[0-9][0-9 +*/-]*[''"]? ?(=|<|>|r?like ) ?([(''"]*[0-9]|\(? ?select[ (]|[a-z_.$]+\()'
+            # Two texts, or a text and a function: `'' or ''a''=''a`
+            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]*[''"]? ?= ?([''"]|[a-z_.$]+\()'
     selection_compares_inside:
         cs-uri-query|contains:
             - '(0'
@@ -111,26 +108,79 @@ detection:
             - '(8'
             - '(9'
         # Two numbers that a function is asked with: `elt(5=5,1)`, `(5=5)*3`
-        cs-uri-query|re|i: '\([0-9]{1,10} ?= ?[0-9]{1,10} ?[),]'
+        cs-uri-query|re|i: '\([0-9]+ ?= ?[0-9]+ ?[),]'
+    selection_always:
+        cs-uri-query|contains:
+            # What is true or false by itself
+            - ''' or 1--'
+            - ''' or 1 --'
+            - ''' or 1#'
+            - ''') or 1--'
+            - '" or 1--'
+            - '" or 1#'
+            - '1 or 1--'
+            - '1 or 1#'
+            - ''' or true'
+            - '" or true'
+            - ') or true'
+            - '1 or true'
+            - ''' and true'
+            - ''' and false'
+            - '1 and true'
+            - '1 and false'
     selection_asks_inside:
         cs-uri-query|contains:
-            - '(select'
-            - '( select'
-        # Another query where a value goes: `substring((select`, `and exists (select`
-        cs-uri-query|re|i: '(\(|exists|[''"] ?(\|\||\+)|[ ''")(](and|or|xor)( not)?) ?\( ?select[ (]'
-    selection_asks_who_it_is:
-        cs-uri-query|contains:
-            - 'user()'
-            - 'database()'
-            - 'version()'
-            - 'schema()'
-        # `and user()='root'`, `ascii(mid(version(),1,1))`
-        cs-uri-query|re|i: '([a-z0-9_]\( ?|[ ''")(](and|or|xor)( not)? ?)(current_|session_|system_)?(user|database|version|schema)\(\)'
+            # Another query where a value goes: `substring((select`, `and exists (select`
+            - '((select '
+            - '((select('
+            - 'exists(select '
+            - 'exists (select '
+            - ' and (select '
+            - ' or (select '
+            - ' and(select '
+            - ' or(select '
+            - '''||(select '
+            - ''' || (select '
+            - '''+(select '
+            - ''' + (select '
+            # What the database is: `and user()=''root`, `ascii(mid(version(),1,1))`
+            - '(user()'
+            - '(current_user()'
+            - '(session_user()'
+            - '(system_user()'
+            - '(database()'
+            - '(version()'
+            - '(schema()'
+            - ' and user()'
+            - ' or user()'
+            - ' and database()'
+            - ' or database()'
+            - ' and version()'
+            - ' or version()'
     selection_begins_another:
         cs-uri-query|contains:
-            - ';'
-        # Another statement after a value that ends: `1;drop table`, `'; insert into`
-        cs-uri-query|re|i: '[0-9''")] ?; ?(select[ (]|insert into |delete from |update [^ ;]{1,64} set |drop (table|database|schema|view|user) |truncate table |(alter|create) (table|database|user|login|role|function) |exec(ute)?[ (]|declare @|shutdown)'
+            - 'select '
+            - 'select('
+            - 'insert into '
+            - 'delete from '
+            - ' set '
+            - 'drop table '
+            - 'drop database '
+            - 'drop user '
+            - 'drop view '
+            - 'truncate table '
+            - 'alter table '
+            - 'alter user '
+            - 'create table '
+            - 'create user '
+            - 'create function '
+            - 'exec '
+            - 'exec('
+            - 'execute '
+            - 'declare @'
+            - 'shutdown'
+        # Another statement after a value that ends: `1;drop table`, `''; insert into`
+        cs-uri-query|re|i: '[0-9''")] ?; ?(select|insert|delete|update|drop|truncate|alter|create|exec|declare|shutdown)'
     selection_leaves_out:
         cs-uri-query|contains:
             - '''--'
@@ -139,12 +189,22 @@ detection:
             - '''#'
             - '"#'
             - ')#'
-            - '-- '
-        cs-uri-query|re|i:
-            # A text that ends and a comment for the rest: `admin'--`
-            - '[''"]\){0,4}(--|#)([\s&]|$)'
-            # A comment and nothing in it: `1-- -`
-            - '[0-9a-z''")]-- -?(&|$)'
+        # A text that ends and a comment for the rest: `admin''--`
+        cs-uri-query|re|i: '[''"]\)*(--|#)([\s&]|$)'
+    selection_leaves_nothing_out:
+        cs-uri-query|contains:
+            # A comment that somebody sees the end of: `1-- -`
+            - '0-- -'
+            - '1-- -'
+            - '2-- -'
+            - '3-- -'
+            - '4-- -'
+            - '5-- -'
+            - '6-- -'
+            - '7-- -'
+            - '8-- -'
+            - '9-- -'
+            - ')-- -'
     filter_main_status:
         sc-status: 404
     condition: 1 of selection_* and not 1 of filter_main_*
