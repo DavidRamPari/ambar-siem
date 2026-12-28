@@ -15,6 +15,7 @@ import { windowsOf } from './correlation/index.js';
 import {
   keyOf,
   readMatch,
+  timesOf,
   type CorrelationFiring,
   type CorrelationMatch,
   type CorrelationWindows,
@@ -301,6 +302,7 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
             ruleId: rule.meta.id,
             time,
             value: (field) => view.text(field),
+            times: timesOf(event),
             events: [ref()],
           };
           const earlier = fed;

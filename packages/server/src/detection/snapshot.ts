@@ -32,6 +32,8 @@ const entrySchema = z.object({
   ruleId: z.string(),
   time: timeSchema,
   value: z.string().optional(),
+  /** Only when it is more than one (S75). */
+  times: z.number().int().min(1).optional(),
   events: z.array(eventRefSchema),
 });
 
