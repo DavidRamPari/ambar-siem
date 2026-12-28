@@ -19,20 +19,35 @@ const ESCAPED_WIDE = /%u(?!0000)([0-9A-Fa-f]{4})/gi;
 /** A letter or a digit, which nobody has to escape. */
 const ESCAPED_LETTER = /%(?:3[0-9]|[46][1-9A-Fa-f]|[57][0-9Aa])/g;
 
-/**
- * Each run of `%XX` as the text of its bytes: UTF-8, or a character for each byte when they are
- * not. What is not an escape stays as it is.
- */
+/** The text of some bytes: UTF-8, or a character for each byte when they are not. */
+function textOfBytes(hex: string): string {
+  const bytes = Buffer.from(hex, 'hex');
+  const read = bytes.toString('utf8');
+  return read.includes('\uFFFD') ? bytes.toString('latin1') : read;
+}
+
+/** Each run of `%XX` as the text of its bytes. What is not an escape stays as it is. */
 export function unescaped(text: string): string {
   if (!text.includes('%')) return text;
   return text
     .replace(ESCAPED_WIDE, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(ESCAPED, (run) => {
-      const bytes = Buffer.from(run.replaceAll('%', ''), 'hex');
-      const read = bytes.toString('utf8');
-      return read.includes('\uFFFD') ? bytes.toString('latin1') : read;
-    });
+    .replace(ESCAPED, (run) => textOfBytes(run.replaceAll('%', '')));
 }
+
+/** How a log writes what would end its text, or is not printable. */
+const ESCAPED_BY_LOG = /(?:\\x[0-9A-Fa-f]{2})+|\\["\\]/g;
+
+/**
+ * An address as it was sent. A client can send a quote as it is, as curl does, and then nginx
+ * writes `\x22` and Apache `\"`: with `%22` in its place a rule saw it, and so not (S79). Caddy and
+ * Traefik write it as it is. Whoever sends them a `\x22` gets one more way of being read.
+ */
+const asSent = (text: string): string =>
+  text.includes('\\')
+    ? text.replace(ESCAPED_BY_LOG, (run) =>
+        run.length === 2 ? run.slice(1) : textOfBytes(run.replaceAll('\\x', '')),
+      )
+    : text;
 
 /** Whoever escapes twice hopes that something reads it twice. Three times is enough. */
 const TIMES = 3;
@@ -80,6 +95,10 @@ function nameEnd(text: string): number {
   }
   return -1;
 }
+
+/** For Windows a `\` in the way out of a folder is a `/`. */
+const withBars = (text: string): string =>
+  text.includes('..\\') ? squeezed(text.replaceAll('\\', '/')) : text;
 
 /**
  * A query without `x/../`, which says nothing to PHP or to Windows even when there is no `x`:
@@ -237,16 +256,17 @@ function plainWays(text: string): string[] {
 
 /** Nearly every address has none of these, and is read as it was written. */
 const ODD_IN_PATH = /[%\\;]|\/[/.*]/;
-const ODD_IN_QUERY = /[%+\s]|\/[*/.]/;
+const ODD_IN_QUERY = /[%+\s\\]|\/[*/.]/;
 
 /**
  * From what was written to what it says, one step of reading after the other. The last two are
  * there once more when a comment can be read in two ways.
  */
 function readPath(path: string): string[] {
-  const once = unescaped(path);
+  const sent = asSent(path);
+  const once = unescaped(sent);
   const read = readAgain(once);
-  const steps = [path, squeezed(withLetters(path)), once, read];
+  const steps = [path, squeezed(withLetters(sent)), once, read];
   for (const plain of plainWays(read)) steps.push(plain, resolved(plain));
   return steps;
 }
@@ -257,10 +277,11 @@ function readPath(path: string): string[] {
  * read too.
  */
 function readQuery(query: string): string[] {
-  const once = query.replaceAll('+', ' ').split('&').map(unescaped);
+  const sent = asSent(query);
+  const once = sent.replaceAll('+', ' ').split('&').map(unescaped);
   const parts = once.map(readAgain);
   const read = parts.join('&');
-  const steps = [query, withLetters(query), once.join('&'), read];
+  const steps = [query, withLetters(sent), once.join('&'), read];
   let plains = [plainOf(read)];
   if (COMMENT_MARK.test(read)) {
     const ways = parts.map(plainWays);
@@ -270,7 +291,7 @@ function readQuery(query: string): string[] {
   }
   // With `x/../` and without: a rule can look for a path that is written with it.
   // The second one of each two is as the rules write it when they do not have the space itself.
-  for (const plain of different(plains.flatMap((plain) => [plain, folded(plain)]))) {
+  for (const plain of different(plains.flatMap((plain) => [plain, folded(withBars(plain))]))) {
     steps.push(plain, plain.replaceAll(' ', '%20'));
   }
   return steps;
@@ -293,8 +314,8 @@ export function addressRead(path: string, query: string | undefined): string | u
   const odd = ODD_IN_PATH.test(path) || (query !== undefined && ODD_IN_QUERY.test(query));
   const written = query === undefined ? path : `${path}?${query}`;
   if (!odd || written.length > MAX_MESSAGE_LENGTH) return undefined;
-  const asked = query === undefined ? '' : `?${fullyUnescaped(query.replaceAll('+', ' '))}`;
-  const read = `${fullyUnescaped(path)}${asked}`;
+  const asked = query === undefined ? '' : `?${fullyUnescaped(asSent(query).replaceAll('+', ' '))}`;
+  const read = `${fullyUnescaped(asSent(path))}${asked}`;
   return read === written ? undefined : read;
 }
 
