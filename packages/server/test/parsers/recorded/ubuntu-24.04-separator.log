@@ -1,0 +1,18 @@
+2026-12-27T22:36:16.580693-05:00 vm sudo:     root : PWD=/tmp ; USER=ana ; COMMAND=/usr/bin/id  
+2026-12-27T22:36:16.589177-05:00 vm sudo:     root : PWD=/tmp ; USER=ana ; COMMAND=/usr/bin/id a b
+2026-12-27T22:36:16.595432-05:00 vm sudo:     root : PWD=/tmp ; USER=ana ; COMMAND=/usr/bin/id plain
+2026-12-27T22:34:23.082906-05:00 vm useradd[13991]: new group: name=eva x, GID=30034
+2026-12-27T22:34:23.082993-05:00 vm useradd[13991]: new user: name=eva x, UID=30034, GID=30034, home=/home/eva x, shell=/bin/sh, from=none
+2026-12-27T22:34:23.095295-05:00 vm usermod[14000]: add 'eva x' to group 'sudo'
+2026-12-27T22:34:23.095337-05:00 vm usermod[14000]: add 'eva x' to shadow group 'sudo'
+2026-12-27T22:34:23.103992-05:00 vm gpasswd[14008]: user eva x removed by root from group sudo
+2026-12-27T22:34:23.109030-05:00 vm gpasswd[14015]: user eva x added by root to group sudo
+2026-12-27T22:34:23.114346-05:00 vm gpasswd[14022]: user eva x removed by root from group sudo
+2026-12-27T22:34:23.125908-05:00 vm userdel[14028]: delete user 'eva x'
+2026-12-27T22:34:23.126011-05:00 vm userdel[14028]: removed group 'eva x' owned by 'eva x'
+2026-12-27T22:34:23.126028-05:00 vm userdel[14028]: removed shadow group 'eva x' owned by 'eva x'
+2026-12-27T22:34:23.149729-05:00 vm sudo:     root : PWD=/tmp/dir x ; USER=ana ; COMMAND=/usr/bin/id
+2026-12-27T22:34:38.467035-05:00 vm sudo:      ana : user NOT in sudoers ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id x y
+2026-12-27T22:34:38.507882-05:00 vm sudo:      ana : user NOT in sudoers ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id
+2026-12-27T22:34:39.671423-05:00 vm sshd[14079]: Invalid user bad\342\200\250user from 127.0.0.1 port 40394
+2026-12-27T22:34:39.675132-05:00 vm sshd[14079]: Connection closed by invalid user bad\\342\\200\\250user 127.0.0.1 port 40394 [preauth]

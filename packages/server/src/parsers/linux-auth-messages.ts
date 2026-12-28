@@ -124,7 +124,7 @@ function sshEvent(
  * - A command that does not fit in a line of syslog goes on in others, `U : (command
  *   continued) ...`, which have none of the rest: not even whether sudo ran it.
  */
-const SUDO_LINE = /^(\S+) : (\(command continued\) )?(.*)$/;
+const SUDO_LINE = /^([^ ]+) : (\(command continued\) )?(.*)$/s;
 const SUDO_KEY = /^[A-Z]+=/;
 const SUDO_WRONG_PASSWORD = /^(\d+) incorrect password attempts?$/;
 const SUDO_SEPARATOR = ' ; ';
@@ -195,12 +195,12 @@ const MATCHERS: readonly Matcher[] = [
   // --- sshd ---------------------------------------------------------------------------
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^Accepted (\S+) for (.*) from (\S+) port (\d+)(?: ssh2(?:: .*)?)?$/,
+    pattern: /^Accepted ([^ ]+) for (.*) from ([^ ]+) port (\d+)(?: ssh2(?:: .*)?)?$/s,
     classify: (m) => sshLogin('success', m[1], false, m[2], m[3], m[4]),
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^Failed (\S+) for (invalid user )?(.*) from (\S+) port (\d+)(?: ssh2)?$/,
+    pattern: /^Failed ([^ ]+) for (invalid user )?(.*) from ([^ ]+) port (\d+)(?: ssh2)?$/s,
     classify: (m) => sshLogin('failure', m[1], m[2] !== undefined, m[3], m[4], m[5]),
   },
   {
@@ -212,12 +212,12 @@ const MATCHERS: readonly Matcher[] = [
     // `Failed` line always comes, with the port: that one is the failure.
     programs: SSHD_PROGRAMS,
     pattern:
-      /^error: PAM: [Aa]uthentication (?:failure|error) for (?!illegal user )(.*) from (\S+)$/,
+      /^error: PAM: [Aa]uthentication (?:failure|error) for (?!illegal user )(.*) from ([^ ]+)$/s,
     classify: (m) => sshLogin('failure', 'keyboard-interactive/pam', false, m[1], m[2], undefined),
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^Invalid user (.*) from (\S+)(?: port (\d+))?$/,
+    pattern: /^Invalid user (.*) from ([^ ]+)(?: port (\d+))?$/s,
     classify: (m) =>
       sshEvent('ssh_invalid_user', 'failure', 'authentication', m[1], m[2], m[3], {
         'ssh.invalid_user': true,
@@ -226,7 +226,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     programs: SSHD_PROGRAMS,
     pattern:
-      /^(?:error: )?maximum authentication attempts exceeded for (invalid user )?(.*) from (\S+) port (\d+)(?: ssh2)?(?: \[preauth\])?$/,
+      /^(?:error: )?maximum authentication attempts exceeded for (invalid user )?(.*) from ([^ ]+) port (\d+)(?: ssh2)?(?: \[preauth\])?$/s,
     classify: (m) =>
       sshEvent('ssh_max_auth_exceeded', 'failure', 'authentication', m[2], m[3], m[4], {
         'ssh.invalid_user': m[1] !== undefined,
@@ -235,7 +235,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     programs: SSHD_PROGRAMS,
     pattern:
-      /^Connection closed by (authenticating|invalid) user (.*) (\S+) port (\d+)(?: \[preauth\])?$/,
+      /^Connection closed by (authenticating|invalid) user (.*) ([^ ]+) port (\d+)(?: \[preauth\])?$/s,
     classify: (m) =>
       sshEvent('ssh_preauth_close', 'unknown', 'session', m[2], m[3], m[4], {
         'ssh.invalid_user': m[1] === 'invalid',
@@ -243,24 +243,24 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^Connection (?:closed|reset) by (\S+) port (\d+)(?: \[preauth\])?$/,
+    pattern: /^Connection (?:closed|reset) by ([^ ]+) port (\d+)(?: \[preauth\])?$/,
     classify: (m) => sshEvent('ssh_preauth_close', 'unknown', 'session', undefined, m[1], m[2]),
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^Received disconnect from (\S+) port (\d+):.*$/,
+    pattern: /^Received disconnect from ([^ ]+) port (\d+):.*$/s,
     classify: (m) => sshEvent('ssh_disconnect', 'unknown', 'session', undefined, m[1], m[2]),
   },
   {
     programs: SSHD_PROGRAMS,
     pattern:
-      /^Disconnected from (?:(?:authenticating |invalid )?user (.*) )?(\S+) port (\d+)(?: \[preauth\])?$/,
+      /^Disconnected from (?:(?:authenticating |invalid )?user (.*) )?([^ ]+) port (\d+)(?: \[preauth\])?$/s,
     classify: (m) => sshEvent('ssh_disconnect', 'unknown', 'session', m[1], m[2], m[3]),
   },
   {
     programs: SSHD_PROGRAMS,
     pattern:
-      /^Disconnecting (?:(authenticating|invalid) user (.*) )?(\S+) port (\d+): (.*?)(?: \[preauth\])?$/,
+      /^Disconnecting (?:(authenticating|invalid) user (.*) )?([^ ]+) port (\d+): (.*?)(?: \[preauth\])?$/s,
     classify: (m) =>
       sshEvent('ssh_disconnect', 'failure', 'session', m[2], m[3], m[4], {
         'ssh.invalid_user': m[1] === undefined ? undefined : m[1] === 'invalid',
@@ -269,7 +269,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^Unable to negotiate with (\S+) port (\d+): (.*?)(?: \[preauth\])?$/,
+    pattern: /^Unable to negotiate with ([^ ]+) port (\d+): (.*?)(?: \[preauth\])?$/s,
     classify: (m) =>
       sshEvent('ssh_negotiation_failure', 'failure', 'session', undefined, m[1], m[2], {
         'ssh.reason': m[3],
@@ -277,7 +277,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^banner exchange: Connection from (\S+) port (\d+): (.*)$/,
+    pattern: /^banner exchange: Connection from ([^ ]+) port (\d+): (.*)$/s,
     classify: (m) =>
       sshEvent('ssh_negotiation_failure', 'failure', 'session', undefined, m[1], m[2], {
         'ssh.reason': m[3],
@@ -285,7 +285,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SSHD_PROGRAMS,
-    pattern: /^pam_unix\(sshd:auth\): authentication failure; (.*)$/,
+    pattern: /^pam_unix\(sshd:auth\): authentication failure; (.*)$/s,
     classify: (m) => {
       const pairs = parsePamPairs(m[1] ?? '');
       return sshEvent(
@@ -302,7 +302,7 @@ const MATCHERS: readonly Matcher[] = [
   // --- sudo -----------------------------------------------------------------------------
   {
     programs: SUDO_PROGRAMS,
-    pattern: /^pam_unix\(sudo(?:-i)?:auth\): authentication failure; (.*)$/,
+    pattern: /^pam_unix\(sudo(?:-i)?:auth\): authentication failure; (.*)$/s,
     classify: (m) => {
       const pairs = parsePamPairs(m[1] ?? '');
       return {
@@ -316,7 +316,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     // No password was typed: there is no terminal to ask for it, or the input ended.
     programs: SUDO_PROGRAMS,
-    pattern: /^pam_unix\(sudo(?:-i)?:auth\): auth could not identify password for \[(.*)\]$/,
+    pattern: /^pam_unix\(sudo(?:-i)?:auth\): auth could not identify password for \[(.*)\]$/s,
     classify: (m) => ({
       action: 'sudo_auth_failure',
       outcome: 'failure',
@@ -329,7 +329,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     programs: USERADD_PROGRAMS,
     pattern:
-      /^new user: name=([^,]+), UID=(\d+), GID=(\d+), home=([^,]*), shell=([^,]*)(?:, from=.*)?$/,
+      /^new user: name=([^,]+), UID=(\d+), GID=(\d+), home=([^,]*), shell=([^,]*)(?:, from=.*)?$/s,
     classify: (m) => ({
       action: 'user_created',
       outcome: 'success',
@@ -366,7 +366,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: GROUP_MEMBER_PROGRAMS,
-    pattern: /^user (\S+) added by (\S+) to group (\S+)$/,
+    pattern: /^user ([^ ]+) added by ([^ ]+) to group ([^ ]+)$/,
     classify: (m) => ({
       action: 'user_added_to_group',
       outcome: 'success',
@@ -379,7 +379,7 @@ const MATCHERS: readonly Matcher[] = [
     // `gpasswd -M`, which is what `adduser U G` and `deluser U G` run on Debian and Ubuntu.
     // The list is who the group has from now on, so it does not say who came or left.
     programs: GPASSWD_PROGRAMS,
-    pattern: /^members of group (\S+) set by (\S+) to (\S+)$/,
+    pattern: /^members of group ([^ ]+) set by ([^ ]+) to ([^ ]+)$/,
     classify: (m) => ({
       action: 'group_members_set',
       outcome: 'success',
@@ -401,7 +401,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: GPASSWD_PROGRAMS,
-    pattern: /^user (\S+) removed by (\S+) from group (\S+)$/,
+    pattern: /^user ([^ ]+) removed by ([^ ]+) from group ([^ ]+)$/,
     classify: (m) => ({
       action: 'user_removed_from_group',
       outcome: 'success',
@@ -438,7 +438,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     // It says the same of each file it writes; this is the one that has the groups.
     programs: GROUPMOD_PROGRAMS,
-    pattern: /^group changed in \/etc\/group \(group ([^/]+)\/(\d+), (.*)\)$/,
+    pattern: /^group changed in \/etc\/group \(group ([^/]+)\/(\d+), (.*)\)$/s,
     classify: (m) => ({
       action: 'group_changed',
       outcome: 'success',
@@ -449,7 +449,8 @@ const MATCHERS: readonly Matcher[] = [
   {
     // An administrator of a group can add members to it, and so can who knows its password.
     programs: GPASSWD_PROGRAMS,
-    pattern: /^(administrators|password) of group (\S+) (set|changed|removed) by (\S+)( to \S*)?$/,
+    pattern:
+      /^(administrators|password) of group ([^ ]+) (set|changed|removed) by ([^ ]+)( to [^ ]*)?$/,
     classify: (m) => ({
       action: 'group_changed',
       outcome: 'success',
@@ -485,7 +486,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     // The shell, the home, the number (`UID from '1001' to '0'`), the password locked or not.
     programs: USERMOD_PROGRAMS,
-    pattern: /^(change|lock|unlock) user '([^']+)' (.*)$/,
+    pattern: /^(change|lock|unlock) user '([^']+)' (.*)$/s,
     classify: (m) => ({
       action: 'user_changed',
       outcome: 'success',
@@ -496,7 +497,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: ACCOUNT_DETAIL_PROGRAMS,
-    pattern: /^changed user '([^']+)' (.*)$/,
+    pattern: /^changed user '([^']+)' (.*)$/s,
     classify: (m) => ({
       action: 'user_changed',
       outcome: 'success',
@@ -507,7 +508,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: CHAGE_PROGRAMS,
-    pattern: /^changed password expiry for (\S+)$/,
+    pattern: /^changed password expiry for ([^ ]+)$/,
     classify: (m) => ({
       action: 'user_changed',
       outcome: 'success',
@@ -517,7 +518,7 @@ const MATCHERS: readonly Matcher[] = [
     }),
   },
   {
-    pattern: /^pam_unix\((?:ch)?passwd:chauthtok\): password changed for (\S+)$/,
+    pattern: /^pam_unix\((?:ch)?passwd:chauthtok\): password changed for ([^ ]+)$/,
     classify: (m) => ({
       action: 'password_changed',
       outcome: 'success',
@@ -540,7 +541,7 @@ const MATCHERS: readonly Matcher[] = [
   // --- su -------------------------------------------------------------------------------
   {
     programs: SU_PROGRAMS,
-    pattern: /^\(to (\S+)\) (\S+) on (\S+)$/,
+    pattern: /^\(to ([^ ]+)\) ([^ ]+) on ([^ ]+)$/,
     classify: (m) => ({
       action: 'su_session',
       outcome: 'success',
@@ -551,7 +552,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SU_PROGRAMS,
-    pattern: /^Successful su for (\S+) by (\S+)$/,
+    pattern: /^Successful su for ([^ ]+) by ([^ ]+)$/,
     classify: (m) => ({
       action: 'su_session',
       outcome: 'success',
@@ -562,7 +563,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SU_PROGRAMS,
-    pattern: /^FAILED SU \(to (\S+)\) (\S+) on (\S+)$/,
+    pattern: /^FAILED SU \(to ([^ ]+)\) ([^ ]+) on ([^ ]+)$/,
     classify: (m) => ({
       action: 'su_failure',
       outcome: 'failure',
@@ -578,7 +579,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SU_PROGRAMS,
-    pattern: /^pam_unix\(su(?:-l)?:auth\): authentication failure; (.*)$/,
+    pattern: /^pam_unix\(su(?:-l)?:auth\): authentication failure; (.*)$/s,
     classify: (m) => {
       const pairs = parsePamPairs(m[1] ?? '');
       return {
@@ -594,7 +595,7 @@ const MATCHERS: readonly Matcher[] = [
   // --- systemd-logind -------------------------------------------------------------------
   {
     programs: LOGIND_PROGRAMS,
-    pattern: /^New session (\S+) of user (\S+)\.$/,
+    pattern: /^New session ([^ ]+) of user ([^ ]+)\.$/,
     classify: (m) => ({
       action: 'logind_session_new',
       outcome: 'success',
@@ -605,7 +606,7 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: LOGIND_PROGRAMS,
-    pattern: /^Removed session (\S+)\.$/,
+    pattern: /^Removed session ([^ ]+)\.$/,
     classify: (m) => ({
       action: 'logind_session_removed',
       outcome: 'success',
@@ -617,7 +618,7 @@ const MATCHERS: readonly Matcher[] = [
   // --- PAM sessions (any program) -------------------------------------------------------
   {
     pattern:
-      /^pam_unix\(([^():\s]+):session\): session opened for user ([^\s(]+)(?:\(uid=(\d+)\))? by (.*)$/,
+      /^pam_unix\(([^(): ]+):session\): session opened for user ([^ (]+)(?:\(uid=(\d+)\))? by (.*)$/s,
     classify: (m) => ({
       action: 'session_opened',
       outcome: 'success',
@@ -627,7 +628,7 @@ const MATCHERS: readonly Matcher[] = [
     }),
   },
   {
-    pattern: /^pam_unix\(([^():\s]+):session\): session closed for user (\S+)$/,
+    pattern: /^pam_unix\(([^(): ]+):session\): session closed for user ([^ ]+)$/,
     classify: (m) => ({
       action: 'session_closed',
       outcome: 'success',
@@ -639,7 +640,7 @@ const MATCHERS: readonly Matcher[] = [
 ];
 
 /** rsyslog folds repeats: `message repeated 3 times: [ Failed password for root ...]`. */
-const REPEATED = /^message repeated (\d+) times: \[ ?(.*)\]$/;
+const REPEATED = /^message repeated (\d+) times: \[ ?(.*)\]$/s;
 
 /**
  * Classify an auth.log message (the text after `program[pid]: `). Returns undefined when
