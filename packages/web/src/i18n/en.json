@@ -2935,7 +2935,8 @@
       "halfway": "It stopped at {{percent}}%",
       "taken_one": "{{value}} line",
       "taken_other": "{{value}} lines",
-      "before": "You already uploaded one that begins the same, {{date}}. What is in both will be there twice.",
+      "takenOf": "New: {{value}}. There already: {{repeated}}.",
+      "before": "You already uploaded one that begins the same, {{date}}. What is there already is not stored twice.",
       "otherLog": "None of its first lines is of this log. Choose another type and upload it again.",
       "useless": {
         "unreadable": "It could not be read. If it is a folder, choose the files in it.",
@@ -2952,6 +2953,7 @@
     },
     "result": {
       "accepted": "Accepted: {{value}}",
+      "repeated": "There already: {{value}}",
       "rejected": "Rejected: {{value}}",
       "alerts": "New alerts: {{value}}",
       "rejections": "First rejected lines of {{name}}",
@@ -2960,6 +2962,8 @@
       "title_other": "{{count}} files processed",
       "period": "They are from {{from}} to {{to}}.",
       "noAlerts": "No rule matched these lines.",
+      "noAlertsOfNew": "No rule matched the ones that are new.",
+      "nothingNew": "All of them were there already, so the rules did not look at them again: what they found then is in the alerts of those dates.",
       "demo": "This demo only counts the lines. It does not look into them.",
       "seeAlerts": "See the alerts of those dates",
       "seeEvents": "See the events",
@@ -2998,6 +3002,8 @@
       "accepted": "Accepted",
       "rejected": "Rejected",
       "counts": "{{accepted}} accepted, {{rejected}} rejected",
+      "countsOf": "{{accepted}} accepted, {{repeated}} there already, {{rejected}} rejected",
+      "repeated": "{{value}} there already",
       "eachLine": "Each line says it"
     }
   },

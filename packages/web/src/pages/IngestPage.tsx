@@ -109,8 +109,15 @@ function HistoryCard() {
     {
       id: 'accepted',
       header: t('ingest.history.accepted'),
-      cell: (record) => (
-        <span className="font-mono text-small">{format.number(record.summary.accepted)}</span>
+      cell: ({ summary: { accepted, repeated } }) => (
+        <>
+          <span className="font-mono text-small">{format.number(accepted)}</span>
+          {repeated > 0 ? (
+            <span className="block text-caption text-muted">
+              {t('ingest.history.repeated', { value: format.number(repeated) })}
+            </span>
+          ) : null}
+        </>
       ),
       className: 'text-right',
     },
@@ -160,13 +167,15 @@ function HostOf({ record }: { record: UploadRecord }) {
 function HistoryRow({ record }: { record: UploadRecord }): ReactNode {
   const { t } = useTranslation();
   const format = useFormat();
+  const { accepted, repeated, rejected } = record.summary;
   return (
     <span className="flex flex-col gap-1">
       <span className="font-mono font-bold break-all text-fg">{record.fileName}</span>
       <span className="text-small text-muted">
-        {t('ingest.history.counts', {
-          accepted: format.number(record.summary.accepted),
-          rejected: format.number(record.summary.rejected),
+        {t(repeated > 0 ? 'ingest.history.countsOf' : 'ingest.history.counts', {
+          accepted: format.number(accepted),
+          repeated: format.number(repeated),
+          rejected: format.number(rejected),
         })}
       </span>
       <span className="text-small text-muted">

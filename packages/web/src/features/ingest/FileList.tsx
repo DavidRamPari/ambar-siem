@@ -100,7 +100,7 @@ function FileRow({ upload, before }: { upload: Upload; before: UploadRecord | un
           {t('ingest.files.otherLog')}
         </p>
       ) : state.kind === 'ready' && before !== undefined ? (
-        <p className="col-span-full text-small text-warn">
+        <p className="col-span-full text-small text-muted">
           {t('ingest.files.before', { date: format.shortDateTime(before.at) })}
         </p>
       ) : null}
@@ -114,8 +114,12 @@ function HowItGoes({ upload }: { upload: Upload }) {
   const { phase, store } = useUploads();
   const { id, file, source, state, sent } = upload;
   const { name } = file;
-  const { accepted } = sent.summary;
-  const taken = t('ingest.files.taken', { count: accepted, value: format.number(accepted) });
+  const { accepted, repeated } = sent.summary;
+  const value = format.number(accepted);
+  const taken =
+    repeated > 0
+      ? t('ingest.files.takenOf', { value, repeated: format.number(repeated) })
+      : t('ingest.files.taken', { count: accepted, value });
   switch (state.kind) {
     case 'reading':
       return <StatusLine tone="pending">{t('ingest.files.reading')}</StatusLine>;
