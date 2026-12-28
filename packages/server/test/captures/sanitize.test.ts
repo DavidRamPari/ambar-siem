@@ -866,6 +866,52 @@ describe("capture sanitizer: the machine's part of Sysmon's GUIDs (S15b)", () =>
   });
 });
 
+describe('capture sanitizer: an address with its port where a name goes (promises review)', () => {
+  // Caddy writes in `host` what the request named. Asked for by its address, that is
+  // `10.10.0.10:8083`, and it was read as the host `10` of the domain `0.10:8083`: every 10
+  // and every 0 of the capture became a name, and a browser was `Mozilla/5.org02`.
+  const caddy = (host: string) =>
+    JSON.stringify({
+      level: 'info',
+      ts: 1798435250.43,
+      logger: 'http.log.access.log0',
+      msg: 'handled request',
+      request: {
+        remote_ip: '203.0.113.50',
+        remote_port: '60410',
+        proto: 'HTTP/1.1',
+        method: 'GET',
+        host,
+        uri: '/missing/page-10.php',
+        headers: {
+          'User-Agent': ['Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0'],
+        },
+      },
+      bytes_read: 0,
+      status: 404,
+    });
+  const nginx =
+    '10.10.0.21 - - [28/Dec/2026:00:20:47 -0500] "GET /page-10.php HTTP/1.1" 404 9 "-" "Mozilla/5.0"';
+
+  it.each(['10.10.0.10:8083', '[2001:db8::7]:8083', '10.10.0.10', '10.0.10', '8083'])(
+    'takes no number of %s for a name',
+    (host) => {
+      const { lines } = sanitizeLines([caddy(host), nginx]);
+      const text = lines.join('\n');
+      expect(text).toContain('Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101');
+      expect(text).toContain('/missing/page-10.php');
+      expect(text).toContain('"GET /page-10.php HTTP/1.1" 404 9 "-" "Mozilla/5.0"');
+      expect(text).not.toMatch(/org\d\d|host\d\d|corp\d\d/);
+    },
+  );
+
+  it('still takes the name of a site that comes with its port', () => {
+    const { lines } = sanitizeLines([caddy('siem.andes.pe:8443'), 'siem asked andes.pe']);
+    expect(lines[0]).toContain('"host":"host01.corp01.example:8443"');
+    expect(lines[1]).toBe('host01 asked corp01.example');
+  });
+});
+
 describe('npm run captures:sanitize', () => {
   let dir: string | undefined;
   afterEach(async () => {

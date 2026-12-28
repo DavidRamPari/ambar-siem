@@ -422,6 +422,23 @@ export function replaceWord(text: string, needle: string, replacement: string): 
   return out + text.slice(from);
 }
 
+/**
+ * What can be the name of a machine or of a domain has a letter. A number alone is a port,
+ * a version or a piece of an address: learned as a name, every `0` of a capture was one.
+ */
+const NAMES_SOMETHING = /\p{L}/u;
+
+/**
+ * A host without the port that follows it, as the `host` of a request has it in Caddy's log:
+ * `siem.example.org:8443`, `10.0.0.5:8443` and `[2001:db8::7]:8443`. An address alone stays.
+ */
+function withoutPort(host: string): string {
+  if (isIPv6(host)) return host;
+  const bracketed = /^\[([^\]]*)\](?::\d{1,5})?$/.exec(host);
+  if (bracketed?.[1] !== undefined) return bracketed[1];
+  return host.replace(/:\d{1,5}$/, '');
+}
+
 /** IPv4 placeholders keep the kind of address, which rules and filters look at. */
 function ipv4Kind(octets: readonly number[]): 'keep' | 'private' | 'public' {
   const [a = 0, b = 0] = octets;
@@ -760,8 +777,9 @@ export class Sanitizer {
   }
 
   private learnHost(value: string): void {
-    const name = value.trim().replace(/\.$/, '');
+    const name = withoutPort(value.trim()).replace(/\.$/, '');
     if (KEPT_NAMES.has(asciiLower(name)) || isIPv4(name) || isIPv6(name)) return;
+    if (!NAMES_SOMETHING.test(name)) return;
     const dot = name.indexOf('.');
     if (dot > 0) {
       this.hosts.of(name.slice(0, dot));
@@ -796,10 +814,15 @@ export class Sanitizer {
     }
     const name = labels.join('.');
     if (KEPT_NAMES.has(asciiLower(name)) || asciiLower(name).endsWith('example')) return;
+    if (!NAMES_SOMETHING.test(name)) return;
     this.dnsDomains.of(name);
     // The last label is a country or `com`: it names no one.
     for (const label of labels.slice(0, -1)) {
-      if (!GENERIC_LABELS.has(asciiLower(label)) && !KEPT_NAMES.has(asciiLower(label))) {
+      if (
+        NAMES_SOMETHING.test(label) &&
+        !GENERIC_LABELS.has(asciiLower(label)) &&
+        !KEPT_NAMES.has(asciiLower(label))
+      ) {
         this.labels.of(label);
       }
     }
