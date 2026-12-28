@@ -162,7 +162,7 @@
     "tags": [
      "Ingest"
     ],
-    "summary": "A file that somebody uploads in the dashboard, with the session instead of a token",
+    "summary": "A file that somebody uploads in the dashboard, with the session instead of a token. A line that is stored already is not stored again",
     "x-who": "analyst",
     "security": [
      {
@@ -202,6 +202,16 @@
        "type": "string",
        "maxLength": 64
       }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "required": false,
+      "description": "For the next pieces of a file, `began` of the answer to its first one: what is stored since then is of the same file, which can have a line several times. Without it, whatever is stored already is of before.",
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
      }
     ],
     "requestBody": {
@@ -227,7 +237,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/IngestSummary"
+         "$ref": "#/components/schemas/UploadSummary"
         }
        }
       }
@@ -21479,6 +21489,135 @@
      "name",
      "kind",
      "updatedAt"
+    ],
+    "additionalProperties": false
+   },
+   "UploadSummary": {
+    "description": "What an upload answers. Its `period` is also of the lines that were there.",
+    "type": "object",
+    "properties": {
+     "accepted": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "rejected": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "rejections": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "line": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 9007199254740991
+        },
+        "reason": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "line",
+        "reason"
+       ],
+       "additionalProperties": false,
+       "description": "First 20 rejected lines (1-based line numbers)."
+      },
+      "description": "First 20 rejected lines (1-based line numbers)."
+     },
+     "alertsCreated": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "alertsUpdated": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "durationMs": {
+      "type": "number",
+      "minimum": 0
+     },
+     "pending": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Accepted events that had not been evaluated when the answer was written (`ack=stored`)."
+     },
+     "late": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Accepted events that arrived behind events already evaluated."
+     },
+     "period": {
+      "default": null,
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "from": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "to": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "from",
+         "to"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the first and the last of the accepted events were, by their own time; none, null."
+     },
+     "repeated": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Lines that were stored already, and are not stored again."
+     },
+     "began": {
+      "default": null,
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the next pieces of the same file say in `since`; null when no line of it was read."
+     }
+    },
+    "required": [
+     "accepted",
+     "rejected",
+     "rejections",
+     "alertsCreated",
+     "alertsUpdated",
+     "durationMs",
+     "pending",
+     "late",
+     "period",
+     "repeated",
+     "began"
     ],
     "additionalProperties": false
    },

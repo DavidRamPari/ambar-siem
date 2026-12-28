@@ -12,9 +12,13 @@ import type {
   LogSource,
   NormalizedEvent,
   SourceType,
+  UploadSummary,
 } from '@centinela/shared';
 
 export type { IngestSummary };
+
+/** What an ingest call did; of a call with `once`, also what was stored before. */
+export type IngestResult = IngestSummary & Partial<Pick<UploadSummary, 'repeated' | 'began'>>;
 
 export interface IngestContext {
   source: SourceType;
@@ -53,6 +57,12 @@ export interface IngestContext {
    * covers. A call with one holds at most one batch of lines, so one transaction.
    */
   store?: EventStore;
+  /**
+   * Of a file that somebody uploads, what is stored already is not stored again (S80): each line
+   * is there as many times as the file that has it more. `since` is where the first piece of the
+   * same file began, when this is another one.
+   */
+  once?: { since: string | null };
 }
 
 /** `demo` is what `npm run demo` stored for its hosts of the last day, which nobody sends. */
@@ -146,6 +156,11 @@ export interface EventStore {
     events: NormalizedEvent[],
     meta?: { streamId: string | null },
   ): Promise<readonly RefusedEvent[] | void>;
+  /** How many times each event is stored with an id before `before` (`db/events-stored.ts`). */
+  timesStored?(
+    events: readonly NormalizedEvent[],
+    before: string,
+  ): Promise<ReadonlyMap<string, number>>;
 }
 
 /** Puts in an event what its source left out and earlier events say (S15b, ARCHITECTURE §4.7). */

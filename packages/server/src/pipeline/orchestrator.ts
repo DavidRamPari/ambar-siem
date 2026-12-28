@@ -1,7 +1,8 @@
 /**
  * Ingest orchestrator (ARCHITECTURE §2.3, §6.2, §6.3). Per batch of up to 1,000 lines:
  * parse → reject timestamps that cannot be stored or lie too far in the future → assign
- * UUIDv7 ids and ingestedAt → complete what a source left out (S15b) →
+ * UUIDv7 ids and ingestedAt → leave out what a file that is uploaded has and is stored
+ * already (S80) → complete what a source left out (S15b) →
  * store, and reject the lines of the events the database refuses (S16-R09) → hand the
  * stored ones to the reorder buffer → evaluate what the buffer releases (detect → upsert
  * alerts → publish). Events wait in the buffer until the horizon passes them, so several
@@ -16,11 +17,12 @@
  */
 import { performance } from 'node:perf_hooks';
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import type { Alert, NormalizedEvent } from '@centinela/shared';
+import { MAX_MESSAGE_LENGTH, type Alert, type NormalizedEvent } from '@centinela/shared';
 import { z } from 'zod';
 import { SeenNames } from '../context/seen.js';
 import { createEventIds, type EventIds } from './event-ids.js';
 import { ReorderBuffer, type Buffered } from './reorder.js';
+import { saidBy } from './same-event.js';
 import type {
   AlertCandidate,
   AlertPublisher,
@@ -33,6 +35,7 @@ import type {
   EventStore,
   Guard,
   IngestContext,
+  IngestResult,
   IngestSummary,
   LeftOut,
   ParserRegistry,
@@ -269,7 +272,7 @@ export interface Pipeline {
   ingest(
     lines: Iterable<string> | AsyncIterable<string>,
     ctx: IngestContext,
-  ): Promise<IngestSummary>;
+  ): Promise<IngestResult>;
   /**
    * Evaluate everything still waiting in the reorder buffer (the end of a bounded input).
    * Rejects with `AlertWriteError` when alerts could not be written and are still held.
@@ -614,6 +617,52 @@ export function createOrchestrator(
     return late;
   }
 
+  /** The line of an event and where it was, before it is stored. */
+  interface Parsed {
+    item: Buffered;
+    line: number;
+    eventTime: number;
+  }
+
+  /**
+   * The events of a file that are not stored already (S80). A log can have the same line several
+   * times in a second, so it is not enough that one is there: of three, with two stored, one is
+   * new. The first two of the call take the place of those two.
+   */
+  async function onlyNew(parsed: Parsed[], summary: IngestResult, state: CallState) {
+    const { before } = state;
+    if (before === null || eventStore.timesStored === undefined) return parsed;
+    // One that was cut can be another with the same beginning.
+    const whole = parsed.filter(({ item }) => item.event.message.length < MAX_MESSAGE_LENGTH);
+    const unasked = whole
+      .map(({ item }) => item.event)
+      .filter((event) => !state.stored.has(saidBy(event)));
+    const found = await eventStore.timesStored(unasked, before);
+    for (const event of unasked) {
+      const said = saidBy(event);
+      state.stored.set(said, found.get(said) ?? 0);
+    }
+    return parsed.filter(({ item, eventTime }) => {
+      const said = saidBy(item.event);
+      const left = state.stored.get(said) ?? 0;
+      if (left === 0) return true;
+      state.stored.set(said, left - 1);
+      summary.repeated = (summary.repeated ?? 0) + 1;
+      widen(state, eventTime);
+      return false;
+    });
+  }
+
+  /** The answer says from when to when what the call has is, also what was there before. */
+  function widen(state: CallState, eventTime: number): void {
+    const { period } = state;
+    if (period === null) state.period = { from: eventTime, to: eventTime };
+    else {
+      period.from = Math.min(period.from, eventTime);
+      period.to = Math.max(period.to, eventTime);
+    }
+  }
+
   function reject(summary: IngestSummary, lineNumber: number, reason: string) {
     summary.rejected += 1;
     if (summary.rejections.length < MAX_REJECTION_SAMPLES) {
@@ -629,7 +678,14 @@ export function createOrchestrator(
     newest: number | undefined;
     /** Newest event time accepted in the call (for the stream's last signal). */
     newestEventTime: number | undefined;
-    oldestEventTime: number | undefined;
+    /** Of the first and the last event that the call has. */
+    period: { from: number; to: number } | null;
+    /**
+     * For an upload, the id before which an event was there already, from its first event on, and
+     * how many of each are still without a line of the call that is the same.
+     */
+    before: string | null;
+    stored: Map<string, number>;
     /** What the accepted events are for the rules (S29). */
     arrivals: Set<string>;
     /** The hosts and users of the accepted events (S28). */
@@ -641,7 +697,7 @@ export function createOrchestrator(
   async function processBatch(
     batch: PendingLine[],
     ctx: IngestContext,
-    summary: IngestSummary,
+    summary: IngestResult,
     state: CallState,
   ): Promise<void> {
     const parser = parsers.get(ctx.source);
@@ -649,7 +705,7 @@ export function createOrchestrator(
     const receivedAt = ctx.receivedAt.getTime();
     /** The batch's rejected lines, in line order until the database adds its own. */
     const rejected: Array<{ line: number; reason: string }> = [];
-    const parsed: Array<{ item: Buffered; line: number; eventTime: number }> = [];
+    const parsed: Parsed[] = [];
     guard?.from(ctx.source, ctx.host);
     for (const { lineNumber, text } of batch) {
       if (!parser) {
@@ -699,10 +755,16 @@ export function createOrchestrator(
     }
     guard?.nothing();
 
-    let kept = parsed;
-    if (parsed.length > 0) {
+    const [first] = parsed;
+    if (ctx.once !== undefined && state.before === null && first !== undefined) {
+      summary.began = first.item.event.id;
+      state.before = ctx.once.since ?? summary.began;
+    }
+    const fresh = await onlyNew(parsed, summary, state);
+    let kept = fresh;
+    if (fresh.length > 0) {
       // Array.prototype.sort is stable, so equal timestamps keep their line order.
-      const stored = [...parsed].sort((a, b) => a.item.time - b.item.time);
+      const stored = [...fresh].sort((a, b) => a.item.time - b.item.time);
       await completer?.complete(stored.map(({ item }) => item.event));
       // A connector stores its events with its position, in one transaction (S17).
       const refused = await (ctx.store ?? eventStore).insertMany(
@@ -716,7 +778,7 @@ export function createOrchestrator(
         const reasons = new Map(refused.map(({ id, error }) => [id, eventRefusedReason(error)]));
         const lines: EventWriteFailure['refused'] = [];
         kept = [];
-        for (const entry of parsed) {
+        for (const entry of fresh) {
           const reason = reasons.get(entry.item.event.id);
           if (reason === undefined) kept.push(entry);
           else lines.push({ line: entry.line, reason });
@@ -747,9 +809,7 @@ export function createOrchestrator(
       if (state.newestEventTime === undefined || eventTime > state.newestEventTime) {
         state.newestEventTime = eventTime;
       }
-      if (state.oldestEventTime === undefined || eventTime < state.oldestEventTime) {
-        state.oldestEventTime = eventTime;
-      }
+      widen(state, eventTime);
       for (const key of detector.arrivals?.(item.event.logsources) ?? []) state.arrivals.add(key);
       if (directory) state.names.add(item.event);
     }
@@ -764,11 +824,12 @@ export function createOrchestrator(
   async function run(
     lines: Iterable<string> | AsyncIterable<string>,
     ctx: IngestContext,
-  ): Promise<IngestSummary> {
+  ): Promise<IngestResult> {
     await options.prepare?.();
     await restoreOnce();
     const started = performance.now();
-    const summary: IngestSummary = {
+    const summary: IngestResult = {
+      ...(ctx.once !== undefined && { repeated: 0, began: null }),
       accepted: 0,
       rejected: 0,
       rejections: [],
@@ -785,7 +846,9 @@ export function createOrchestrator(
       streamId: null,
       newest: undefined,
       newestEventTime: undefined,
-      oldestEventTime: undefined,
+      period: null,
+      before: null,
+      stored: new Map(),
       arrivals: new Set(),
       names: new SeenNames(ctx.host),
       // Whoever uploads a file is told in the answer, and is not a machine that sends.
@@ -866,10 +929,10 @@ export function createOrchestrator(
     } catch (err) {
       options.onBackgroundError?.(err, 'entity-directory');
     }
-    if (state.oldestEventTime !== undefined && state.newestEventTime !== undefined) {
+    if (state.period !== null) {
       summary.period = {
-        from: new Date(state.oldestEventTime).toISOString(),
-        to: new Date(state.newestEventTime).toISOString(),
+        from: new Date(state.period.from).toISOString(),
+        to: new Date(state.period.to).toISOString(),
       };
     }
     summary.durationMs = Math.round((performance.now() - started) * 100) / 100;
