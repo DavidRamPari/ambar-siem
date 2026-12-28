@@ -124,13 +124,24 @@ export function withoutJsonEscapes(line: string): string {
  *
  * Traefik can write text too, and its text begins like JSON when it trusts what somebody says of
  * their address. So of its lines the one that came stays first, and what was in it is still found.
+ *
+ * The journal has the program apart from what it said, and a line of syslog has it in front. Two
+ * rules look for both in the line, so what comes from the journal reads as rsyslog writes it (S76).
  */
-function lineAsSaid({ message, source }: MatchableEvent): string {
+function lineAsSaid({ message, source, fields }: MatchableEvent): string {
   if (source === undefined) return message;
+  if (source === 'journald') return `${whoSaid(fields)}${message}`;
   if (JSON_LINES.has(source)) return withoutJsonEscapes(message);
   if (source !== 'traefik_access' || !BEGINS_AS_JSON.test(message)) return message;
   const said = withoutJsonEscapes(message);
   return said === message ? message : `${message}\n${said}`;
+}
+
+/** `sudo[4011]: `, and nothing for an event of Sysmon, whose process is another thing. */
+function whoSaid(fields: MatchableEvent['fields']): string {
+  const { 'process.name': program, 'process.pid': pid, 'event.code': code } = fields;
+  if (typeof program !== 'string' || typeof code === 'string') return '';
+  return typeof pid === 'number' ? `${program}[${pid}]: ` : `${program}: `;
 }
 
 const OF_REQUESTS: ReadonlySet<SourceType> = new Set(WEB_LOG_SOURCES);

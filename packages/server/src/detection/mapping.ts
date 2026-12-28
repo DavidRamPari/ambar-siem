@@ -269,6 +269,23 @@ const DEFENDER = mapping({
   filename: listed('Path', placesOf),
 });
 
+// ---- sudo ------------------------------------------------------------------------------------
+
+/**
+ * What sudo itself calls the parts of its line, `USER=root ; COMMAND=/usr/bin/id`, which is how
+ * SigmaHQ's rule for it asks for them (S76). It is the only rule of theirs that names a field of
+ * what a program of Linux says, so it goes by the service of the rule and has no category.
+ */
+export const SUDO = mapping({
+  user: named('sudo.target_user'),
+  command: named('sudo.command'),
+  pwd: named('sudo.pwd'),
+  tty: named('sudo.tty'),
+});
+export const SUDO_SERVICE = 'sudo';
+/** The logs that a line of sudo comes in. */
+const WITH_SUDO: ReadonlySet<SourceType> = new Set(['linux_auth', 'journald', 'syslog']);
+
 // ---- all of them ------------------------------------------------------------------------------
 
 const entry = (
@@ -299,8 +316,12 @@ export function mappingOf(event: {
   readonly logsources?: readonly LogSource[] | undefined;
 }): FieldMapping | null {
   const { source, logsources } = event;
-  const ofSource = source === undefined ? undefined : BY_SOURCE.get(source);
-  if (ofSource === undefined || logsources === undefined) return null;
+  if (source === undefined || logsources === undefined) return null;
+  if (WITH_SUDO.has(source)) {
+    return logsources.some(({ service }) => service === SUDO_SERVICE) ? SUDO : null;
+  }
+  const ofSource = BY_SOURCE.get(source);
+  if (ofSource === undefined) return null;
   return (
     ofSource.find(({ category }) => logsources.some((logsource) => logsource.category === category))
       ?.fields ?? null
