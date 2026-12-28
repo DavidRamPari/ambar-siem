@@ -57,15 +57,21 @@ export class Hands {
     this.header[NAME_END] = this.name.write(`${source}\0${host}`, 0, NAME_BYTES);
   }
 
+  /**
+   * Another line, or another event, is the server going on: a thousand that each take a while are
+   * not one that never ends, and the loop that reads them gives no turn to the timer that says so.
+   */
   line(text: string): void {
     this.header[LENGTH] = text.length;
     this.header[TEXT_END] = this.text.write(text, 0, TEXT_BYTES);
     Atomics.store(this.header, WHAT, LINE);
+    this.beat();
   }
 
   event(id: string): void {
     this.header[TEXT_END] = this.text.write(id, 0, 'latin1');
     Atomics.store(this.header, WHAT, EVENT);
+    this.beat();
   }
 
   nothing(): void {
