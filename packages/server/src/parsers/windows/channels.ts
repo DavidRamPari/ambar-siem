@@ -9,7 +9,11 @@
  * - the ServiceBus channels also give `microsoft-servicebus-client`, the older name that
  *   one SigmaHQ rule still uses (pySigma keeps both);
  * - `smbserver-connectivity` is not in the taxonomy; SigmaHQ's test configuration
- *   (`tests/thor.yml`) maps it and one rule uses it.
+ *   (`tests/thor.yml`) maps it and one rule uses it;
+ * - seven services have in the taxonomy the name that the Event Viewer shows, or part of it, and
+ *   Windows calls their channels otherwise: `dns-client`, `security-mitigations`, `vhdmp`,
+ *   `hyper-v-worker`, `kernel-event-tracing` and the two of the DNS server. Theirs come first
+ *   here, as `wevtutil el` lists them in Windows 11, and those of the taxonomy stay (S76).
  *
  * Channel names are matched without regard to ASCII case, as Sigma compares values.
  */
@@ -33,7 +37,13 @@ const SERVICES: ReadonlyArray<readonly [service: string, channels: readonly stri
     ],
   ],
   ['appmodel-runtime', ['Microsoft-Windows-AppModel-Runtime/Admin']],
-  ['appxdeployment-server', ['Microsoft-Windows-AppXDeploymentServer/Operational']],
+  [
+    'appxdeployment-server',
+    [
+      'Microsoft-Windows-AppXDeploymentServer/Operational',
+      'Microsoft-Windows-AppXDeployment-Server/Operational',
+    ],
+  ],
   ['appxpackaging-om', ['Microsoft-Windows-AppxPackaging/Operational']],
   ['bitlocker', ['Microsoft-Windows-BitLocker/BitLocker Management']],
   ['bits-client', ['Microsoft-Windows-Bits-Client/Operational']],
@@ -45,15 +55,31 @@ const SERVICES: ReadonlyArray<readonly [service: string, channels: readonly stri
   ['codeintegrity-operational', ['Microsoft-Windows-CodeIntegrity/Operational']],
   ['dhcp', ['Microsoft-Windows-DHCP-Server/Operational']],
   ['diagnosis-scripted', ['Microsoft-Windows-Diagnosis-Scripted/Operational']],
-  ['dns-client', ['Microsoft-Windows-DNS Client Events/Operational']],
+  [
+    'dns-client',
+    ['Microsoft-Windows-DNS-Client/Operational', 'Microsoft-Windows-DNS Client Events/Operational'],
+  ],
   ['dns-server', ['DNS Server']],
-  ['dns-server-analytic', ['Microsoft-Windows-DNS-Server/Analytical']],
-  ['dns-server-audit', ['Microsoft-Windows-DNS-Server/Audit']],
+  [
+    'dns-server-analytic',
+    ['Microsoft-Windows-DNSServer/Analytical', 'Microsoft-Windows-DNS-Server/Analytical'],
+  ],
+  ['dns-server-audit', ['Microsoft-Windows-DNSServer/Audit', 'Microsoft-Windows-DNS-Server/Audit']],
   ['driver-framework', ['Microsoft-Windows-DriverFrameworks-UserMode/Operational']],
   ['firewall-as', ['Microsoft-Windows-Windows Firewall With Advanced Security/Firewall']],
-  ['hyper-v-worker', ['Microsoft-Windows-Hyper-V-Worker']],
+  [
+    'hyper-v-worker',
+    [
+      'Microsoft-Windows-Hyper-V-Worker-Admin',
+      'Microsoft-Windows-Hyper-V-Worker-Operational',
+      'Microsoft-Windows-Hyper-V-Worker',
+    ],
+  ],
   ['iis-configuration', ['Microsoft-IIS-Configuration/Operational']],
-  ['kernel-event-tracing', ['Microsoft-Windows-Kernel-EventTracing']],
+  [
+    'kernel-event-tracing',
+    ['Microsoft-Windows-Kernel-EventTracing/Admin', 'Microsoft-Windows-Kernel-EventTracing'],
+  ],
   [
     'kernel-shimengine',
     [
@@ -75,6 +101,8 @@ const SERVICES: ReadonlyArray<readonly [service: string, channels: readonly stri
   [
     'security-mitigations',
     [
+      'Microsoft-Windows-Security-Mitigations/KernelMode',
+      'Microsoft-Windows-Security-Mitigations/UserMode',
       'Microsoft-Windows-Security-Mitigations/Kernel Mode',
       'Microsoft-Windows-Security-Mitigations/User Mode',
     ],
@@ -98,7 +126,7 @@ const SERVICES: ReadonlyArray<readonly [service: string, channels: readonly stri
     'terminalservices-localsessionmanager',
     ['Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'],
   ],
-  ['vhdmp', ['Microsoft-Windows-VHDMP/Operational']],
+  ['vhdmp', ['Microsoft-Windows-VHDMP-Operational', 'Microsoft-Windows-VHDMP/Operational']],
   ['windefend', ['Microsoft-Windows-Windows Defender/Operational']],
   ['wmi', ['Microsoft-Windows-WMI-Activity/Operational']],
 ];
@@ -135,6 +163,10 @@ export const POWERSHELL_PROVIDERS: readonly string[] = [
 export function servicesOf(channel: string): readonly string[] {
   return BY_CHANNEL.get(asciiLower(channel)) ?? [];
 }
+
+/** The channels of a service, the one that Windows has first; none when nobody names it. */
+export const channelsOf = (service: string): readonly string[] =>
+  SERVICES.find(([name]) => name === service)?.[1] ?? [];
 
 /** Every service a channel can give (for tests and the report). */
 export function knownServices(): string[] {
