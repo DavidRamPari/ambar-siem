@@ -438,6 +438,8 @@ export function createOrchestrator(
   /** Newest detection time evaluated since the last detector flush. */
   let evaluatedNewest: number | undefined;
   let idleTimer: unknown;
+  /** The timer went off, and what waits is released after the call that is running. */
+  let releaseDue = false;
   let stopped = false;
 
   /**
@@ -876,7 +878,13 @@ export function createOrchestrator(
 
   // ---- idle release ------------------------------------------------------------------
 
-  function armIdleTimer(): void {
+  /**
+   * Wait again from now. A call that left nothing of its own in the buffer says nothing of what
+   * waits there: the pieces of an old log that somebody uploads come one after another, and each
+   * one put off what was happening meanwhile (S80).
+   */
+  function armIdleTimer(leftSome = true): void {
+    if (!leftSome && (idleTimer !== undefined || releaseDue)) return;
     if (idleTimer !== undefined) {
       timers.clear(idleTimer);
       idleTimer = undefined;
@@ -885,10 +893,12 @@ export function createOrchestrator(
     if (stopped || !waits || !Number.isFinite(idleMs)) return;
     idleTimer = timers.set(() => {
       idleTimer = undefined;
+      releaseDue = true;
       enqueue(async () => {
-        // This task waited behind whatever was running when the timer fired. If that was
-        // an ingest call, it has armed a new timer by now: batches were still arriving,
-        // so the system was not idle and the new timer decides.
+        releaseDue = false;
+        // This task waited behind whatever was running when the timer fired. If that was an
+        // ingest call that left something waiting, it has armed a new timer by now: batches
+        // were still arriving, so the system was not idle and the new timer decides.
         if (stopped || idleTimer !== undefined) return;
         const counts = { alertsCreated: 0, alertsUpdated: 0 };
         await evaluate(buffer.releaseAll(), counts);
@@ -1066,10 +1076,13 @@ export function createOrchestrator(
     senders,
     ingest(lines, ctx) {
       return enqueue(async () => {
+        let leftSome = true;
         try {
-          return await run(lines, ctx);
+          const summary = await run(lines, ctx);
+          leftSome = summary.pending > 0;
+          return summary;
         } finally {
-          armIdleTimer();
+          armIdleTimer(leftSome);
         }
       });
     },
