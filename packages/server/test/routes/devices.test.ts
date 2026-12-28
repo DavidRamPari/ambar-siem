@@ -110,6 +110,29 @@ describe('the devices that send syslog', () => {
       expect((await list()).items.map((one) => one.address)).toEqual(['10.20.0.1', '2001:db8::7']);
     });
 
+    it('takes the IPv6 way of writing an IPv4 address for that address, in letters too (review)', async () => {
+      // 10.20.0.1 is 0a14:0001. The collector gets its messages as coming from 10.20.0.1, so a
+      // second device with it would take what the first one sends, and the first would go silent.
+      await add().expect(201);
+      for (const address of ['::ffff:a14:1', '0:0:0:0:0:FFFF:0A14:0001', '::ffff:0a14:1']) {
+        const taken = problemSchema.parse((await add({ name: 'fw-09', address })).body);
+        expect(taken).toMatchObject({ status: 409, detail: 'FW-01 sends from this address' });
+      }
+      // Alone, it is the IPv4 address that it stands for: nobody listens to IPv6 for it.
+      const other = deviceSchema.parse(
+        (await add({ name: 'fw-10', address: '::FFFF:a14:b' }).expect(201)).body,
+      );
+      expect(other.address).toBe('10.20.0.11');
+      await request(app).patch('/api/devices/fw-10').send({ address: '::ffff:a14:1' }).expect(409);
+      // An address of IPv6 that only looks like it stays what it is.
+      const real = deviceSchema.parse(
+        (await add({ name: 'fw-11', address: '::fffe:a14:1' }).expect(201)).body,
+      );
+      expect(real.address).toBe('::fffe:a14:1');
+      // And the address of nobody is not somebody's for being written so.
+      await add({ name: 'fw-12', address: '::ffff:0:0' }).expect(400);
+    });
+
     it.each([
       ['a network', { address: '10.20.0.0/24' }],
       ['a name for an address', { address: 'fw.example' }],
