@@ -72,6 +72,46 @@ function resolved(path: string): string {
 
 const different = (texts: readonly string[]): string[] => [...new Set(texts)];
 
+/** Where the name of the last parameter ends in a part of a query, or -1: its last `=` or `&`. */
+function nameEnd(text: string): number {
+  for (let at = text.length - 1; at >= 0; at -= 1) {
+    const code = text.charCodeAt(at);
+    if (code === 61 || code === 38) return at;
+  }
+  return -1;
+}
+
+/**
+ * A query without `x/../`, which says nothing to PHP or to Windows even when there is no `x`:
+ * `file=../a/../../b/../../etc` is `file=../../../etc`. What is before the value of a parameter
+ * stays where it is.
+ */
+function folded(text: string): string {
+  if (!text.includes('/..')) return text;
+  const kept: string[] = [];
+  /** Whether each of them comes right after the one before it, with no bar between the two. */
+  const stuck: boolean[] = [];
+  /** The last one is the name of a parameter, and its value begins with what comes now. */
+  let bare = false;
+  for (const part of text.split('/')) {
+    const last = kept.at(-1);
+    const at = last === undefined ? -1 : nameEnd(last);
+    const folder = last?.slice(at + 1);
+    if (bare || part !== '..' || folder === undefined || /^\.{0,2}$/.test(folder)) {
+      kept.push(part);
+      stuck.push(bare);
+      bare = false;
+    } else if (at === -1) {
+      kept.pop();
+      bare = stuck.pop() === true;
+    } else {
+      kept[kept.length - 1] = last?.slice(0, at + 1) ?? '';
+      bare = true;
+    }
+  }
+  return kept.map((part, i) => (i === 0 || stuck[i] === true ? part : `/${part}`)).join('');
+}
+
 // ---- what a language of queries takes for a space -------------------------------------------------
 
 const [TAB, LINE, RETURN, SPACE, BANG, HASH, STAR, DASH, BAR] = [9, 10, 13, 32, 33, 35, 42, 45, 47];
@@ -173,8 +213,8 @@ const COMMENT_MARK = /\/\*|\*\/|--|#/;
 /** Every control character too: SQL Server takes each of them for a space. */
 const BLANKS = /[\s\p{Cc}]+/gu;
 
-/** One space for each tab or new line. */
-const plainOf = (text: string): string => text.replace(BLANKS, ' ');
+/** One space for each tab or new line, and one bar for `//` and `/./`. */
+const plainOf = (text: string): string => squeezed(text.replace(BLANKS, ' '));
 
 /**
  * What a text says to a language of queries. It is two texts when the two ways of reading a
@@ -191,7 +231,7 @@ function plainWays(text: string): string[] {
 
 /** Nearly every address has none of these, and is read as it was written. */
 const ODD_IN_PATH = /[%\\;]|\/[/.*]/;
-const ODD_IN_QUERY = /[%+\s]|\/\*/;
+const ODD_IN_QUERY = /[%+\s]|\/[*/.]/;
 
 /**
  * From what was written to what it says, one step of reading after the other. The last two are
@@ -201,7 +241,7 @@ function readPath(path: string): string[] {
   const once = unescaped(path);
   const read = readAgain(once);
   const steps = [path, squeezed(withLetters(path)), once, read];
-  for (const plain of plainWays(read)) steps.push(squeezed(plain), resolved(plain));
+  for (const plain of plainWays(read)) steps.push(plain, resolved(plain));
   return steps;
 }
 
@@ -222,8 +262,11 @@ function readQuery(query: string): string[] {
     if (parts.length > 1) plains.push(plainOf(withoutComments(read, false)));
     plains.push(ways.map((way) => way[way.length - 1]).join('&'));
   }
+  // With `x/../` and without: a rule can look for a path that is written with it.
   // The second one of each two is as the rules write it when they do not have the space itself.
-  for (const plain of different(plains)) steps.push(plain, plain.replaceAll(' ', '%20'));
+  for (const plain of different(plains.flatMap((plain) => [plain, folded(plain)]))) {
+    steps.push(plain, plain.replaceAll(' ', '%20'));
+  }
   return steps;
 }
 
