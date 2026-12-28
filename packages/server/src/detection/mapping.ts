@@ -111,14 +111,17 @@ const ofRequest =
  * SigmaHQ's it is all that was asked for: 49 of its 87 rules for a web server look for a path in
  * it, and hardly any of them ever matched a log (S75). So it is both, and of an address that
  * asks for nothing also nothing, which some rules leave out.
+ *
+ * It is the path alone too. Six of those rules say how the address ends, or all that it is, and
+ * for five of them that is the path. A server answers the same to `/mgmt/tm/util/bash?x=1`, and
+ * with anything asked after the path none of the five saw it (before-next review, R05).
  */
 const WEB_SERVER = mapping({
   'cs-uri': ofRequest(['url.original'], ({ wholes }) => wholes),
   'cs-uri-stem': ofRequest([], ({ paths }) => paths),
-  'cs-uri-query': ofRequest(['url.original'], ({ queries, wholes }) => [
-    ...(queries.length === 0 ? [null] : queries),
-    ...wholes,
-  ]),
+  'cs-uri-query': ofRequest(['url.original'], ({ queries, wholes, paths }) =>
+    queries.length === 0 ? [null, ...wholes] : [...queries, ...wholes, ...paths],
+  ),
   'cs-referrer': named('cs-referer'),
 });
 /** Those that the parsers write with the name that the rules use (ARCHITECTURE §3.1). */

@@ -189,6 +189,8 @@ const WAYS: ReadonlyArray<readonly [name: string, way: Way, least: number]> = [
     inQuery((query) => query.replaceAll('../', 'x/../../')),
     2,
   ],
+  // A server answers the same when something is asked after the path: R05.
+  ['a query after the path', (path, query) => [path, query ?? 'x=1'], 9],
 ];
 /** It looks for `path:%2F`, and for no other way of writing that. */
 const ONE_WAY = ['web_cve_2020_8193_8195_citrix_exploit.yml'];
@@ -308,6 +310,18 @@ describe('an attack that is asked for in another way', () => {
     expect(alertsOf('GET', target)).toContain('Path Traversal Exploitation Attempts');
   });
 
+  // CVE-2022-1388, CVE-2021-21972, CVE-2019-19781, IIS short names: each rule says how the address
+  // ends, or all that it is. The server answers the same with anything asked after it (R05).
+  it.each([
+    ['POST', '/mgmt/tm/util/bash', 'F5 BIG-IP iControl Rest API Command Execution - Webserver'],
+    ['POST', '/ui/vropspluginui/rest/services/uploadova', 'CVE-2021-21972 VSphere Exploitation'],
+    ['GET', '/vpn/../vpns/cfg/smb.conf', 'Citrix Netscaler Attack CVE-2019-19781'],
+  ])('is seen with a query after it: %s %s', (method, path, title) => {
+    expect(alertsOf(method, path)).toContain(title);
+    expect(alertsOf(method, `${path}?x=1`)).toContain(title);
+    expect(alertsOf(method, `${path}?`)).toContain(title);
+  });
+
   it('says what it is read as, and where that comes from', () => {
     const [target, status] = ['/%63gi-bin/.%2e/.%2e/etc/passwd', 200];
     const event = eventOf('nginx_access', { method: 'GET', target, status, host: 'w.example' });
@@ -345,7 +359,8 @@ describe('an attack that is asked for in another way', () => {
   });
 
   // The rule of SigmaHQ says it of itself: "User searches in search boxes of the respective
-  // website". Since S75 a `+` is the space that it is, so more of them are (R06).
+  // website". Since S75 a `+` is the space that it is, so more of them are, and the before-next
+  // review has how many.
   it('takes a search for the words of SQL for an injection', () => {
     for (const target of ['/buscar?q=order+by+price', '/?s=order+by+date&post_type=product']) {
       expect(alertsOf('GET', target), target).toEqual(['SQL Injection Strings In URI']);
