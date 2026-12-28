@@ -420,7 +420,7 @@ A value of an event or of an alert that is in a list now.
 | --- | --- | --- |
 | `field` | text or `null` | As the rule names it; null when it looks in the whole line. |
 | `from` | list of text | The fields of the event that it is, when they have other names there. |
-| `kind` | `is`, `contains`, `starts`, `ends`, `pattern`, `regex`, `network`, `lt`, `lte`, `gt`, `gte`, `exists`, `absent`, `same`, `contains-field`, `starts-field`, `ends-field`, `minute`, `hour`, `day`, `week`, `month`, `year` or `not` |  |
+| `kind` | `is`, `contains`, `starts`, `ends`, `pattern`, `regex`, `network`, `lt`, `lte`, `gt`, `gte`, `exists`, `absent`, `same`, `contains-field`, `starts-field`, `ends-field`, `minute`, `hour`, `day`, `week`, `month`, `year`, `not` or `counts-as` |  |
 | `wanted` | list of text | What the rule looks for and is there: one text or several. Empty for a field that only has to be there, or not. |
 | `encoding` | `base64`, `utf16` or `null` | How `wanted` is written in the event, when it is not as such. |
 | `said` | list of [SaidPart](#saidpart) or `null` | What the event says in that field; null when it says nothing. |

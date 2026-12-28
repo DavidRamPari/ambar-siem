@@ -1367,7 +1367,8 @@
         "week": "has the week",
         "month": "has the month",
         "year": "has the year",
-        "not": "is not"
+        "not": "is not",
+        "counts-as": "counts as"
       },
       "encodings": {
         "base64": "in base64",
