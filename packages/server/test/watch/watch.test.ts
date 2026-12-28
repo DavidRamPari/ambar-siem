@@ -217,6 +217,20 @@ describe('a server that is stuck', () => {
     expect(third.answer, third.out).toEqual({ accepted: 1, rejections: [] });
   }, 120_000);
 
+  it('closes the log that brought three such events, whatever machine they name', async () => {
+    for (const n of [1, 2, 3]) {
+      const { signal, out } = await send('1.0.0', `OF ANOTHER NEVER LOOKED AT ${n}`);
+      expect(signal, out).toBe('SIGKILL');
+    }
+    const log = { source: 'syslog', host: 'fw-01' };
+    expect(await setAsideSince(db.pool, new Date(0))).toMatchObject([log, log, log]);
+    const { answer, out } = await send('1.0.0', 'a line of the same log');
+    expect(answer, out).toEqual({
+      accepted: 0,
+      rejections: [{ line: 1, reason: 'set aside: it left the server stuck' }],
+    });
+  }, 120_000);
+
   it('is tried again by another version', async () => {
     const held = { what: 'line', source: 'syslog', host: 'fw-01', length: 3 } as const;
     const line = { ...held, digest: digestOfLine('one'), sample: 'o\0e' };

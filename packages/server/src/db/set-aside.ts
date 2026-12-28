@@ -6,11 +6,15 @@ import type { Held } from '../watch/hands.js';
 /** After this long nobody sends the same line again. */
 const KEEP_DAYS = 30;
 
+// An event is of the log that brought it, which is what is closed after three (S74-03). A line of
+// syslog names its own machine, and one sender can bring those of several.
 const PUT = `
 INSERT INTO set_aside (tenant_id, version, source, host, length, digest, sample, event_id, at)
-SELECT $1, $2, coalesce(event.source, $3), coalesce(event.host, $4), $5, $6, $7, $8, $9
+SELECT $1, $2, coalesce(stream.source, event.source, $3), coalesce(stream.host, event.host, $4),
+       $5, $6, $7, $8, $9
   FROM (SELECT) AS one
-  LEFT JOIN events AS event ON event.id = $8::uuid`;
+  LEFT JOIN events AS event ON event.id = $8::uuid
+  LEFT JOIN ingest_streams AS stream ON stream.id = event.stream_id`;
 
 /** Written by the thread that watches, while the one of the server does nothing. */
 export async function putAside(
