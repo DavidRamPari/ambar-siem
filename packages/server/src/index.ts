@@ -36,6 +36,7 @@ import { createRetentionRunner } from './retention.js';
 import { createShutdown } from './shutdown.js';
 import { createSummaries } from './summary/index.js';
 import { version } from './version.js';
+import { createWatch } from './watch/index.js';
 
 function readConfig(): Config {
   try {
@@ -93,10 +94,21 @@ const indicators = createIndicators({
 });
 // The lines that are no event (ARCHITECTURE §8.24): some of them, for somebody to look at.
 const unread = createUnreadLines({ write: (notes) => noteUnread(pool, notes), log: logger });
+// Somebody who looks at whether the server goes on (ARCHITECTURE §7.9), from another thread.
+const watch = createWatch({
+  pool,
+  databaseUrl: config.databaseUrl,
+  version,
+  stuckAfterSeconds: config.stuckAfterSeconds,
+  log: logger,
+});
+if (config.stuckAfterSeconds > 0) watch.start();
 const pipeline = createPipeline({
   pool,
   directory,
   unread,
+  guard: watch,
+  prepare: () => watch.ready(),
   indicators,
   detector,
   rules,
@@ -328,6 +340,7 @@ const shutdown = createShutdown({
     await monitors.stop();
     await notifier.stop();
     await responder.stop();
+    await watch.stop();
     await health.stop();
     await records.stop();
     await retention.stop();

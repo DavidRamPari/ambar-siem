@@ -41,6 +41,8 @@ services:
     build:
       context: ..
       dockerfile: packages/server/Dockerfile
+    # The first process of a container cannot end itself, and this one does when it is stuck (S74).
+    init: true
     read_only: true
     tmpfs: ['/tmp']
     cap_drop: [ALL]

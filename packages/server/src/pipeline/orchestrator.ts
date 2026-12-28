@@ -30,6 +30,7 @@ import type {
   EventCompleter,
   EventReader,
   EventStore,
+  Guard,
   IngestContext,
   IngestSummary,
   LeftOut,
@@ -55,6 +56,8 @@ export const FUTURE_TIMESTAMP_REASON = 'timestamp too far in the future';
 export const INVALID_TIMESTAMP_REASON = 'invalid timestamp';
 /** A parsed event names a host its token may not send for (S11, `IngestContext.acceptsHost`). */
 export const HOST_NOT_ALLOWED_REASON = 'host not allowed for this token';
+/** The server was stuck in it before, or in too many of the same log (S74). */
+export const SET_ASIDE_REASON = 'set aside: it left the server stuck';
 /** Alerts kept for a later write when writing them fails (S11, S12-R08); past it, the oldest go. */
 export const MAX_HELD_ALERTS = 10_000;
 
@@ -183,6 +186,8 @@ export interface PipelineComponents {
   directory?: EntityDirectory;
   /** What is kept of the lines that are no event (S59); only the server passes one. */
   unread?: Pick<UnreadLines, 'note'>;
+  /** Who is told what is being read (S74); only the server passes one. */
+  guard?: Guard;
 }
 
 export interface RestoreSummary {
@@ -406,7 +411,7 @@ export function createOrchestrator(
   const idleMs = options.reorder?.idleMs ?? DEFAULT_REORDER_IDLE_MS;
   const maxFutureSkewMs = options.maxFutureSkewMs ?? DEFAULT_MAX_FUTURE_SKEW_MS;
   const { parsers, eventStore, detector, alertSink, publisher } = components;
-  const { streams, checkpoints, eventReader, completer, directory, unread } = components;
+  const { streams, checkpoints, eventReader, completer, directory, unread, guard } = components;
 
   const buffer = new ReorderBuffer({
     windowMs: options.reorder?.windowMs ?? DEFAULT_REORDER_WINDOW_MS,
@@ -551,11 +556,14 @@ export function createOrchestrator(
     /** Of the first of them to arrive; all of these times are written the same way. */
     let arrived: string | undefined;
     for (const item of items) {
+      if (guard?.isEventAside(item.event.id)) continue;
+      guard?.event(item.event.id);
       for (const candidate of detector.process(item.event, item.time)) candidates.push(candidate);
       if (evaluatedNewest === undefined || item.time > evaluatedNewest) evaluatedNewest = item.time;
       const { ingestedAt } = item.event;
       if (item.call > 0 && (arrived === undefined || ingestedAt < arrived)) arrived = ingestedAt;
     }
+    guard?.nothing();
     work.evaluated += items.length;
     work.rulesMs += performance.now() - started;
     if (arrived !== undefined) {
@@ -625,11 +633,17 @@ export function createOrchestrator(
     /** The batch's rejected lines, in line order until the database adds its own. */
     const rejected: Array<{ line: number; reason: string }> = [];
     const parsed: Array<{ item: Buffered; line: number; eventTime: number }> = [];
+    guard?.from(ctx.source, ctx.host);
     for (const { lineNumber, text } of batch) {
       if (!parser) {
         rejected.push({ line: lineNumber, reason: 'unknown source' });
         continue;
       }
+      if (guard?.isLineAside(ctx.source, ctx.host, text)) {
+        rejected.push({ line: lineNumber, reason: SET_ASIDE_REASON });
+        continue;
+      }
+      guard?.line(text);
       let result;
       const file = ctx.files?.[lineNumber - 1];
       try {
@@ -661,6 +675,7 @@ export function createOrchestrator(
       const item = { event, time: Math.min(eventTime, receivedAt), call: state.call };
       parsed.push({ item, line: lineNumber, eventTime });
     }
+    guard?.nothing();
 
     let kept = parsed;
     if (parsed.length > 0) {

@@ -98,6 +98,10 @@ export type SecondFactorPolicy = (typeof SECOND_FACTOR_POLICIES)[number];
 
 const ADMIN_USERNAME_PATTERN = /^[\x21-\x7e]{1,128}$/;
 
+/** The longest line takes a second or two, and a slow machine several times that (S74). */
+const MIN_STUCK_SECONDS = 10;
+const STUCK_SECONDS = 60;
+
 /** Of `SETUP_CODE`, in production: enough for nobody to find it by trying. */
 const MIN_SETUP_CODE_LENGTH = 20;
 
@@ -229,6 +233,7 @@ const envSchema = z
     REORDER_MAX_EVENTS: intVar(1_000, 5_000_000, 100_000),
     MAX_FUTURE_SKEW_SECONDS: intVar(0, 604_800, 86_400),
     DETECTOR_CHECKPOINT_SECONDS: intVar(1, 3_600, 15),
+    STUCK_AFTER_SECONDS: optionalIntVar(0, 3_600),
     EVENT_RETENTION_DAYS: optionalIntVar(1, 3_650),
     EVENT_RETENTION_GB: optionalIntVar(1, 1_000_000),
     DISK_RESERVE_GB: intVar(0, 1_000, 1),
@@ -266,6 +271,13 @@ const envSchema = z
         code: 'custom',
         path: ['SYSLOG_TOKEN'],
         message: 'must be another one than INGEST_TOKEN',
+      });
+    }
+    if ((env.STUCK_AFTER_SECONDS ?? 0) > 0 && (env.STUCK_AFTER_SECONDS ?? 0) < MIN_STUCK_SECONDS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STUCK_AFTER_SECONDS'],
+        message: `must be 0, which looks at nothing, or ${MIN_STUCK_SECONDS} at least`,
       });
     }
     if (env.SESSION_IDLE_MINUTES > env.SESSION_MAX_HOURS * 60) {
@@ -458,6 +470,8 @@ export interface Config {
     /** How often the detector's state is saved while it changes. */
     checkpointMs: number;
   };
+  /** After how long in one thing the server is ended, to start again (S74); 0 never does. */
+  stuckAfterSeconds: number;
   /**
    * Which days of events are removed (ARCHITECTURE §8.5): those that ended more than `days`
    * ago, and the oldest while all of them take more than `maxBytes`. Null: no such limit.
@@ -585,6 +599,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       maxFutureSkewMs: parsed.MAX_FUTURE_SKEW_SECONDS * 1000,
       checkpointMs: parsed.DETECTOR_CHECKPOINT_SECONDS * 1000,
     },
+    // Whoever looks at the server with a debugger stops it for as long as they want.
+    stuckAfterSeconds:
+      parsed.STUCK_AFTER_SECONDS ?? (parsed.NODE_ENV === 'production' ? STUCK_SECONDS : 0),
     retention: {
       days: parsed.EVENT_RETENTION_DAYS ?? null,
       maxBytes: parsed.EVENT_RETENTION_GB === undefined ? null : parsed.EVENT_RETENTION_GB * 1e9,
