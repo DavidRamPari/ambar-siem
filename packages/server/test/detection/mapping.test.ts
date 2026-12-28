@@ -438,6 +438,7 @@ describe('why a rule matched', () => {
           { text: '/tools', hit: true },
           { text: '/setup.exe', hit: false },
         ],
+        read: false,
       },
     ]);
     expect(reasons({ 'c-uri|re': 'example\\.com/t' }, OLD_WEB)?.[0]?.said).toEqual([
@@ -455,6 +456,24 @@ describe('why a rule matched', () => {
         ],
       },
     ]);
+  });
+
+  it('says when what it shows is how the address is read, and not how the log has it (S79)', () => {
+    const asked = (url: string): MatchableEvent => ({
+      ...OLD_WEB,
+      fields: { ...OLD_WEB.fields, url },
+    });
+    const written = asked('/a?f=../../etc/passwd');
+    const escaped = asked('/a?f=%2e%2e/%2e%2e/etc/passwd');
+    const passwd = { 'c-uri|contains': '../etc/passwd' };
+    expect(reasons(passwd, written)).toMatchObject([{ read: false }]);
+    expect(reasons(passwd, escaped)).toMatchObject([
+      { read: true, said: [{ text: '/a?f=../' }, { text: '../etc/passwd', hit: true }] },
+    ]);
+    expect(reasons({ 'c-uri-query|contains': '../etc/passwd' }, escaped)?.[0]?.read).toBe(true);
+    expect(reasons({ 'c-uri-stem': '/a' }, escaped)?.[0]?.read).toBe(false);
+    // With the name of the site before it, which is in another field and not in another way.
+    expect(reasons({ 'c-uri|startswith': 'http://files' }, escaped)?.[0]?.read).toBe(false);
   });
 
   it('has no other name for a field that the log calls the same', () => {

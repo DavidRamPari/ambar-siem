@@ -152,23 +152,41 @@ const addressAsRead = ({ source, fields }: MatchableEvent): readonly string[] =>
     ? (requestAddress((name) => fields[name])?.wholes.slice(1) ?? [])
     : [];
 
+/** What a word is looked for in, for a rule that names no field. */
+export interface LineParts {
+  readonly line: string;
+  /** What was asked for as the web server reads it. The log has it written in another way. */
+  readonly read: readonly string[];
+  /** What the fields say, each thing once, when only the beginning of the line is kept. */
+  readonly said: readonly string[];
+}
+
+const NOTHING: readonly string[] = [];
+/** Two fields for whoever searches and for the page. No log has them, and `read` says the same. */
+const NOT_OF_THE_LOG: ReadonlySet<string> = new Set(['url.decoded', 'url.query_decoded']);
+
 /**
  * What an event says in no field that a rule names: its line, and what was asked for as the web
- * server reads it. When only the beginning of the line is kept, also what the fields say, each
- * thing once. In the log of a web server the address comes first and the user agent last, and
- * whoever writes the first decides what is past the cut (S70).
+ * server reads it. When only the beginning of the line is kept, also what the fields say. In the
+ * log of a web server the address comes first and the user agent last, and whoever writes the
+ * first decides what is past the cut (S70).
  */
-function lineOf(event: MatchableEvent): string {
+function linePartsOf(event: MatchableEvent): LineParts {
   const { message, fields } = event;
-  const read = addressAsRead(event);
-  const line = [lineAsSaid(event), ...read].join('\n');
-  if (message.length < MAX_MESSAGE_LENGTH) return line;
+  const [line, read] = [lineAsSaid(event), addressAsRead(event)];
+  if (message.length < MAX_MESSAGE_LENGTH) return { line, read, said: NOTHING };
   // By name: PostgreSQL gives the fields back in an order of its own.
   const said = Object.keys(fields)
+    .filter((name) => !NOT_OF_THE_LOG.has(name))
     .sort()
     .map((name) => fields[name])
     .filter((value) => typeof value === 'string');
-  return [line, ...new Set(said)].join('\n');
+  return { line, read, said: [...new Set(said)] };
+}
+
+function lineOf(event: MatchableEvent): string {
+  const { line, read, said } = linePartsOf(event);
+  return read.length === 0 && said.length === 0 ? line : [line, ...read, ...said].join('\n');
 }
 
 let slots = new Map<string, number>();
@@ -397,6 +415,18 @@ export class EventView {
       this.literalSets[slot + 1] = found;
     }
     return found;
+  }
+
+  /** The parts of `message`, to say in which one a word is. */
+  lineParts(): LineParts {
+    return linePartsOf(this.event);
+  }
+
+  /** The event for a rule that would look only in this part of its line. */
+  withLine(text: string): EventView {
+    const view = new EventView(this.event);
+    view.messageCache = text;
+    return view;
   }
 
   /** Where a keyword is looked for (`lineOf`). */

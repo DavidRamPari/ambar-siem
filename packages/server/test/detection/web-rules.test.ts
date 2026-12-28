@@ -9,7 +9,12 @@
  * And each attack is asked for again in the other ways that a server answers in the same way.
  */
 import { join } from 'node:path';
-import { WEB_LOG_SOURCES, type NormalizedEvent, type WebLogSource } from '@centinela/shared';
+import {
+  WEB_LOG_SOURCES,
+  type MatchReason,
+  type NormalizedEvent,
+  type WebLogSource,
+} from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from '../../src/detection/engine.js';
 import { EventView } from '../../src/detection/event-view.js';
@@ -17,7 +22,7 @@ import { loadRuleSet } from '../../src/detection/index.js';
 import { buildRulePlan, selectRules } from '../../src/detection/prefilter.js';
 import type { CompiledSigmaRule } from '../../src/detection/types.js';
 import { ruleParts } from '../../src/detection/sigma/parts.js';
-import { whyMatched } from '../../src/detection/why.js';
+import { whyMatched, type MatchWhy } from '../../src/detection/why.js';
 import { parseRuleYaml } from '../../src/detection/rules/ruleset.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
@@ -41,8 +46,20 @@ const matching = (event: NormalizedEvent): readonly CompiledSigmaRule[] =>
   ruleSet.router
     .route(event.logsources)
     .filter((rule) => rule.detection.matches(new EventView(event)));
+/** One rule, when it matches. */
+const thisOne = (ruleId: string, event: NormalizedEvent): CompiledSigmaRule | undefined =>
+  ruleSet.router
+    .route(event.logsources)
+    .find((rule) => rule.meta.id === ruleId && rule.detection.matches(new EventView(event)));
 const sees = (ruleId: string, event: NormalizedEvent): boolean =>
-  matching(event).some(({ meta }) => meta.id === ruleId);
+  thisOne(ruleId, event) !== undefined;
+/** What the page of the alert says of why a rule matched an event. */
+function whyOf(rule: CompiledSigmaRule | undefined, event: NormalizedEvent): MatchWhy | null {
+  const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
+  if ('error' in parsed) throw new Error(parsed.error);
+  const { detection } = parsed.doc as { detection: Record<string, unknown> };
+  return whyMatched(ruleParts(detection), event);
+}
 
 const guides = guideRequests();
 /** What no access log has, and the rules that need it: they match none of these lines. */
@@ -158,6 +175,16 @@ const inPath =
   (change: (path: string) => string): Way =>
   (path, query) => [change(path), query];
 
+/** A request that is written in one of those ways. */
+function writtenAs(way: Way, request: Request): Request {
+  const at = request.target.indexOf('?');
+  const [path, query] =
+    at === -1
+      ? way(request.target, undefined)
+      : way(request.target.slice(0, at), request.target.slice(at + 1));
+  return { ...request, target: query === undefined ? path : `${path}?${query}` };
+}
+
 /** The name of a way, what it does, and how many of the attacks have to be written so at least. */
 const WAYS: ReadonlyArray<readonly [name: string, way: Way, least: number]> = [
   ['letters of the query as escapes', inQuery((query) => everyThird(piecesOf(query), escaped)), 10],
@@ -222,15 +249,10 @@ describe('an attack that is asked for in another way', () => {
     for (const { rule, ruleId, matches, request } of guides) {
       if (!matches || request === null) continue;
       if (!sees(ruleId, eventOf('nginx_access', request))) continue;
-      const at = request.target.indexOf('?');
-      const [path, query] = way(
-        at === -1 ? request.target : request.target.slice(0, at),
-        at === -1 ? undefined : request.target.slice(at + 1),
-      );
-      const target = query === undefined ? path : `${path}?${query}`;
-      if (target === request.target) continue;
+      const other = writtenAs(way, request);
+      if (other.target === request.target) continue;
       others += 1;
-      if (!sees(ruleId, eventOf('nginx_access', { ...request, target }))) lost.add(rule);
+      if (!sees(ruleId, eventOf('nginx_access', other))) lost.add(rule);
     }
     const known = name === 'a folder in and out for each way out' ? ONE_WAY_OUT : ONE_WAY;
     expect([...lost].filter((rule) => !known.includes(rule))).toEqual([]);
@@ -344,19 +366,73 @@ describe('an attack that is asked for in another way', () => {
     const [target, status] = ['/%63gi-bin/.%2e/.%2e/etc/passwd', 200];
     const event = eventOf('nginx_access', { method: 'GET', target, status, host: 'w.example' });
     const rule = matching(event).find(({ meta }) => meta.title.startsWith('CVE-2021-41773'));
-    const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
-    if ('error' in parsed) throw new Error(parsed.error);
-    const { detection } = parsed.doc as { detection: Record<string, unknown> };
-    const reason = whyMatched(ruleParts(detection), event)?.reasons.find(
-      ({ field }) => field === 'cs-uri-query',
-    );
+    const reason = whyOf(rule, event)?.reasons.find(({ field }) => field === 'cs-uri-query');
     expect(reason).toMatchObject({
       from: ['url.original'],
       said: [
         { text: '/cgi-bin/.%2e/', hit: true },
         { text: '.%2e/etc/passwd', hit: false },
       ],
+      read: true,
     });
+  });
+
+  it('shows the line for what is in the line, and the reading alone for what is not (S79)', () => {
+    const wordsOf = (target: string) => {
+      const event = eventOf('nginx_access', { method: 'GET', target, status: 200, host: 'w.ex' });
+      const rule = matching(event).find(({ meta }) => meta.title.startsWith('SQL Inj'));
+      return {
+        event,
+        words: whyOf(rule, event)?.reasons.find(({ field }) => field === null),
+      };
+    };
+    const said = (reason: MatchReason | undefined) =>
+      reason?.said?.map((part) => ('text' in part ? part.text : '…')).join('');
+
+    const plain = wordsOf('/p?id=1%20UNION%20SELECT%201');
+    expect(plain.words).toMatchObject({ wanted: ['UNION%20SELECT'], read: false });
+    expect(said(plain.words)).toBe(plain.event.message);
+
+    const tabs = wordsOf('/p?id=1%09UNION%09SELECT%091');
+    expect(tabs.words).toMatchObject({ wanted: ['UNION SELECT'], read: true });
+    expect(said(tabs.words)).toBe('/p?id=1 UNION SELECT 1');
+  });
+
+  it('shows nothing that the log does not have without saying so (S79)', () => {
+    let [written, read] = [0, 0];
+    const asItIs: Way = (path, query) => [path, query];
+    for (const way of [asItIs, ...WAYS.map(([, one]) => one)]) {
+      for (const { ruleId, matches, request } of guides) {
+        if (!matches || request === null) continue;
+        const event = eventOf('nginx_access', writtenAs(way, request));
+        const rule = thisOne(ruleId, event);
+        if (rule === undefined) continue;
+        // The two of `NOT_OF_THE_LOG` are how the address is read too.
+        const { 'url.decoded': _whole, 'url.query_decoded': _asked, ...fields } = event.fields;
+        const log = [event.message, ...Object.values(fields).map(String)];
+        for (const reason of whyOf(rule, event)?.reasons ?? []) {
+          if (reason.said === null) continue;
+          const texts = reason.said.flatMap((part) => ('text' in part ? [part.text] : []));
+          const whole = reason.said.length === texts.length ? [texts.join('')] : texts;
+          const about = `${rule.meta.title}: ${event.message}`;
+          if (reason.read) {
+            // `/ui/a` is how `/x/../ui/a` is read, and it is a part of it.
+            expect(log, about).not.toContain(whole.join('…'));
+            read += 1;
+          } else {
+            for (const text of whole) {
+              expect(
+                log.some((one) => one.includes(text)),
+                `${about}: ${text}`,
+              ).toBe(true);
+            }
+            written += 1;
+          }
+        }
+      }
+    }
+    expect(written).toBeGreaterThan(500);
+    expect(read).toBeGreaterThan(500);
   });
 
   it.each(['POST', 'HEAD', 'OPTIONS', 'PUT', 'GE.T', 'get'])(
@@ -381,12 +457,7 @@ describe('an attack that is asked for in another way', () => {
       eventOf('nginx_access', { method, target, status: 200, host: 'w.example' });
     const reasonOf = (method: string) => {
       const rule = matching(event(method)).find(({ meta }) => meta.title.startsWith('SQL Inj'));
-      const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
-      if ('error' in parsed) throw new Error(parsed.error);
-      const { detection } = parsed.doc as { detection: Record<string, unknown> };
-      return whyMatched(ruleParts(detection), event(method))?.reasons.find(
-        ({ field }) => field === 'cs-method',
-      );
+      return whyOf(rule, event(method))?.reasons.find(({ field }) => field === 'cs-method');
     };
     const says = (text: string, hit: boolean) => ({ said: [{ text, hit }] });
     expect(reasonOf('POST')).toMatchObject({

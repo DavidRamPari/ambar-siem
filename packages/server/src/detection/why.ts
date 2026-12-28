@@ -10,7 +10,7 @@
  */
 import type { AlertWhy, MatchReason, ReasonKind, SaidPart } from '@centinela/shared';
 import { UnsupportedRuleError } from './errors.js';
-import { EventView, fieldSlot, type MatchableEvent } from './event-view.js';
+import { EventView, fieldSlot, valueText, type MatchableEvent } from './event-view.js';
 import { parseRuleYaml, type RuleRecord } from './rules/ruleset.js';
 import type { ConditionNode } from './sigma/condition.js';
 import {
@@ -249,6 +249,7 @@ function stringReasons(
   matched: readonly RuleScalar[],
   said: Said | null,
   from: string[],
+  read: boolean,
 ): MatchReason[] {
   const byKind = new Map<ReasonKind, { wanted: string[]; spans: Span[] }>();
   for (const value of matched) {
@@ -272,15 +273,52 @@ function stringReasons(
     wanted,
     encoding: wanted.length === 0 ? null : encodingOf(plan),
     said: said === null || said.text === '' ? null : excerpt(said.text, spans),
+    read,
   }));
 }
 
 // ---- the parts of a rule ------------------------------------------------------------------------
 
-/** The event with the value of the field that the item is about, when it has several. */
-function withItsValue({ field, test }: RuleItem, view: EventView): EventView {
-  const each = field === null ? null : view.each(fieldSlot(field), field);
-  return each?.find(test) ?? view;
+/** The event with only what an item is about. */
+interface Seen {
+  readonly view: EventView;
+  /** The log does not have it as such: it is an address as the server reads it (S75). */
+  readonly read: boolean;
+}
+
+/**
+ * Of the parts of a line, the one that has what the item looks for: first what the log has, and
+ * then the ways of reading its address. All of them when it takes more than one.
+ */
+function seenInLine({ test }: RuleItem, event: EventView): Seen {
+  const { line, read, said } = event.lineParts();
+  if (read.length === 0 && said.length === 0) return { view: event, read: false };
+  const only = (text: string) => event.withLine(text);
+  const written = [line, ...said].map(only).find(test);
+  if (written !== undefined) return { view: written, read: false };
+  const reading = read.map(only).find(test);
+  if (reading !== undefined) return { view: reading, read: true };
+  return { view: event, read: !test(only([line, ...said].join('\n'))) };
+}
+
+/** The one of the values of a field that the item is about, and the one that the log has first. */
+function seenIn(item: RuleItem, event: EventView): Seen {
+  const { field, test } = item;
+  if (field === null) return seenInLine(item, event);
+  const those = event.each(fieldSlot(field), field)?.filter(test) ?? [];
+  const address = event.reading(field)?.address;
+  const [first] = those;
+  if (first === undefined || address === undefined) return { view: first ?? event, read: false };
+  const written = [address.paths[0], address.queries[0], address.wholes[0]].flatMap((text) =>
+    text === undefined ? [] : [valueText(text)],
+  );
+  const ways = new Set([...address.paths, ...address.queries, ...address.wholes].map(valueText));
+  const isReading = (view: EventView): boolean => {
+    const text = view.text(field);
+    return text !== undefined && ways.has(text) && !written.includes(text);
+  };
+  const own = those.find((view) => !isReading(view));
+  return own === undefined ? { view: first, read: true } : { view: own, read: false };
 }
 
 /** Before the number that a part of a date is compared with. */
@@ -294,7 +332,7 @@ const IN_FIELD: Readonly<Record<string, ReasonKind>> = {
 
 function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
   const plan = planModifiers(item.modifiers);
-  const view = withItsValue(item, event);
+  const { view, read } = seenIn(item, event);
   const text = item.field === null ? view.message : view.text(item.field);
   const reading = item.field === null ? null : event.reading(item.field);
   const from = [...(reading?.from ?? [])];
@@ -311,6 +349,7 @@ function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
       wanted: values.slice(0, MAX_WANTED).map(String),
       encoding: null,
       said: text === undefined || text === '' ? null : excerpt(text, spans),
+      read,
     },
   ];
   if (plan.negated) return reason('not', toValueList(item.value), []);
@@ -318,10 +357,11 @@ function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
     // What the event says is the first of its values, and the rule took it for another.
     const own = excerpt(String(reading.values[0]), []);
     const wanted = text === undefined ? [] : [text];
-    return [{ field: item.field, from: [], kind: 'counts-as', wanted, encoding: null, said: own }];
+    const kind = 'counts-as';
+    return [{ field: item.field, from: [], kind, wanted, encoding: null, said: own, read: false }];
   }
   const matched = matchedValues(item, plan, view, said);
-  if (plan.type === 'string') return stringReasons(item, plan, matched, said, from);
+  if (plan.type === 'string') return stringReasons(item, plan, matched, said, from, read);
 
   const whole: Span[] = [[0, text?.length ?? 0]];
   switch (plan.type) {
