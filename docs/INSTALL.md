@@ -19,10 +19,12 @@ To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs
 ## Install it
 
 ```bash
-sudo git clone https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
+sudo git clone --branch stable https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
 cd /opt/ambar
 sudo ./deploy/ambar install
 ```
+
+The branch `stable` has the versions that are published, one after another. What GitHub shows first is `main`, where the next one is being written.
 
 This installer is new: version 0.4 is the first one that has it. It has been tried from nothing to the first alert, but not with the images of Docker Hub nor with a certificate of Let's Encrypt ([S43-13](decisions/S43.md)). If something is not as this page says, [tell us](https://github.com/DavidRamPari/ambar-siem/issues).
 
@@ -143,6 +145,8 @@ sudo git pull
 sudo ./deploy/ambar apply
 ```
 
+If you installed it before 0.4.3, that folder follows `main`. Once, in place of `sudo git pull`, do `sudo git fetch` and `sudo git checkout stable`.
+
 **Go back to the version of before.** When the new one changed the database, the one of before cannot read it, so the copy that was taken then goes back with it:
 
 ```bash
@@ -185,7 +189,7 @@ Each night, at 03:00, Ámbar takes a copy of all that its database has, of its s
 In a new machine, with Docker and the folder of the copies at hand:
 
 ```bash
-sudo git clone https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
+sudo git clone --branch stable https://github.com/DavidRamPari/ambar-siem.git /opt/ambar
 cd /opt/ambar
 sudo ./deploy/ambar restore /mnt/nas/ambar
 ```
