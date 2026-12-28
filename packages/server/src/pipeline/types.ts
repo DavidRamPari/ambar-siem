@@ -255,3 +255,16 @@ export interface AlertSink {
 export interface AlertPublisher {
   publish(change: { type: 'alert.created' | 'alert.updated'; alert: Alert }): void;
 }
+
+/** Who knows what the server has in its hands, and what it cannot take again (S74). */
+export interface Guard {
+  /** Whose are the lines that are read next. */
+  from(source: string, host: string): void;
+  /** Said before a line is read, before the rules look at an event, and after the last one. */
+  line(text: string): void;
+  event(id: string): void;
+  nothing(): void;
+  /** Whether it left the server stuck before. */
+  isLineAside(source: string, host: string, text: string): boolean;
+  isEventAside(id: string): boolean;
+}

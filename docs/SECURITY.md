@@ -349,6 +349,7 @@ scrape_configs:
       - targets: ['ambar.example.org']
 ```
 
+- **One line does not stop it for good.** Whoever attacks writes a part of what Ámbar reads. When it has been in the same line, or in the same event, for `STUCK_AFTER_SECONDS` (60), it ends, and Docker starts it again without that one (S74, [ARCHITECTURE.md](ARCHITECTURE.md) §7.9). There is an alert, `centinela-set-aside`: look at what else came from there in those minutes, and [tell us in private](#reporting-a-vulnerability), because the line is of use to anybody who has Ámbar in front. A Compose file of your own needs `init: true` in the server, without which it cannot end itself, and `restart: unless-stopped`.
 - **Somebody else has to look at the server.** Ámbar cannot say that it is off. In Prometheus, `up == 0` says it, and `centinela_database_up == 0` that its database is. Without Prometheus, anything that asks for `GET /api/health` now and then: it answers `200` when both work.
 
 ## The inventory and the countries

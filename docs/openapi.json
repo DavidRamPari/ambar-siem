@@ -20668,6 +20668,60 @@
       "properties": {
        "code": {
         "type": "string",
+        "const": "set_aside"
+       },
+       "times": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+       },
+       "at": {
+        "$ref": "#/components/schemas/UtcTimestamp",
+        "description": "When the last one was."
+       },
+       "logs": {
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "host": {
+           "type": "string"
+          },
+          "source": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "host",
+          "source"
+         ],
+         "additionalProperties": false,
+         "description": "Of which logs, the last ones first. None when it was of the server itself."
+        },
+        "description": "Of which logs, the last ones first. None when it was of the server itself."
+       },
+       "more": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+       }
+      },
+      "required": [
+       "code",
+       "times",
+       "at",
+       "logs",
+       "more"
+      ],
+      "additionalProperties": false,
+      "description": "What left the server stuck in the last day, and it does not take any more."
+     },
+     {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
         "const": "alerts_held"
        },
        "alerts": {

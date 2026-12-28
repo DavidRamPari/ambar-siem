@@ -616,6 +616,7 @@
     "moreHosts_other": "y {{count}} más",
     "short": {
       "records_changed": "Registro cambiado",
+      "set_aside": "Algo lo dejó sin responder",
       "alerts_held": "Alertas sin guardar",
       "work_stopped": "Una parte se detuvo",
       "disk_full": "El disco está lleno",
@@ -637,6 +638,14 @@
       "empty": "Todavía no llega nada"
     },
     "problems": {
+      "set_aside": {
+        "title": "Algo dejó a Ámbar sin responder",
+        "text_one": "{{when}} pasó mucho tiempo en una sola línea, o en un solo evento. Volvió a arrancar solo y ya no toca eso, así que ninguna regla lo ha mirado. Puede que quien escribe en ese log lo quisiera.",
+        "text_other": "Pasó {{count}} veces en el último día, la última {{when}}: mucho tiempo en una sola línea, o en un solo evento. Volvió a arrancar solo y ya no toca eso, así que ninguna regla lo ha mirado. Puede que quien escribe en ese log lo quisiera.",
+        "closed": "Con tres en una hora, no se lee nada de ese log hasta que la hora termine.",
+        "tell": "También es una falla de Ámbar. Avísanos en privado, porque otra persona podría usarla.",
+        "action": "Avisar en privado"
+      },
       "records_changed": {
         "title": "Alguien cambió el registro de auditoría",
         "text_one": "Hay {{count}} cosa en el registro, o en el historial de los casos, que no está como Ámbar la escribió. Solo se puede hacer con acceso a la base de datos.",
@@ -3004,6 +3013,7 @@
     "otherHostOfSender": "Nombra un host que este remitente no puede usar",
     "unknownSource": "Ámbar no conoce este tipo de log",
     "parser": "Ámbar falló al leerla",
+    "setAside": "Dejó a Ámbar sin responder, y ya no la lee",
     "database": "La base de datos no la aceptó",
     "syslog": "No es una línea de syslog",
     "syslogEnvelope": "El recolector no la envió como Ámbar la espera",

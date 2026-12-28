@@ -6,6 +6,8 @@ import type { Formatters } from '../../lib/format';
 /** While one of these lasts something is lost, or the alerts are late. */
 const LOSING: ReadonlySet<StatusProblem['code']> = new Set([
   'records_changed',
+  // Nobody has looked at it, and it can be somebody who wanted that (S74).
+  'set_aside',
   'alerts_held',
   // Whoever has to be told is not, or a host goes quiet and nobody says it (S58).
   'work_stopped',

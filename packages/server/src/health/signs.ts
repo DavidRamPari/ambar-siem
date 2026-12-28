@@ -216,6 +216,7 @@ export function copiesProblem(
 // ---- their names ---------------------------------------------------------------------------
 
 export const RECORDS_SIGN = 'records_changed';
+export const SET_ASIDE_SIGN = 'set_aside';
 export const DISK_FULL_SIGN = 'disk_full';
 export const DISK_LOW_SIGN = 'disk_low';
 export const TOKEN_SPENT_SIGN = 'token_spent';
@@ -232,6 +233,9 @@ type Log = Pick<Unread, 'host' | 'source'>;
 const signOf = (name: string, { host, source }: Log): string => `${name}|${source}|${host}`;
 export const signOfUnread = (log: Log): string => signOf(UNREAD_SIGN, log);
 export const signOfLate = (log: Log): string => signOf(LATE_SIGN, log);
+/** Of the server itself when what left it stuck was not of any log. */
+export const signOfAside = (log: Log): string =>
+  log.source === '' ? SET_ASIDE_SIGN : signOf(SET_ASIDE_SIGN, log);
 
 /** What a sign is about; `log` is null for one of the server itself. */
 export function readSign(sign: string): { name: string; log: Log | null } {

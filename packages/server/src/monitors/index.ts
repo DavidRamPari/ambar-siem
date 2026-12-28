@@ -35,6 +35,7 @@ export {
   INGEST_BUSY,
   LINES_UNREAD,
   RECORDS_CHANGED,
+  SET_ASIDE,
 } from './own-signs.js';
 
 export const MONITORS: readonly MonitorMeta[] = [

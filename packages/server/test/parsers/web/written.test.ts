@@ -216,6 +216,22 @@ describe('Caddy', () => {
     );
   });
 
+  it('refuses a time that no date can have', () => {
+    const [line = ''] = written('caddy').filter((one) => one.startsWith('{'));
+    const parser = registry.get('caddy_access');
+    const at = (ts: string) =>
+      parser?.parse(line.replace(/"ts":[\d.]+/, `"ts":${ts}`), {
+        source: 'caddy_access',
+        host: 'h',
+        timezone: 'UTC',
+        receivedAt: new Date('2026-12-27T00:00:00Z'),
+      });
+    expect(at('1798364667.13')).toMatchObject({ ok: true });
+    for (const ts of ['1.8e40', '8640000000000001000000']) {
+      expect(at(ts), ts).toEqual({ ok: false, reason: 'invalid timestamp' });
+    }
+  });
+
   it('names somebody only when Caddy let them in', () => {
     const private_ = events.filter((event) => event.fields['cs-uri-stem'] === '/privado/x');
     expect(private_.map((event) => [event.fields['sc-status'], event.user])).toEqual([

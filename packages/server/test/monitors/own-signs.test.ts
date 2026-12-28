@@ -15,6 +15,7 @@ import {
   INGEST_BUSY,
   LINES_UNREAD,
   RECORDS_CHANGED,
+  SET_ASIDE,
   monitorMeta,
 } from '../../src/monitors/index.js';
 import { ownSignCandidates } from '../../src/monitors/own-signs.js';
@@ -192,6 +193,26 @@ describe('with the database', () => {
         techniques: ['T1565.001', 'T1070'],
         tactics: ['stealth', 'impact'],
       },
+    ]);
+  });
+
+  it('says at once what left the server stuck, with the host whose log it was', async () => {
+    const clock = at(1);
+    const monitors = createMonitorRunner({
+      pool: db.pool,
+      sink: createPgAlertSink(db.pool, { now: () => clock }),
+      now: () => clock,
+    });
+    // It is the first that the server that starts again has to say.
+    await sample(1, 'set_aside|caddy_access|web-01', 'set_aside', 'disk_low');
+    expect(await monitors.runOnce()).toBe(2);
+    expect(await monitors.runOnce()).toBe(0);
+    const { rows } = await db.pool.query(
+      'SELECT rule_id, level, host FROM alerts ORDER BY host NULLS FIRST',
+    );
+    expect(rows).toEqual([
+      { rule_id: SET_ASIDE.id, level: 'high', host: null },
+      { rule_id: SET_ASIDE.id, level: 'high', host: 'web-01' },
     ]);
   });
 });

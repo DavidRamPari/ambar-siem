@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 import { ExternalLink } from '../../components/ui/ExternalLink';
 import { useFormat } from '../../lib/format';
 import { useRefusal } from '../../lib/refusal';
-import { certificateGuide, copiesGuide, SECRETS_GUIDE } from '../../lib/links';
+import { certificateGuide, copiesGuide, PRIVATE_REPORT_URL, SECRETS_GUIDE } from '../../lib/links';
 import { losesSomething } from './says';
 
 /** Whether it works, in the frame of the page: that it does, or what there is to look at. */
@@ -125,6 +125,32 @@ function useProblem(problem: StatusProblem, at: string): Said {
         text: [t('health.problems.records_changed.text', { count: problem.entries })],
         to: '/security',
         action: t('health.problems.records_changed.action'),
+      };
+    case 'set_aside':
+      return {
+        title: t('health.problems.set_aside.title'),
+        text: [
+          t('health.problems.set_aside.text', {
+            count: problem.times,
+            when: format.relative(problem.at, Date.parse(at)),
+          }),
+          t('health.problems.set_aside.closed'),
+          t('health.problems.set_aside.tell'),
+        ],
+        children: (
+          <>
+            <Logs more={problem.more}>
+              {problem.logs.map(({ host, source }) => (
+                <Log key={`${host}|${source}`} host={host} source={source} />
+              ))}
+            </Logs>
+            <p className="mt-1">
+              <ExternalLink href={PRIVATE_REPORT_URL}>
+                {t('health.problems.set_aside.action')}
+              </ExternalLink>
+            </p>
+          </>
+        ),
       };
     case 'alerts_held':
       return {
@@ -342,7 +368,7 @@ function Logs({ more, children }: { more: number; children: ReactNode }) {
 const KNOWN: ReadonlySet<string> = new Set(SOURCE_TYPES);
 const isKnown = (source: string): source is SourceType => KNOWN.has(source);
 
-function Log({ host, source, children }: { host: string; source: string; children: ReactNode }) {
+function Log({ host, source, children }: { host: string; source: string; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-fg">
