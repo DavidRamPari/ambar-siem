@@ -58,6 +58,8 @@ Fixed in `9b86498c`. Severity: low. A path is read without `//`, `/./` and `/x/.
 
 Now the query has one bar for `//` and `/./`, and a reading more without `x/../`. The one with it stays: _Wazuh RCE_ (CVE-2021-26814) looks for `etc/lists/../../../../..`, which is a path written so.
 
+The session that brought this into `main` read it again first, and found the shape that takes the square of its length: a long value, and then a folder that is gone into and left, many times. `x=AAAA…/b/../b/..` was looked at from its end once for each folder, 124 ms for a request of 30,000 characters where the slowest of the others takes 8, and Caddy and Traefik take addresses of a megabyte. It is looked at once now, when it goes or when it stays for good. The two ways of reading say the same for 400,000 addresses made of the pieces that matter here. The test counts the characters that are looked at one by one, for every shape in its table, and asks that an address twice as long takes about twice as many (`test/parsers/web/address.test.ts`).
+
 ## What was looked at and is as it says
 
 - **More than half of the rules were blind, and 85 of 89 match now (S75-01, S75-02).** The test that says so runs each example of each guide as the four servers write it. The six that match nothing or in part are the ones that it names.
