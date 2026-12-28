@@ -3,7 +3,12 @@
  * §2.3, §6 and §7), by the route that the page uses and on PostgreSQL: the same file twice, one
  * that has grown, a file older than the one before it, and who is told.
  */
-import { alertsPageSchema, uploadSummarySchema, type UploadSummary } from '@centinela/shared';
+import {
+  alertsPageSchema,
+  uploadSummarySchema,
+  type DestinationRules,
+  type UploadSummary,
+} from '@centinela/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEV_INGEST_TOKEN } from '../../src/config.js';
