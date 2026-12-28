@@ -1,12 +1,14 @@
 /** No line makes a reader fail nor go on for ever (S74). `npm run fuzz` reads many more. */
+import { join } from 'node:path';
 import { SOURCE_TYPES } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createDetector } from '../../src/detection/index.js';
+import { repoRoot } from '../../src/paths.js';
 import { createDeformer, readDeformed } from './deformed.js';
 
 const LINES = 1_000;
 const deformer = createDeformer(74);
-const detector = createDetector({ rulesDir: 'rules' });
+const detector = createDetector({ rulesDir: join(repoRoot, 'rules') });
 
 describe('a line that nobody expected', () => {
   it('is made of each log that Ámbar reads', () => {

@@ -11,11 +11,11 @@ import { buildEvent, reject, sanitizeLine } from './common.js';
 import { classifyAuthMessage, SSHD_PROGRAMS } from './linux-auth-messages.js';
 import { parseRfc3164Time, parseRfc3339Time } from './time.js';
 
-const RFC3164_HEADER = /^([A-Z][a-z]{2} {1,2}\d{1,2} \d{2}:\d{2}:\d{2}) (\S+) (.*)$/;
+const RFC3164_HEADER = /^([A-Z][a-z]{2} {1,2}\d{1,2} \d{2}:\d{2}:\d{2}) ([^ ]+) (.*)$/s;
 const RFC3339_HEADER =
-  /^(\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})?) (\S+) (.*)$/;
+  /^(\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})?) ([^ ]+) (.*)$/s;
 /** `prog[pid]: message` or `prog: message`. */
-const TAG = /^([^\s[\]:]{1,64})(?:\[(\d{1,10})\])?: ?(.*)$/;
+const TAG = /^([^ [\]:]{1,64})(?:\[(\d{1,10})\])?: ?(.*)$/s;
 
 const AUTH: LogSource = { product: 'linux', service: 'auth' };
 const SSHD: LogSource = { product: 'linux', service: 'sshd' };
