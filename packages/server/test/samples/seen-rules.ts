@@ -1,0 +1,55 @@
+/**
+ * The rules of Ámbar that a real program has made fire, each with a file that has the lines
+ * (promises review). `test/detection/real-programs.test.ts` raises each one with its file, and
+ * `test/proof.test.ts` holds the table of rules of `docs/PROOF.md` to this list. The others have
+ * only been tried with lines that we wrote: that table says which.
+ */
+import type { SourceType } from '@centinela/shared';
+
+/** What OpenSSH, sudo, useradd, usermod and gpasswd wrote during the rehearsals. */
+export const AUTH = 'ubuntu-24.04-rehearsal-auth.log';
+
+/** The 32 records that a trial of Microsoft 365 sent in December 2026 (S17-recorded). */
+export const TENANT = 'm365-recorded.ndjson';
+
+/**
+ * The events that SigmaHQ recorded from a Windows with Sysmon for the samples of its own rules
+ * (`rules/sigma/regression/`). They are the only events in this repository that a Windows wrote.
+ */
+export const SIGMAHQ_SAMPLES = 'rules/sigma/regression';
+
+export const WEB_SERVERS = [
+  ['nginx-1.24', 'nginx_access'],
+  ['apache-2.4', 'apache_access'],
+  ['caddy-2.10', 'caddy_access'],
+  ['traefik-3.8', 'traefik_access'],
+] as const satisfies ReadonlyArray<readonly [string, SourceType]>;
+
+export const SEEN = [
+  ['centinela-ssh-auth-failure', AUTH, 'linux_auth'],
+  ['centinela-ssh-auth-success', AUTH, 'linux_auth'],
+  ['centinela-ssh-unknown-user', AUTH, 'linux_auth'],
+  ['centinela-sudo-auth-failure', AUTH, 'linux_auth'],
+  ['centinela-sudo-user-not-in-sudoers', AUTH, 'linux_auth'],
+  ['centinela-user-created', AUTH, 'linux_auth'],
+  ['centinela-user-added-to-privileged-group', AUTH, 'linux_auth'],
+  ['centinela-ssh-bruteforce', AUTH, 'linux_auth'],
+  ['centinela-ssh-bruteforce-success', AUTH, 'linux_auth'],
+  ['centinela-ssh-password-spraying', AUTH, 'linux_auth'],
+  ['centinela-ssh-password-spraying-success', AUTH, 'linux_auth'],
+  ['centinela-privileged-account-created', AUTH, 'linux_auth'],
+  // With the address of the brute force in a list of threats, which its test brings.
+  ['centinela-threat-indicator-sign-in', AUTH, 'linux_auth'],
+  ...WEB_SERVERS.flatMap(([server, source]) => [
+    ['centinela-web-not-found', `${server}-attacks.log`, source] as const,
+    ['centinela-web-scanning-burst', `${server}-attacks.log`, source] as const,
+  ]),
+  ['centinela-web-request-cut', 'caddy-2.10-attacks.log', 'caddy_access'],
+  ['centinela-web-request-cut', 'traefik-3.8-attacks.log', 'traefik_access'],
+  // An account that signs in with a second factor: the sign-ins, and the step that Entra ID
+  // writes as a failure while the second factor has not been given. No wrong password is there.
+  ['centinela-m365-signin-success', TENANT, 'm365_audit'],
+  ['centinela-m365-signin-failure', TENANT, 'm365_audit'],
+  // Two programs of Windows that write a script and a program where they should not.
+  ['centinela-win-lolbin-file-drop', SIGMAHQ_SAMPLES, 'windows_event'],
+] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;

@@ -5,28 +5,30 @@
  * and by nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 in front of a site, while
  * somebody did to that machine what each rule of Ámbar looks for, and then what an office does
  * on an ordinary day (`scripts/captures/README.md` says how). No line of them was written by
- * us, so a rule that is raised here has been seen with the program that it is about.
- * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`.
+ * us, so a rule that is raised here has been seen with the program that it is about. The same
+ * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17) and for the
+ * events that SigmaHQ recorded from a Windows for the samples of its rules, which are read too.
+ * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`
+ * (`test/samples/seen-rules.ts`), which `test/proof.test.ts` holds it to.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Alert, NormalizedEvent, SourceType } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createDetector, engineOf, loadRuleSet } from '../../src/detection/index.js';
+import { readRegressionSamples } from '../../src/detection/regression.js';
 import { IndicatorFilter } from '../../src/indicators/filter.js';
 import { createIndicatorMatcher } from '../../src/indicators/matcher.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import { envelope, recordedRecords } from '../connectors/m365-records.js';
+import { AUTH, SEEN, SIGMAHQ_SAMPLES, TENANT, WEB_SERVERS } from '../samples/seen-rules.js';
 
 const RECORDED = join(import.meta.dirname, '../parsers/recorded');
 const RULES_DIR = join(repoRoot, 'rules');
 /** Ámbar got them some minutes after they were written. */
 const RECEIVED_AT = new Date('2026-12-28T06:00:00Z');
-
-/** The 32 records that a trial of Microsoft 365 sent in December 2026 (S17-recorded). */
-const TENANT = 'm365-recorded.ndjson';
 
 /** A file as `npm run ingest` takes it: every line an event, in the order of their times. */
 function eventsOf(file: string, source: SourceType): NormalizedEvent[] {
@@ -35,7 +37,9 @@ function eventsOf(file: string, source: SourceType): NormalizedEvent[] {
   const lines =
     file === TENANT
       ? recordedRecords().map((record) => envelope(record))
-      : readFileSync(join(RECORDED, file), 'utf8').trimEnd().split('\n');
+      : file === SIGMAHQ_SAMPLES
+        ? readRegressionSamples(RULES_DIR).map((sample) => JSON.stringify(sample.object))
+        : readFileSync(join(RECORDED, file), 'utf8').trimEnd().split('\n');
   const events = lines.map((line, i) => {
     const parsed = parser.parse(line, {
       source,
@@ -129,45 +133,6 @@ async function listed(file: string, source: SourceType, address: string) {
   }
   return lines;
 }
-
-const AUTH = 'ubuntu-24.04-rehearsal-auth.log';
-const WEB_SERVERS = [
-  ['nginx-1.24', 'nginx_access'],
-  ['apache-2.4', 'apache_access'],
-  ['caddy-2.10', 'caddy_access'],
-  ['traefik-3.8', 'traefik_access'],
-] as const satisfies ReadonlyArray<readonly [string, SourceType]>;
-
-/**
- * The rules of Ámbar that a real program has made fire, each with a file that has the lines.
- * The others have only been tried with lines that we wrote: docs/PROOF.md lists them.
- */
-export const SEEN = [
-  ['centinela-ssh-auth-failure', AUTH, 'linux_auth'],
-  ['centinela-ssh-auth-success', AUTH, 'linux_auth'],
-  ['centinela-ssh-unknown-user', AUTH, 'linux_auth'],
-  ['centinela-sudo-auth-failure', AUTH, 'linux_auth'],
-  ['centinela-sudo-user-not-in-sudoers', AUTH, 'linux_auth'],
-  ['centinela-user-created', AUTH, 'linux_auth'],
-  ['centinela-user-added-to-privileged-group', AUTH, 'linux_auth'],
-  ['centinela-ssh-bruteforce', AUTH, 'linux_auth'],
-  ['centinela-ssh-bruteforce-success', AUTH, 'linux_auth'],
-  ['centinela-ssh-password-spraying', AUTH, 'linux_auth'],
-  ['centinela-ssh-password-spraying-success', AUTH, 'linux_auth'],
-  ['centinela-privileged-account-created', AUTH, 'linux_auth'],
-  // With the address of the brute force in a list of threats: the test of the lists, below.
-  ['centinela-threat-indicator-sign-in', AUTH, 'linux_auth'],
-  ...WEB_SERVERS.flatMap(([server, source]) => [
-    ['centinela-web-not-found', `${server}-attacks.log`, source] as const,
-    ['centinela-web-scanning-burst', `${server}-attacks.log`, source] as const,
-  ]),
-  ['centinela-web-request-cut', 'caddy-2.10-attacks.log', 'caddy_access'],
-  ['centinela-web-request-cut', 'traefik-3.8-attacks.log', 'traefik_access'],
-  // An account that signs in with a second factor: the sign-ins, and the step that Entra ID
-  // writes as a failure while the second factor has not been given. No wrong password is there.
-  ['centinela-m365-signin-success', TENANT, 'm365_audit'],
-  ['centinela-m365-signin-failure', TENANT, 'm365_audit'],
-] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;
 
 describe('the rules of Ámbar that a real program has made fire', () => {
   const types = new Map(
