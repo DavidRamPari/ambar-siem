@@ -213,6 +213,7 @@ Quien puede ejecutar Docker en la máquina puede leerlo todo, igual que quien ti
 | `github.com` | traes el código, la primera vez y con cada versión nueva |
 | `registry-1.docker.io` y a donde lo manda Docker Hub desde ahí, y `registry.npmjs.org` | se construye: `install`, `apply`, `restore`, `syslog on` y `syslog off`. Cada una le pregunta a Docker Hub si cambió aquello sobre lo que Ámbar se construye, también cuando nada de Ámbar cambió, y no sigue si no puede preguntar |
 | Let's Encrypt | solo con `--certificate public` |
+| el servidor OCSP que nombra tu certificado | solo con `--certificate files`, cuando nombra uno: el proxy le pregunta si el certificado sigue siendo válido, y sigue funcionando si no puede |
 | `login.microsoftonline.com` y `manage.office.com` | solo con un conector de Microsoft 365 |
 | `hooks.slack.com`, `powerplatform.com` o `logic.azure.com` para Teams, `api.telegram.org`, tu servidor de correo o la dirección de tu webhook | solo con ese tipo de destino en **Notificaciones** |
 | la dirección de un programa tuyo | solo cuando una persona aprueba una acción |

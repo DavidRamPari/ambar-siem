@@ -213,6 +213,7 @@ Whoever can run Docker in the machine can read everything, as whoever has the pa
 | `github.com` | you bring the code, the first time and with each new version |
 | `registry-1.docker.io` and where Docker Hub sends it from there, and `registry.npmjs.org` | it is built: `install`, `apply`, `restore`, `syslog on` and `syslog off`. Each of them asks Docker Hub whether what Ámbar is built on has changed, also when nothing of Ámbar did, and does not go on if it cannot ask |
 | Let's Encrypt | only with `--certificate public` |
+| the OCSP server that your certificate names | only with `--certificate files`, when it names one: the proxy asks it whether the certificate is still good, and goes on working when it cannot |
 | `login.microsoftonline.com` and `manage.office.com` | only with a connector of Microsoft 365 |
 | `hooks.slack.com`, `powerplatform.com` or `logic.azure.com` for Teams, `api.telegram.org`, your mail server or the address of your webhook | only with that kind of destination in **Notifications** |
 | the address of a program of yours | only when a person approves an action |
