@@ -13,7 +13,7 @@ For whoever looks after the machines of a small organization and wants to know w
 - the notifications, to where you say. They have titles and names of machines, and not the lines of the logs;
 - the summary of a case written by an AI, which comes turned off.
 
-On the day that you install it, its machine downloads what it needs from Docker Hub and npm.
+On the day that you install it, its machine downloads what it needs from Docker Hub and npm. It asks them again each time that you bring a new version, change one of its settings or turn syslog on or off ([where it goes](INSTALL.md#where-it-goes)).
 
 **What it changes.** Nothing by itself. It does not block and it does not delete. It only asks another device for something, such as blocking an address in the firewall, if you add that action and a person approves it each time.
 

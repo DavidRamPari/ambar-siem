@@ -13,7 +13,7 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 - los avisos, a donde digas. Llevan títulos y nombres de máquinas, y no las líneas de los registros;
 - el resumen de un caso escrito por una IA, que viene apagado.
 
-El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm.
+El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cada vez que traes una versión nueva, cambias uno de sus ajustes o enciendes o apagas syslog ([a dónde sale](INSTALL.es.md#a-dónde-sale)).
 
 **Qué cambia.** Nada por sí solo. No bloquea ni borra. Solo le pide algo a otro equipo, como bloquear una dirección en el firewall, si tú agregas esa acción y una persona la aprueba cada vez.
 
