@@ -19,8 +19,9 @@ export interface Formatters {
   locale: string;
   dateTime(iso: string): string;
   time(iso: string): string;
+  /** Month, day and time, with the year when it is not of these months. */
   shortDateTime(iso: string): string;
-  /** Month, day and time with seconds, for log events. */
+  /** The same with seconds, for log events. */
   eventTime(iso: string): string;
   number(value: number): string;
   /** Time of day with seconds, e.g. "03:18:00". */
@@ -35,6 +36,13 @@ export interface Formatters {
   list(values: readonly string[]): Array<{ type: 'element' | 'literal'; value: string }>;
 }
 
+/** Ten months. From then on a day and its month can be of this year or of another. */
+const NEEDS_ITS_YEAR_MS = 300 * 86_400_000;
+
+/** Whether a date says too little without its year. A log that is uploaded can be years old. */
+export const needsItsYear = (iso: string): boolean =>
+  Math.abs(Date.now() - Date.parse(iso)) >= NEEDS_ITS_YEAR_MS;
+
 export function createFormatters(locale: string): Formatters {
   const hourCycle = 'h23';
   const dateTime = new Intl.DateTimeFormat(locale, {
@@ -44,7 +52,12 @@ export function createFormatters(locale: string): Formatters {
   });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const day = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-  const shortDateTime = new Intl.DateTimeFormat(locale, {
+  const withYear = (options: Intl.DateTimeFormatOptions) => {
+    const near = new Intl.DateTimeFormat(locale, options);
+    const far = new Intl.DateTimeFormat(locale, { ...options, year: 'numeric' });
+    return (iso: string): string => (needsItsYear(iso) ? far : near).format(new Date(iso));
+  };
+  const shortDateTime = withYear({
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -52,7 +65,7 @@ export function createFormatters(locale: string): Formatters {
     hourCycle,
   });
   const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle });
-  const eventTime = new Intl.DateTimeFormat(locale, {
+  const eventTime = withYear({
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -97,8 +110,8 @@ export function createFormatters(locale: string): Formatters {
     },
     dateTime: (iso) => dateTime.format(new Date(iso)),
     time: (iso) => time.format(new Date(iso)),
-    shortDateTime: (iso) => shortDateTime.format(new Date(iso)),
-    eventTime: (iso) => eventTime.format(new Date(iso)),
+    shortDateTime,
+    eventTime,
     number: (value) => number.format(value),
     timeWithSeconds: (iso) => timeWithSeconds.format(new Date(iso)),
     relative: (iso, now = Date.now()) => {

@@ -2888,11 +2888,12 @@
     "upload": {
       "title": "Upload log files",
       "file": "Log files",
-      "limit": "Text of any size, also compressed as .gz. Ámbar recognizes which log each one is.",
+      "limit": "Of any size: text, also compressed as .gz, the .evtx of Windows and the CSV of Microsoft 365. Ámbar recognizes which log each one is.",
       "source": "Source type",
       "host": "Host",
       "hostHint": "Only for the lines that do not say which machine they are of.",
       "hostNeeded": "Its lines do not say which machine they are of, so write it here.",
+      "hostTenant": "Microsoft 365 is not a machine: give it a name, such as the one of your organization.",
       "tz": "Time zone",
       "tzHint": "The one of that machine, for the times that do not say theirs. Such as America/Lima.",
       "submit": "Upload",
@@ -2908,6 +2909,10 @@
     },
     "files": {
       "title": "Files to upload",
+      "total": "{{count}} files, {{size}}.",
+      "going": "{{done}} of {{count}} files so far.",
+      "unknownOnes_one": "One is not recognized: it is at the beginning.",
+      "unknownOnes_other": "{{count}} are not recognized: they are at the beginning.",
       "remove": "Take out {{name}}",
       "sourceOf": "Which log {{name}} is",
       "reading": "Recognizing…",
@@ -2916,14 +2921,14 @@
       "percent": "{{percent}}%",
       "paused": "The server asked to wait",
       "halfway": "It stopped at {{percent}}%",
-      "taken": "{{value}} lines",
+      "taken_one": "{{value}} line",
+      "taken_other": "{{value}} lines",
       "before": "You already uploaded one that begins the same, {{date}}. What is in both will be there twice.",
       "otherLog": "None of its first lines is of this log. Choose another type and upload it again.",
       "useless": {
         "unreadable": "It could not be read. If it is a folder, choose the files in it.",
         "empty": "It is empty.",
-        "notText": "It is not text.",
-        "evtx": "It is an event log of Windows in its own format, which is not text."
+        "notText": "It is not text."
       }
     },
     "errors": {
@@ -2951,10 +2956,21 @@
     },
     "where": {
       "title": "Where to find them",
-      "linux": "On a Linux machine they are almost always here. The ones that end in .1 or in .2.gz are of earlier days, and they are good too.",
-      "journal": "If there is no auth.log, its lines are in the journal of systemd:",
-      "copy": "To bring them to this computer:",
-      "copyCommand": "scp 'user@server:/var/log/auth.log*' ."
+      "from": "Where they come from",
+      "linuxName": "Linux",
+      "windowsName": "Windows",
+      "microsoft365Name": "Microsoft 365",
+      "linux": {
+        "places": "They are almost always here. The ones that end in .1 or in .2.gz are of earlier days, and they are good too.",
+        "journal": "If there is no auth.log, its lines are in the journal of systemd:",
+        "copy": "To bring them to this computer:",
+        "copyCommand": "scp 'user@server:/var/log/auth.log*' ."
+      },
+      "windows": {
+        "commands": "In PowerShell, opened as an administrator. They are left in Downloads:",
+        "byHand": "Or with the mouse: in the Event Viewer, right-click the Security log and choose “Save All Events As”. The one of Sysmon is only there if somebody installed it."
+      },
+      "microsoft365": "In Microsoft Purview, open Audit, search for the days that you want and, when it is done, choose Export. The CSV that it gives is good as it is."
     },
     "curl": {
       "title": "Send lines from a server",

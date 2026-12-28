@@ -187,11 +187,9 @@ describe('the access log of Traefik as text', () => {
     expect(parse(common({ host: '{"a":1}' })).fields['c-ip']).toBe('{"a":1}');
   });
 
-  it('has the request of a line that a client began with another one', () => {
-    // The user of an address (`GET http://user@site/`) is written as it reads, line breaks too.
-    const [first = '', second = ''] = common({ user: 'x\n', path: '/real?q=1' }).split('\n');
-    expect(traefikAccessParser.parse(first, ctx).ok).toBe(false);
-    const event = parse(second);
+  it('has the request of a line without its beginning', () => {
+    const line = common({ path: '/real?q=1' });
+    const event = parse(line.slice(line.indexOf(' [')));
     expect(event).toMatchObject({ ts: '2026-12-27T09:44:27.000Z', action: 'http_request' });
     expect(event.fields).toMatchObject({ 'url.original': '/real?q=1', 'sc-status': 200 });
     expect(event.srcIp).toBeUndefined();

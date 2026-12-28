@@ -61,6 +61,8 @@ import { allowsHost, allowsSource } from './scope.js';
 export const UPLOAD_BODY_LIMIT = '5mb';
 /** Of the first lines of one, to say which log it is. */
 const RECOGNIZE_BODY_LIMIT = '256kb';
+/** Whoever takes the logs of a machine has a hundred files, and to look at one costs little. */
+const RECOGNIZED_PER_UPLOAD = 5;
 /**
  * How much of a delivery is read, to get past a line that has no end and go on with the next one.
  * Any user of a Linux machine writes entries of tens of megabytes in its journal, and as JSON each
@@ -438,7 +440,10 @@ export function createIngestRouter(
   );
   router.post(
     '/ingest/recognize',
-    createRateLimiter(rateLimits.upload, RATE_LIMITED),
+    createRateLimiter(
+      { ...rateLimits.upload, limit: RECOGNIZED_PER_UPLOAD * rateLimits.upload.limit },
+      RATE_LIMITED,
+    ),
     auth.requireSession(),
     auth.requireCsrf,
     allow('analyst'),

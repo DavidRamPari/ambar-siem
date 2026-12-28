@@ -18,6 +18,12 @@ const NOTHING_SAID: ReadonlySet<string> = new Set(['other', 'router_event']);
  * included. One of their lines counts when something shows whose it is.
  */
 const SHOWS: Partial<Record<SourceType, (line: string, event: Read) => boolean>> = {
+  // Its parser takes any event of Windows, and no rule looks at one that is not of Sysmon (S73).
+  // One that does not say of whom it is, it takes for Sysmon's.
+  sysmon: (_, { fields }) => {
+    const whose = fields['event.provider'] ?? fields['winlog.channel'];
+    return whose === undefined || /sysmon/i.test(String(whose));
+  },
   // The priority that a device writes before each message, and a file of Linux does not have.
   syslog: (line) => /^<\d{1,3}>/.test(line),
   mikrotik: (_, { fields }) => fields['mikrotik.topics'] !== undefined,

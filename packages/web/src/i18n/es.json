@@ -2888,11 +2888,12 @@
     "upload": {
       "title": "Subir archivos de log",
       "file": "Archivos de log",
-      "limit": "Texto de cualquier tamaño, también comprimido en .gz. Ámbar reconoce de qué log es cada uno.",
+      "limit": "De cualquier tamaño: texto, también comprimido en .gz, el .evtx de Windows y el CSV de Microsoft 365. Ámbar reconoce de qué log es cada uno.",
       "source": "Tipo de origen",
       "host": "Host",
       "hostHint": "Solo para las líneas que no dicen de qué máquina son.",
       "hostNeeded": "Sus líneas no dicen de qué máquina son: escríbelo aquí.",
+      "hostTenant": "Microsoft 365 no es una máquina: ponle un nombre, como el de tu organización.",
       "tz": "Zona horaria",
       "tzHint": "La de esa máquina, para las horas que no dicen la suya. Por ejemplo, America/Lima.",
       "submit": "Subir",
@@ -2908,6 +2909,10 @@
     },
     "files": {
       "title": "Archivos por subir",
+      "total": "{{count}} archivos, {{size}}.",
+      "going": "Van {{done}} de {{count}} archivos.",
+      "unknownOnes_one": "Uno no se reconoce: está al principio.",
+      "unknownOnes_other": "{{count}} no se reconocen: están al principio.",
       "remove": "Quitar {{name}}",
       "sourceOf": "De qué log es {{name}}",
       "reading": "Reconociendo…",
@@ -2916,14 +2921,14 @@
       "percent": "{{percent}} %",
       "paused": "El servidor pidió esperar",
       "halfway": "Se quedó en {{percent}} %",
-      "taken": "{{value}} líneas",
+      "taken_one": "{{value}} línea",
+      "taken_other": "{{value}} líneas",
       "before": "Ya subiste uno que empieza igual, {{date}}. Lo que se repita quedará dos veces.",
       "otherLog": "Ninguna de sus primeras líneas es de este log. Elige otro tipo y súbelo otra vez.",
       "useless": {
         "unreadable": "No se pudo leer. Si es una carpeta, elige los archivos que tiene dentro.",
         "empty": "Está vacío.",
-        "notText": "No es texto.",
-        "evtx": "Es un registro de Windows en su propio formato, que no es texto."
+        "notText": "No es texto."
       }
     },
     "errors": {
@@ -2951,10 +2956,21 @@
     },
     "where": {
       "title": "De dónde sacarlos",
-      "linux": "En una máquina Linux casi siempre están aquí. Los que terminan en .1 o en .2.gz son de días anteriores, y también sirven.",
-      "journal": "Si no hay auth.log, sus líneas están en el diario de systemd:",
-      "copy": "Para traerlos a esta computadora:",
-      "copyCommand": "scp 'usuario@servidor:/var/log/auth.log*' ."
+      "from": "De dónde vienen",
+      "linuxName": "Linux",
+      "windowsName": "Windows",
+      "microsoft365Name": "Microsoft 365",
+      "linux": {
+        "places": "Casi siempre están aquí. Los que terminan en .1 o en .2.gz son de días anteriores, y también sirven.",
+        "journal": "Si no hay auth.log, sus líneas están en el diario de systemd:",
+        "copy": "Para traerlos a esta computadora:",
+        "copyCommand": "scp 'usuario@servidor:/var/log/auth.log*' ."
+      },
+      "windows": {
+        "commands": "En PowerShell, abierto como administrador. Quedan en Descargas:",
+        "byHand": "O con el ratón: en el Visor de eventos, clic derecho en el registro de seguridad y «Guardar todos los eventos como». El de Sysmon solo está si alguien lo instaló."
+      },
+      "microsoft365": "En Microsoft Purview, abre Auditoría, busca los días que quieras y, cuando termine, elige Exportar. El CSV que baja sirve tal cual."
     },
     "curl": {
       "title": "Enviar líneas desde un servidor",

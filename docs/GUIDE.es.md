@@ -89,7 +89,7 @@ A un lado están los valores que más se repiten. Toca **+** para quedarte con u
 
 Los eventos más viejos que lo que se guarda están en el archivo, si hay uno. Cuando una búsqueda pide uno de esos días, la página lo dice y ofrece traerlo de vuelta.
 
-**Una máquina que no envía.** Si hay que revisar una que no está conectada, copia sus logs y suéltalos en **Ingesta**, varios a la vez y también los comprimidos. Ámbar reconoce cuál es cada uno, los pasa por las mismas reglas, y al final lleva a sus alertas y a sus eventos. Ahí mismo dice de dónde sacarlos. No subas dos veces el mismo archivo: sus eventos quedarían dos veces.
+**Una máquina que no envía.** Si hay que revisar una que no está conectada, copia sus logs y suéltalos en **Ingesta**, varios a la vez y también los comprimidos. Los registros de eventos de Windows van tal cual, en `.evtx`, y también la tabla que exporta Microsoft 365. Ámbar reconoce cuál es cada uno, los pasa por las mismas reglas, y al final lleva a sus alertas y a sus eventos. Ahí mismo dice de dónde sacarlos. No subas dos veces el mismo archivo: sus eventos quedarían dos veces.
 
 ## Trabajar un caso
 
@@ -172,7 +172,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Todas las visitas de un sitio vienen de la misma dirección.** Es la de lo que está delante, como Cloudflare u otro proxy, y así ninguna regla distingue a quien ataca de quien visita. Dile al servidor web en quién confiar, y anotará a quien visita: `set_real_ip_from` con `real_ip_header` en nginx, `mod_remoteip` en Apache, `trusted_proxies` junto con `trusted_proxies_strict` en Caddy, `forwardedHeaders.trustedIPs` en Traefik. Ahí van solo las direcciones de ese proxy. Un servidor que confía en cualquiera, como Traefik con `insecure`, anota la dirección que escriba quien ataca, y Caddy sin `trusted_proxies_strict` también. En Apache deja `HostnameLookups` en `Off`, que es como viene: con `On` anota el nombre que da el DNS inverso de cada dirección, y ese nombre lo elige el dueño de la dirección, que puede poner otra dirección.
 
-**Traefik escribe su log como texto.** Es lo que hace cuando nadie eligió, y quien hace una petición escribe una parte de ese texto: el usuario de la petición y, cuando Traefik confía en un proxy, la dirección que dice de sí mismo, tal como llegaron, con sus saltos de línea. Así un cliente puede empezar una línea suya, con cualquier dirección y cualquier petición, y nada la distingue de una de verdad. Ámbar lee las peticiones que se hicieron, pero solo el JSON de Traefik dice quién las hizo. El panel del host tiene las líneas que van en su configuración: `format: json`.
+**Traefik escribe su log como texto.** Es lo que hace cuando nadie eligió. En ese texto, una parte de lo que alguien dice de sí mismo va tal como llegó, así que Ámbar lee las peticiones que se hicieron, pero solo el JSON de Traefik dice con certeza quién las hizo. El panel del host tiene las líneas que van en su configuración: `format: json`.
 
 **Un firewall o un switch no envía nada.** Ábrelo en **Hosts** y mira **Ver los pasos**. Dicen si la recepción de syslog está encendida, qué hay que escribir en el equipo y si llega algo desde una dirección que no es de ninguno. Muchas veces es el mismo, que envía desde otra de las suyas, y ahí mismo se cambia.
 

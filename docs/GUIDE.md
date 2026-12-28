@@ -89,7 +89,7 @@ At the side are the values that are repeated the most. Press **+** to keep one, 
 
 Events that are older than what is kept are in the archive, if there is one. When a search asks for one of those days, the page says so and offers to bring it back.
 
-**A machine that does not send.** To look into one that is not connected, copy its logs and drop them in **Ingest**, several at once and also the compressed ones. Ámbar recognizes which one each is, takes them through the same rules, and at the end it leads to their alerts and their events. The page itself says where to find them. Do not upload the same file twice: its events would be there twice.
+**A machine that does not send.** To look into one that is not connected, copy its logs and drop them in **Ingest**, several at once and also the compressed ones. The event logs of Windows go as they are, in `.evtx`, and so does the table that Microsoft 365 exports. Ámbar recognizes which one each is, takes them through the same rules, and at the end it leads to their alerts and their events. The page itself says where to find them. Do not upload the same file twice: its events would be there twice.
 
 ## Work on a case
 
@@ -172,7 +172,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **Every visit to a site comes from the same address.** It is the one of whatever stands in front, such as Cloudflare or another proxy, and so no rule can tell who attacks from who visits. Tell the web server whom to trust, and it writes who visits: `set_real_ip_from` with `real_ip_header` in nginx, `mod_remoteip` in Apache, `trusted_proxies` together with `trusted_proxies_strict` in Caddy, `forwardedHeaders.trustedIPs` in Traefik. Only the addresses of that proxy go there. A server that trusts anybody, as Traefik does with `insecure`, writes the address that whoever attacks wants, and so does Caddy without `trusted_proxies_strict`. In Apache leave `HostnameLookups` in `Off`, which is how it comes: with `On` it writes the name that the reverse DNS of each address gives, and whoever owns an address chooses that name, which can be another address.
 
-**Traefik writes its log as text.** That is what it does when nobody chose, and whoever asks writes a part of that text: the user of the request and, when Traefik trusts a proxy, the address that they say of themselves, as they came, line breaks too. So a client can begin a line of its own, with any address and any request in it, and nothing tells it from a real one. Ámbar reads the requests that were made, but only the JSON of Traefik says who made them. The panel of the host has the lines to put in its configuration: `format: json`.
+**Traefik writes its log as text.** That is what it does when nobody chose. In that text a part of what somebody says of themselves goes as it came, so Ámbar reads the requests that were made, but only the JSON of Traefik says for certain who made them. The panel of the host has the lines to put in its configuration: `format: json`.
 
 **A firewall or a switch sends nothing.** Open it in **Hosts** and look at **See the steps**. They say whether syslog is on, what has to be written in the device and whether something arrives from an address that is of none. It is often the same one, which sends from another of its own, and it is changed right there.
 

@@ -30,7 +30,12 @@ export function UploadPanel() {
   const refresh = useRefreshEvents();
   const [formError, setFormError] = useState<string | null>(null);
   const ready = files.filter(isReady);
-  const nameless = ready.some(({ source }) => source !== null && NAMELESS.has(source));
+  const unnamed = ready.flatMap(({ source }) =>
+    source !== null && NAMELESS.has(source) ? [source] : [],
+  );
+  const nameless = unnamed.length > 0;
+  // What happens in it is not of any machine.
+  const tenant = nameless && unnamed.every((source) => source === 'm365_audit');
   const idle = phase === 'idle';
 
   const add = (chosen: readonly File[]) => {
@@ -62,7 +67,7 @@ export function UploadPanel() {
     }
     const named = host.trim();
     if (named === '' && nameless) {
-      setFormError(t('ingest.errors.hostMissing'));
+      setFormError(t(tenant ? 'ingest.upload.hostTenant' : 'ingest.errors.hostMissing'));
       return;
     }
     const said = saidSchema.safeParse({ tz, ...(named && { host: named }) });
@@ -89,7 +94,13 @@ export function UploadPanel() {
             spellCheck={false}
             disabled={!idle}
             required={nameless}
-            hint={t(nameless ? 'ingest.upload.hostNeeded' : 'ingest.upload.hostHint')}
+            hint={t(
+              tenant
+                ? 'ingest.upload.hostTenant'
+                : nameless
+                  ? 'ingest.upload.hostNeeded'
+                  : 'ingest.upload.hostHint',
+            )}
           />
           <TextField
             label={t('ingest.upload.tz')}

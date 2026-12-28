@@ -29,8 +29,8 @@
  * ones before it are what somebody said. Neither is escaped: when what is before the time has
  * ` - ` more than once, which address Traefik saw is not in the line, and the event has none.
  *
- * None of this makes its text something to trust. A line break in the user begins another line,
- * with whatever the client wants in it, so only its JSON says who asked (`docs/GUIDE.md`).
+ * None of this makes its text something to trust: only its JSON says for certain who asked
+ * (`docs/GUIDE.md`).
  */
 import { z } from 'zod';
 import type { IngestContext, Parser, ParseResult } from '../../pipeline/types.js';
@@ -189,7 +189,7 @@ function readHeaders(text: string): { referer: string | undefined; userAgent: st
 /** Who asked and as whom: what is before the time, `<address> - <user>`. */
 function readWho(before: string): Pick<WebLine, 'client' | 'srcIp' | 'user'> {
   const at = before.indexOf(AND);
-  // The line began in the user of another one: nothing of this is an address.
+  // The beginning of the line is not here: nothing of this is an address.
   if (at === -1) return { client: undefined, srcIp: undefined, user: undefined };
   // Whoever asks writes both. With more than one of these, which address Traefik saw is not
   // here: it is said as it was written, for whoever reads it, and nobody is named.

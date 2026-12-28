@@ -30,23 +30,49 @@ export function fieldName(key: string): string | undefined {
   return FIELD_NAME.test(name) ? name : undefined;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /**
- * A JSON value as a field value: scalars as they are, objects and arrays as JSON text.
- * A value nested too deeply to serialize again (thousands of levels, only ever hostile)
+ * The texts of a list. The older providers (MsiInstaller, ESENT, SQL Server) give their data no
+ * names, only an order, and what reads them writes `["a", "b"]` or `{"#text": ["a", "b"]}`.
+ */
+function textsOf(value: unknown): string[] | undefined {
+  if (Array.isArray(value)) {
+    const each = value.map(textsOf);
+    return each.every((texts) => texts !== undefined) ? each.flat() : undefined;
+  }
+  if (isRecord(value)) return Object.hasOwn(value, '#text') ? textsOf(value['#text']) : undefined;
+  const said = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+  return said ? [String(value)] : [];
+}
+
+/**
+ * A JSON value as a field value: scalars as they are, a list as its texts, one in each line, and
+ * any other object as JSON text. As JSON, the paths of a list would have each `\` twice, and no
+ * rule would find them (S73). A value nested too deeply (thousands of levels, only ever hostile)
  * becomes an empty string; the raw line still holds it.
  */
 function toFieldValue(value: unknown): FieldValue {
   if (typeof value === 'string') return sanitizeLine(value);
   if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
   try {
-    return sanitizeLine(JSON.stringify(value) ?? '');
+    return sanitizeLine(textsOf(value)?.join('\n') ?? JSON.stringify(value) ?? '');
   } catch {
     return '';
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+/** Some converters write the names beside the values: `{"#attributes": {"Name": "AppName"}}`. */
+function namedOf(value: unknown): Record<string, unknown> {
+  const named: Array<[string, unknown]> = [];
+  for (const one of Array.isArray(value) ? value : [value]) {
+    const attributes = isRecord(one) ? one['#attributes'] : undefined;
+    const name = isRecord(attributes) ? attributes.Name : undefined;
+    if (isRecord(one) && typeof name === 'string') named.push([name, one['#text']]);
+  }
+  return Object.fromEntries(named);
 }
 
 /** Winlogbeat names the element that held `user_data` (`LogFileCleared`) in `xml_name`. */
@@ -88,7 +114,9 @@ export function dataFields(
   userData?: EventDataRecord | null,
 ): Record<string, FieldValue> {
   const collector = new FieldCollector();
-  if (eventData && !collector.addAll(eventData)) return collector.fields;
+  if (eventData && !(collector.addAll(eventData) && collector.addAll(namedOf(eventData.Data)))) {
+    return collector.fields;
+  }
   if (userData) {
     for (const [key, value] of Object.entries(userData)) {
       // `#attributes` and other keys that are not names are neither elements nor data.
@@ -100,6 +128,12 @@ export function dataFields(
     }
   }
   return collector.fields;
+}
+
+/** What all the data of an event says, one value in each line. */
+export function wholeData(fields: Readonly<Record<string, FieldValue>>): string {
+  const texts = Object.values(fields).filter((value) => value !== null && value !== '');
+  return sanitizeLine(texts.join('\n'));
 }
 
 /** A field's text, or undefined when it is absent, null, empty or `-`. */
