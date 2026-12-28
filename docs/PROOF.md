@@ -74,7 +74,7 @@ What nobody has tried is [said apart](#what-nobody-has-tried), and the documents
 
 | It says | Where | What holds it to that |
 | --- | --- | --- |
-| “it evaluates **86,449 events/s** on a Linux/web mix and **19,622 events/s** on Windows process creation” | [README](../README.md) | measured 2026-12-28: `npm run bench -- --events 200000`, the median of three runs, 2 vCPU Intel Xeon @ 2.10 GHz, Node.js 22.24.0 ([DETECTION](DETECTION.md#benchmark))<br>test: `server/test/proof.test.ts`, “the speed of the README is the one that docs/DETECTION.md measured, with the rules of today” |
+| “it evaluates **84,140 events/s** on a Linux/web mix and **19,611 events/s** on Windows process creation” | [README](../README.md) | measured 2026-12-28: `npm run bench -- --events 200000`, the median of three runs, 2 vCPU Intel Xeon @ 2.10 GHz, Node.js 22.24.0 ([DETECTION](DETECTION.md#benchmark))<br>test: `server/test/proof.test.ts`, “the speed of the README is the one that docs/DETECTION.md measured, with the rules of today” |
 | “about 6,800 events/s through PostgreSQL” | [README](../README.md) | measured 2026-12-28: `npm run demo` three times on the same machine: 6,796, 6,830 and 6,837 |
 | “more than 6,000 tests in more than 300 files” | [README](../README.md) | measured 2026-12-28: `npm test` in a new clone with two cores: 7,547 tests in 374 files, in 16 minutes |
 | “A million events take 0.95 GB with their indexes.” | [README](../README.md) | measured 2026-12-25: thirty days of seven hosts, 2,074,697 events ([CAPACITY](CAPACITY.md#days-counted-once-s53)) |

@@ -270,15 +270,15 @@ The prefilter only skips rules that cannot match. The tests compare its results 
 - **Linux/web mix:** real auth.log and nginx lines through the parsers, mostly routine traffic plus brute force, scanning and SQL injection.
 - **Windows mix:** Sysmon process creation, nine routine processes for each SigmaHQ regression sample.
 
-Run on 2026-12-28 on the code of that day, which is version 0.4.3 with what S75 and S76 added (`npm run bench -- --events 200000`, the median of three runs for each mix), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.10 GHz), 15 GiB of memory and Node.js 22.24.0:
+Run on 2026-12-28 on the code of that day, which is version 0.4.3 with what S75, S76 and S77 added (`npm run bench -- --events 200000`, the median of three runs for each mix), on a cloud VM with 2 vCPUs (Intel Xeon @ 2.10 GHz), 15 GiB of memory and Node.js 22.24.0:
 
 ```text
-npm run bench: 3110 Sigma rules and 24 correlation rules compiled in 2.08 s (node v22.24.0)
-linux/web mix                200,000 events in 2.31 s = 86,449 events/s (41,329 alert candidates)
-windows process_creation mix 200,000 events in 10.19 s = 19,622 events/s (39,036 alert candidates)
+npm run bench: 3110 Sigma rules and 24 correlation rules compiled in 2.04 s (node v22.24.0)
+linux/web mix                200,000 events in 2.38 s = 84,140 events/s (41,329 alert candidates)
+windows process_creation mix 200,000 events in 10.20 s = 19,611 events/s (39,036 alert candidates)
 ```
 
-The machine is shared and the runs differ: the other two gave 79,319 and 89,485 events per second on the Linux/web mix, and 19,308 and 20,175 on the Windows mix. Run in turns with them on the same machine, the code of before S75 (commit `6ccc0abc`) gave a median of 116,924 on the first (116,775 and 122,936) and of 19,873 on the second (19,560 and 20,036). The Linux/web mix pays for S75: more of the rules for a web server have now something to look at in each request ([decisions/S75.md](decisions/S75.md), S75-04). A test holds these numbers to the rules that they were measured with, and to what README.md says ([PROOF.md](PROOF.md)).
+The machine is shared and the runs differ: the other two gave 83,903 and 85,232 events per second on the Linux/web mix, and 17,338 and 19,948 on the Windows mix. Some hours before, without S77, the same code was run in turns with the code of before S75 (commit `6ccc0abc`) on the same machine: a median of 86,449 on the Linux/web mix (79,319 and 89,485) against 116,924 (116,775 and 122,936), and of 19,622 on the Windows mix (19,308 and 20,175) against 19,873 (19,560 and 20,036). The Linux/web mix pays for S75: more of the rules for a web server have now something to look at in each request ([decisions/S75.md](decisions/S75.md), S75-04). A test holds these numbers to the rules that they were measured with, and to what README.md says ([PROOF.md](PROOF.md)).
 
 Version 0.3.0 was measured on 2026-12-24, on another VM (Intel Xeon @ 2.30 GHz, 7 GiB, Node.js 22.23.5), with its 3,083 Sigma rules and 9 correlations: a median of 134,807 on the Linux/web mix (134,348 and 144,605) and of 21,626 on the Windows mix (19,653 and 23,639). Run in turns with it, version 0.2.0, with its 2,570 Sigma rules, gave a median of 93,819 on the first (88,106 and 104,421) and of 5,994 on the second (5,392 and 6,498). Version 0.3.0 went over 513 more rules in less time for two reasons: it asks first for the texts that few events have ([decisions/S31.md](decisions/S31.md), S31-08), and the expressions run on an engine of its own ([decisions/S30c.md](decisions/S30c.md)). How the engine did with each group of rules before is in [decisions/S13.md](decisions/S13.md), S13-13.
 
