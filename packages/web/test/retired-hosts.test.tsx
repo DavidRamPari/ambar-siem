@@ -289,24 +289,27 @@ describe('what is taken out of a machine', () => {
     const removal = fluentBitRemoval('linux');
     const left = [place, authority, service]
       .join('\n')
-      .match(/\/(?:etc|var)\/[\w./-]*(?:\.yaml|\.conf|ambar)\b/g);
+      .match(/\/(?:etc|var)\/[\w./-]*(?:\.yaml|\.conf|\.service|ambar)(?![\w./-])/g);
     expect(new Set(left)).toEqual(
       new Set([
         FLUENT_BIT_STATE_DIR.linux,
         FLUENT_BIT_FILE.linux,
+        '/etc/systemd/system/ambar-fluent-bit.service',
+        // Of an Ámbar of before.
         '/etc/systemd/system/fluent-bit.service.d/ambar.conf',
+        '/etc/fluent-bit/fluent-bit.yaml',
       ]),
     );
     for (const path of left ?? []) expect(removal).toContain(path);
     expect(authority).toContain(`${AUTHORITY_FILE} ${FLUENT_BIT_STATE_DIR.linux}/`);
-    expect(removal).toContain('systemctl disable --now fluent-bit');
+    expect(removal).toContain('systemctl disable --now ambar-fluent-bit');
 
-    const folder = 'C:\\ProgramData\\fluent-bit';
+    // The folder with the name of the program can have things of others.
+    const folder = 'C:\\ProgramData\\fluent-bit\\ambar';
+    expect(FLUENT_BIT_STATE_DIR.windows).toBe(folder);
     expect(FLUENT_BIT_FILE.windows.startsWith(`${folder}\\`)).toBe(true);
-    expect(FLUENT_BIT_STATE_DIR.windows.startsWith(`${folder}\\`)).toBe(true);
-    expect(fluentBitRemoval('windows').split('\n')).toEqual([
-      'Stop-Service fluent-bit',
-      'sc.exe delete fluent-bit',
+    expect(fluentBitRemoval('windows').split('\n').slice(1)).toEqual([
+      'if (Get-Service ambar-fluent-bit -ErrorAction Ignore) { Stop-Service ambar-fluent-bit; sc.exe delete ambar-fluent-bit }',
       `Remove-Item -Recurse -Force "${folder}"`,
     ]);
   });

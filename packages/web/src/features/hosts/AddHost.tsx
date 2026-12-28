@@ -14,6 +14,7 @@
 import {
   BUILT_IN_WINDOWS_CHANNELS,
   FLUENT_BIT_INSTALL_URL,
+  FLUENT_BIT_SERVICE,
   SHIPPER_SOURCES,
   WEB_LOG_SOURCES,
   WINDOWS_CHANNELS,
@@ -370,7 +371,7 @@ function HostReady({
   const { t } = useTranslation();
   const host = created.host.name;
   const { authority } = created;
-  const commands = fluentBitCommands(system);
+  const commands = fluentBitCommands(system, channels);
   const audit = system === 'windows' ? windowsAuditCommands(channels) : null;
   const made = useRef<HTMLDivElement>(null);
   // The form and its button are gone: focus moves to what replaced them.
@@ -448,9 +449,15 @@ function HostReady({
           </Step>
         )}
         <Step letter={authority === null ? 'd' : 'e'} title={t('hosts.ready.check')}>
+          {system === 'windows' ? (
+            <p className="text-small text-muted">{t('hosts.ready.checkLogs')}</p>
+          ) : null}
           <Commands text={commands.check} />
         </Step>
         <Step letter={authority === null ? 'e' : 'f'} title={t('hosts.ready.service')}>
+          <p className="text-small text-muted">
+            {t('hosts.ready.serviceText', { service: FLUENT_BIT_SERVICE })}
+          </p>
           <Commands text={commands.service} />
         </Step>
         {audit === null ? null : (

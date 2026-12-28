@@ -9,6 +9,7 @@
  */
 import {
   FLUENT_BIT_FILE,
+  FLUENT_BIT_SERVICE,
   MAX_HOST_NOTE_LENGTH,
   type HostStatus,
   type HostSummary,
@@ -357,7 +358,7 @@ function Awaited({ host }: { host: HostSummary }) {
       <p className="font-bold text-fg">{title}</p>
       <p className="text-muted">{t('hosts.awaited.text', { file: FLUENT_BIT_FILE.linux })}</p>
       <CodeBlock
-        text={`sudoedit ${FLUENT_BIT_FILE.linux}\nsudo systemctl restart fluent-bit`}
+        text={`sudoedit ${FLUENT_BIT_FILE.linux}\nsudo systemctl restart ${FLUENT_BIT_SERVICE}`}
         className="bg-code! text-caption!"
       />
     </section>

@@ -12,6 +12,7 @@ import {
   hostCreateBodySchema,
   hostNameSchema,
   hostPatchBodySchema,
+  SHIPPER_FILE,
   type Device,
   type DeviceCreateBody,
   type DeviceList,
@@ -392,7 +393,7 @@ export function createHostsHandlers() {
       const partial = { host: added, token, secret };
       const created: HostCreated = {
         ...partial,
-        config: { filename: 'fluent-bit.yaml', text: mockConfig(partial) },
+        config: { filename: SHIPPER_FILE, text: mockConfig(partial) },
         authority,
       };
       return HttpResponse.json(created, { status: 201 });

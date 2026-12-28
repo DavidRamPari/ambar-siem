@@ -1,6 +1,6 @@
 /**
  * The Fluent Bit configuration of a host (S14, ARCHITECTURE §2.5): one pure function from
- * validated options to the text of `fluent-bit.yaml`, so a snapshot test covers every
+ * validated options to the text of `ambar.yaml`, so a snapshot test covers every
  * combination of system and sources.
  *
  * - Linux: `tail` of the auth log and the web logs, the raw line under `message` and the file
@@ -26,8 +26,10 @@ import {
   AUTHORITY_FILE,
   FLUENT_BIT_LINUX_PROGRAM,
   FLUENT_BIT_STATE_DIR,
+  SHIPPER_FILE,
   SHIPPER_SOURCES,
   WEB_LOG_PATHS,
+  WINDOWS_CHANNEL_NAMES,
   logPathSchema,
   sameEventsMessage,
   sourcesWithSameEvents,
@@ -171,19 +173,6 @@ const LONGER_LINES = [
 ];
 const COMPRESSED = '*.gz,*.bz2,*.xz,*.zst,*.zip';
 const WITH_HEADERS: ReadonlySet<SourceType> = new Set(['caddy_access', 'traefik_access']);
-
-/**
- * The channel of each choice, as Windows names it. `powershell` is Windows PowerShell's:
- * PowerShell 7 writes to `PowerShellCore/Operational`, which exists only where its event
- * provider was registered, and one missing channel keeps Fluent Bit from starting.
- */
-const WINDOWS_CHANNEL_NAMES: Readonly<Record<WindowsChannel, string>> = {
-  security: 'Security',
-  system: 'System',
-  powershell: 'Microsoft-Windows-PowerShell/Operational',
-  defender: 'Microsoft-Windows-Windows Defender/Operational',
-  sysmon: 'Microsoft-Windows-Sysmon/Operational',
-};
 
 /**
  * Disk each output may fill while Centinela cannot be reached; past it Fluent Bit drops
@@ -378,6 +367,8 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
       `    - name: winevtlog`,
       `      tag: ${q('ambar.windows_event')}`,
       `      channels: ${q(channels.join(','))}`,
+      // One that is not there kept it from starting. The steps say which ones those are (S78).
+      `      ignore_missing_channels: on`,
       // As it comes, it reads some fifty events of Sysmon in a second, and a burst that is longer is
       // not left for later: a patch of Windows wrote 830 a second for a minute and 50,250 were
       // lost (docs/releases/0.2.0.md). Four times a second with the most that it takes at once,
@@ -440,5 +431,5 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
   }
   lines.push(`  outputs:`);
   for (const source of sources) lines.push(...output(target, options, source));
-  return { filename: 'fluent-bit.yaml', text: `${lines.join('\n')}\n` };
+  return { filename: SHIPPER_FILE, text: `${lines.join('\n')}\n` };
 }

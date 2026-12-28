@@ -3139,7 +3139,7 @@
         "defender": "Microsoft Defender",
         "sysmon": "Sysmon (se instala aparte)"
       },
-      "channelsHint": "Marca Sysmon solo donde esté instalado y desmarca Microsoft Defender donde lo hayan quitado: Fluent Bit no arranca si falta uno de estos logs. PowerShell guarda todos los scripts solo si activas el registro de bloques de script; sin él, solo los que le parecen sospechosos.",
+      "channelsHint": "Marca Sysmon solo donde esté instalado. PowerShell guarda todos los scripts solo si activas el registro de bloques de script; sin él, solo los que le parecen sospechosos.",
       "serverUrl": "Dirección de Ámbar, tal como este host la alcanza",
       "serverUrlHint": "Usa https: la configuración lleva el token del host. http simple solo funciona cuando Fluent Bit corre en esta misma máquina (localhost).",
       "serverUrlInvalid": "Usa una dirección https sin usuario, contraseña, consulta ni fragmento; http simple solo para localhost.",
@@ -3159,13 +3159,14 @@
       "title": "Falta instalarlo en {{host}}",
       "warning": "La configuración lleva el token del host y Ámbar la muestra solo ahora: descárgala o cópiala antes de cerrar este panel. Puedes revocar el token en Seguridad.",
       "config": "Configuración de Fluent Bit para {{host}}",
-      "download": "Descargar fluent-bit.yaml",
+      "download": "Descargar ambar.yaml",
       "copy": "Copiar la configuración",
       "done": "Listo",
       "installLink": "Página de instalación de Fluent Bit",
       "verifyLinux": "Instálalo desde el repositorio de paquetes de tu distribución y, antes de confiar en el repositorio, revisa que su llave de firma tenga la huella que muestra la página.",
       "verifyWindows": "Descarga el instalador y compara lo que imprime Get-FileHash con el SHA256 que la página indica para ese archivo.",
       "check": "Revisa que Fluent Bit lo entienda:",
+      "checkLogs": "Si antes nombra un log, este Windows no lo tiene, y de ese log no va a llegar nada. Los demás se leen igual.",
       "arrive": "Esperando sus primeros eventos. Este panel lo dice cuando lleguen.",
       "arriveRefused": "Llegan líneas y Ámbar las rechaza: la máquina usa otro nombre en sus logs. Agrégala otra vez con ese nombre y quita esta.",
       "scoped": "Token creado solo para este host.",
@@ -3178,6 +3179,7 @@
       "place": "Déjalo donde solo los administradores puedan leerlo:",
       "asAdministrator": "Estos comandos y los que siguen van en PowerShell, abierto como administrador.",
       "service": "Déjalo encendido, también cuando la máquina se reinicie:",
+      "serviceText": "Es un servicio propio, {{service}}. Si Fluent Bit ya hace otra cosa en esta máquina, eso sigue como está.",
       "auditTitle": "Dile a Windows qué anotar",
       "auditText": "De fábrica no anota todo lo que miran las reglas. Esto le pide los inicios de sesión que fallan, los cambios en cuentas y grupos, y los servicios y las tareas nuevas. En un controlador de dominio, también los inicios de sesión de todo el dominio.",
       "auditPrograms": "Como no elegiste Sysmon, también qué programas se abren y con qué órdenes.",
@@ -3314,12 +3316,12 @@
       "gone": "Si la máquina ya no existe, no hay nada que hacer.",
       "places": {
         "linux": {
-          "before": "En su terminal. Detiene Fluent Bit y borra su configuración, con la clave, y lo que esperaba para enviarse:",
+          "before": "En su terminal. Detiene el servicio que envía y borra su configuración, con la clave, y lo que esperaba para enviarse:",
           "after": "El programa se queda. Si nada más lo usa ahí, desinstala el paquete fluent-bit."
         },
         "windows": {
-          "before": "En PowerShell, como administrador. Quita el servicio de Fluent Bit y borra su configuración, con la clave, y lo que esperaba para enviarse:",
-          "after": "El programa se queda. Si nada más lo usa ahí, desinstálalo en Configuración, Aplicaciones. Windows sigue escribiendo en su propio registro lo que se le pidió, y eso no molesta."
+          "before": "En PowerShell, como administrador. Quita el servicio que envía y borra su configuración, con la clave, y lo que esperaba para enviarse:",
+          "after": "El programa se queda. Si nada más lo usa ahí, desinstálalo en Configuración, Aplicaciones. Windows sigue anotando en sus propios registros lo que se le pidió. Casi todo conviene tenerlo, pero una orden o un script entero puede llevar una contraseña. Si eso se encendió solo por Ámbar, esto lo apaga:"
         },
         "fortigate": {
           "before": "En su consola (CLI), para que deje de enviar:",

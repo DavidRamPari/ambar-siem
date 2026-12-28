@@ -109,7 +109,7 @@ describe('Fluent Bit configuration: snapshots', () => {
     'linux with %s',
     async (name, sources) => {
       const { filename, text } = fluentBitConfig(linux(sources));
-      expect(filename).toBe('fluent-bit.yaml');
+      expect(filename).toBe('ambar.yaml');
       await expect(text).toMatchFileSnapshot(`./__snapshots__/linux-${name}.yaml`);
     },
   );
@@ -506,6 +506,8 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         name: 'winevtlog',
         tag: 'ambar.windows_event',
         channels: 'Security,Microsoft-Windows-Sysmon/Operational',
+        // One that is not there kept it from starting (S78).
+        ignore_missing_channels: 'on',
         // Fast enough for a burst: what it does not read in time is lost (S54).
         interval_sec: 0,
         interval_nsec: 250_000_000,

@@ -18,6 +18,8 @@ On the day that you install it, its machine downloads what it needs from Docker 
 
 **What it changes.** Nothing by itself. It does not block and it does not delete. It only asks another device for something, such as blocking an address in the firewall, if you add that action and a person approves it each time.
 
+You are the one who changes a machine, with the commands that the dashboard gives you. A Linux gets a program, Fluent Bit, and a service of its own that starts with the machine. A Windows gets the same, and is told to write more in its own logs: sign-ins, accounts, programs and scripts. A firewall gets an address to send its log to. When you take one out, the dashboard gives you the commands for that too, and says what stays.
+
 **Whom to tell.** Logs say who worked, when and with what, and in almost any country that is personal data. Ask whoever is in charge for permission in writing, tell the people who use those machines, and agree on who is going to see the dashboard and when everything is deleted.
 
 **What it needs.** A Linux machine with 2 cores, 4 GB of memory and 40 GB free, which can be a virtual one, and an administrator's permission in the ones that you are going to connect. Five to ten are enough to begin with: the server that is reached from the Internet, the domain controller if there is one, the firewall, and two or three computers of people.
