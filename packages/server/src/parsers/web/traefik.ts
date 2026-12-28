@@ -45,7 +45,15 @@ import {
 import { parseAccessLogTime, parseRfc3339Time } from '../time.js';
 import { readJsonLine } from '../json-line.js';
 import { INVALID_TIME_REASON } from './reasons.js';
-import { absent, webEvent, webRequest, type WebLine, type WebRequest } from './request.js';
+import {
+  absent,
+  HEADERS_FIELD,
+  headersOf,
+  webEvent,
+  webRequest,
+  type WebLine,
+  type WebRequest,
+} from './request.js';
 
 export const NOT_TRAEFIK_REASON = 'not a line of the access log of Traefik';
 
@@ -78,6 +86,15 @@ const lineSchema = z.object({
   'request_User-Agent': text,
   request_Referer: text,
 });
+
+/** The headers that it was told to keep: each is under `request_` and its name. */
+const HEADER = 'request_';
+function* requestHeaders(line: unknown): Generator<[string, unknown]> {
+  if (typeof line !== 'object' || line === null) return;
+  for (const [key, value] of Object.entries(line)) {
+    if (key.startsWith(HEADER)) yield [key.slice(HEADER.length), value];
+  }
+}
 
 function readJson(raw: string, ctx: IngestContext): WebLine | string {
   const json = readJsonLine(raw);
@@ -116,6 +133,7 @@ function readJson(raw: string, ctx: IngestContext): WebLine | string {
       'traefik.router': absent(line.RouterName),
       // Who connected, when it is not who asked.
       'traefik.peer': peer !== srcIp ? peer : undefined,
+      [HEADERS_FIELD]: headersOf(raw, requestHeaders(json.value)),
     },
     cut: json.cut,
   };
