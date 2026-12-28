@@ -26,6 +26,12 @@ const EVENT_HEAD = 24;
  */
 const MAX_NODES = 50_000;
 const MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * How much the events of one chunk can say together, in characters. Small events can share one
+ * long value, each as many times as an event may, so 64 kB of a file were gigabytes of text. The
+ * chunk that said the most in 278 real logs said 153,000 (before-next review, R07).
+ */
+const MAX_CHUNK_TEXT = 4 * 1024 * 1024;
 
 /** A line that is of no event. The server refuses it, says so and counts it. */
 const UNREADABLE = 'null';
@@ -138,11 +144,15 @@ function* linesOf(chunk: Uint8Array): Generator<string> {
   // Where what is free begins: past it there may be events of before, half written over.
   const free = view.getUint32(48, true);
   const end = free > CHUNK_HEAD && free < view.byteLength ? free : view.byteLength;
+  let text = 0;
   let at = CHUNK_HEAD;
   while (at + EVENT_HEAD < end && view.getUint32(at, true) === EVENT_MARK) {
     const size = view.getUint32(at + 4, true);
     if (size <= EVENT_HEAD || at + size > end) return;
-    yield events.lineAt(at + EVENT_HEAD);
+    // With all that a chunk can say said, the rest of its events are not read.
+    const line = text > MAX_CHUNK_TEXT ? UNREADABLE : events.lineAt(at + EVENT_HEAD);
+    text += line.length;
+    yield text > MAX_CHUNK_TEXT ? UNREADABLE : line;
     at += size;
   }
 }
