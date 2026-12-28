@@ -529,6 +529,8 @@ Line formats: RFC 3164 `Oct 25 14:03:12 bastion-01 sshd[1234]: <message>` (no ye
 
 `KEYS` are `NAME=value` parts with ` ; ` between them: `HOST`, `TTY`, `PWD`, `USER`, `GROUP`, `ENV` and, always the last, `COMMAND`, which takes the rest of the line. `TTY` is there only when the command came from a terminal, so a web shell, a cron job or a script leaves none, and a refusal such as `unknown user X` has no `COMMAND` (S15b-02). The patterns are what Ubuntu 24.04 writes, recorded (`packages/server/test/parsers/recorded/`).
 
+A line is read to its end whatever is in it. sshd escapes what a client says, but sudo writes a command and its directory as they came, and useradd, usermod and gpasswd a name (`useradd --badname`), so whoever runs them chooses the characters. In a regular expression of JavaScript `.` does not match a carriage return, U+2028 nor U+2029 unless it has the `s` flag, and `\S` takes the last two and the other spaces of Unicode for a space. Every expression of `linux-auth.ts` and `linux-auth-messages.ts` has that flag and reads a word up to the next space of ASCII, which is what those programs put between two. Without that, U+2028 in a command left its line of auth.log refused, and `other` through the journal and the collector, which read a message with the same expressions (unseen review, R10).
+
 ### 4.2 Web access logs (nginx, Apache, Caddy and Traefik)
 
 Every format gives the same event (`packages/server/src/parsers/web/`), so a rule for `category: webserver` finds the same thing whichever server wrote it.
