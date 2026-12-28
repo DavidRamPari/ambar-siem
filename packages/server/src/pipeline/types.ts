@@ -230,6 +230,11 @@ export interface AlertCandidate {
   silentSince?: string;
   host: string | null;
   entities: { ips: string[]; users: string[]; hosts: string[] };
+  /**
+   * It is of long before somebody uploaded the log that has it, and whoever did is looking at
+   * what comes of it: nobody else is sent a notice (S80, ARCHITECTURE §7.4).
+   */
+  untold?: true;
 }
 
 export interface Detector {

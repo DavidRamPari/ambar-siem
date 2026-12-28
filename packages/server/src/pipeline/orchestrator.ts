@@ -61,6 +61,12 @@ export const RECOVERY_PAGE_SIZE = 1000;
  * characters 1,400 of them take fifteen seconds: until S79 the dashboard answered nothing meanwhile.
  */
 export const RULES_TURN_MS = 50;
+/**
+ * What an upload finds is told to nobody else when it is of longer ago than this (S80). Whoever
+ * uploads the log of now is told as always: it is more than what an alert waits for its next match
+ * (§7), so nothing of now goes to an alert that nobody was told of.
+ */
+export const UNTOLD_AFTER_MS = 60 * 60_000;
 
 export const FUTURE_TIMESTAMP_REASON = 'timestamp too far in the future';
 export const INVALID_TIMESTAMP_REASON = 'invalid timestamp';
@@ -560,6 +566,10 @@ export function createOrchestrator(
     });
   }
 
+  /** Whether it is of long before somebody uploaded it. */
+  const isOld = ({ uploaded, event }: Buffered, { lastSeen }: AlertCandidate): boolean =>
+    uploaded === true && Date.parse(event.ingestedAt) - Date.parse(lastSeen) > UNTOLD_AFTER_MS;
+
   /** Detect on events that left the buffer, in the order given, and write their alerts. */
   async function evaluate(items: readonly Buffered[], counts: AlertCounts): Promise<void> {
     if (items.length === 0) return;
@@ -578,7 +588,9 @@ export function createOrchestrator(
       }
       if (guard?.isEventAside(item.event.id)) continue;
       guard?.event(item.event.id);
-      for (const candidate of detector.process(item.event, item.time)) candidates.push(candidate);
+      for (const candidate of detector.process(item.event, item.time)) {
+        candidates.push(isOld(item, candidate) ? { ...candidate, untold: true } : candidate);
+      }
       if (evaluatedNewest === undefined || item.time > evaluatedNewest) evaluatedNewest = item.time;
       const { ingestedAt } = item.event;
       if (item.call > 0 && (arrived === undefined || ingestedAt < arrived)) arrived = ingestedAt;
@@ -706,6 +718,7 @@ export function createOrchestrator(
     /** The batch's rejected lines, in line order until the database adds its own. */
     const rejected: Array<{ line: number; reason: string }> = [];
     const parsed: Parsed[] = [];
+    const uploaded = ctx.stream?.kind === 'upload';
     guard?.from(ctx.source, ctx.host);
     for (const { lineNumber, text } of batch) {
       if (!parser) {
@@ -750,7 +763,7 @@ export function createOrchestrator(
       const event: NormalizedEvent = { ...result.event, id: ids.next(), ingestedAt };
       // An event cannot have happened after it was received: detection never runs on a
       // time ahead of the server's clock, whatever the log line claims.
-      const item = { event, time: Math.min(eventTime, receivedAt), call: state.call };
+      const item = { event, time: Math.min(eventTime, receivedAt), call: state.call, uploaded };
       parsed.push({ item, line: lineNumber, eventTime });
     }
     guard?.nothing();

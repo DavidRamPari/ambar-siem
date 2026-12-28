@@ -48,6 +48,8 @@ interface Working {
   names: AlertNames;
   /** Created in this call (inserted at the end) rather than loaded. */
   isNew: boolean;
+  /** Somebody has to be told of a new one: any of its candidates is of now. */
+  isTold: boolean;
   /**
    * Event ids of the candidates of this call, in order. Of those that it has no more than
    * `MAX_ALERT_EVENTS` can be among them, so twice as many are enough to choose from.
@@ -122,6 +124,7 @@ async function loadOpenAlerts(
       alert,
       names: namesOf(alert.entities),
       isNew: false,
+      isTold: false,
       offered: new Set<string>(),
     };
     addTo(open, row.dedup_key, working);
@@ -203,6 +206,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       },
       names: namesOf(candidate.entities),
       isNew: true,
+      isTold: candidate.untold !== true,
       offered: new Set(),
     };
     offer(working, candidate.eventIds);
@@ -220,6 +224,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       matchedAt: matchedAt(lastSeen, timestamp),
       updatedAt: timestamp,
     };
+    if (candidate.untold !== true) working.isTold = true;
     addNames(working.names, candidate.entities);
     offer(working, candidate.eventIds);
   }
@@ -239,7 +244,7 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       }));
     if (inserted.length > 0) {
       await client.query(INSERT_ALERTS, [JSON.stringify(inserted)]);
-      const alerts = touched.filter((w) => w.isNew).map((w) => w.alert);
+      const alerts = touched.filter((w) => w.isNew && w.isTold).map((w) => w.alert);
       // In the same transaction: whoever has to know of an alert is never forgotten.
       await queueAlerts(client, alerts, now());
     }
