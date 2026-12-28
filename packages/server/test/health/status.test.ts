@@ -474,13 +474,21 @@ describe('each thing that goes wrong is said', () => {
     let clock = Date.now();
     const at = (days: number) => new Date(clock + days * DAY);
     let shown: CertificateDates | null = { from: at(-70), to: at(20) };
+    let asked = 0;
     const health = healthOf(deps, {
       now: () => new Date(clock),
       certificate: { host: 'proxy', port: 443, name: 'siem.company.lan' },
-      readDates: () => Promise.resolve(shown),
+      readDates: () => {
+        asked += 1;
+        return Promise.resolve(shown);
+      },
     });
     const said = async () => (await health.read()).problems;
     await health.sampleOnce();
+    // The proxy starts after the server: its name was asked for outside of Docker until then.
+    expect(asked).toBe(0);
+    await health.sampleOnce();
+    expect(asked).toBe(1);
     expect(await said()).toEqual([]);
     const ends = shown.to.toISOString();
     clock += 6 * DAY;
