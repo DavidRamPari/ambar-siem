@@ -134,6 +134,94 @@ describe('the access log of Traefik as text', () => {
     });
   });
 
+  // What Traefik writes as it came, which a reader that goes from the left takes for the end of
+  // the request. Go's net/http, which Traefik is built on, hands over the query of an address
+  // asked over HTTP/2 with its spaces and quotes (tried with Go 1.27.5 and with Caddy 2.6.2), and
+  // `CommonLogFormatter` writes it without escaping anything.
+  const WRITTEN: Array<[string, string]> = [
+    ['a space in the query', '/h2?id=1 UNION SELECT password FROM users'],
+    [
+      'a query like the end of a request that was not found',
+      '/?q=1%27%20OR%201=1&z= HTTP/1.1" 404 0 "-" "x',
+    ],
+    [
+      'a query like the whole rest of a line',
+      '/?q= HTTP/1.1" 404 0 "-" "x" 9 "otro@docker" "http://x" 1ms',
+    ],
+    ['a query with a time and a request', '/?q= [27/Dec/2026:00:00:00 +0000] "GET /otra HTTP/1.1'],
+    ['a query of quotes and spaces', '/?q=" " " "'],
+  ];
+
+  it.each(WRITTEN)('reads the request that was made, with %s', (_name, path) => {
+    for (const line of [common({ path, agent: 'curl/8.5.0' }), generic({ path, agent: 'x' })]) {
+      const event = parse(line);
+      expect(event, line).toMatchObject({
+        ts: '2026-12-27T09:44:27.000Z',
+        srcIp: '198.51.100.7',
+        action: 'http_request',
+        // What the site answered, and not what the address says that it did.
+        outcome: 'success',
+      });
+      expect(event.fields, line).toMatchObject({
+        'cs-method': 'GET',
+        'url.original': path,
+        'cs-version': 'HTTP/2.0',
+        'sc-status': 200,
+        'sc-bytes': 19,
+      });
+      expect(event.fields).not.toHaveProperty(['cs-referer']);
+      expect(event.fields).not.toHaveProperty(['log.flags']);
+    }
+    expect(parse(common({ path, agent: 'curl/8.5.0' })).fields).toMatchObject({
+      'cs-user-agent': 'curl/8.5.0',
+      'http.request.time': 1.534,
+      'traefik.router': 'shop@docker',
+    });
+  });
+
+  it('has the request of a line that begins like JSON', () => {
+    // Its address is what `X-Forwarded-For` said when Traefik trusts whoever brought the request.
+    const event = parse(common({ host: '{x, 203.0.113.9', path: '/?q=1%27%20OR%201=1' }));
+    expect(event).toMatchObject({ srcIp: '203.0.113.9', action: 'http_request' });
+    expect(event.fields).toMatchObject({ 'c-ip': '{x, 203.0.113.9', 'sc-status': 200 });
+    expect(parse(common({ host: '{"a":1}' })).fields['c-ip']).toBe('{"a":1}');
+  });
+
+  it('has the request of a line that a client began with another one', () => {
+    // The user of an address (`GET http://user@site/`) is written as it reads, line breaks too.
+    const [first = '', second = ''] = common({ user: 'x\n', path: '/real?q=1' }).split('\n');
+    expect(traefikAccessParser.parse(first, ctx).ok).toBe(false);
+    const event = parse(second);
+    expect(event).toMatchObject({ ts: '2026-12-27T09:44:27.000Z', action: 'http_request' });
+    expect(event.fields).toMatchObject({ 'url.original': '/real?q=1', 'sc-status': 200 });
+    expect(event.srcIp).toBeUndefined();
+    expect(event.user).toBeUndefined();
+    expect(event.fields).not.toHaveProperty(['c-ip']);
+  });
+
+  it('says no address when what is before the time reads in more than one way', () => {
+    // Whoever asks writes the user, and the address too when Traefik trusts who brought the
+    // request. With ` - ` in either, which of the addresses is the one that Traefik saw is not
+    // in the line: one of them is whatever the client wants.
+    for (const [host, user] of [
+      ['1.2.3.4 - x, 203.0.113.9', '-'],
+      ['203.0.113.9', 'x, 1.2.3.4 - y'],
+      ['1.2.3.4 - x, 203.0.113.9', 'y, 5.6.7.8 - z'],
+    ]) {
+      const event = parse(common({ host, user, path: '/?q=1' }));
+      expect(event.srcIp, host).toBeUndefined();
+      expect(event.user, host).toBeUndefined();
+      // As it was written, for whoever reads it.
+      expect(event.fields['c-ip']).toBe(`${host} - ${user}`);
+      expect(event.fields).toMatchObject({ 'url.original': '/?q=1', 'sc-status': 200 });
+    }
+    // One of each reads in one way, whatever else they have.
+    expect(parse(common({ host: '203.0.113.9', user: 'ana maria-luisa' }))).toMatchObject({
+      srcIp: '203.0.113.9',
+      user: 'ana maria-luisa',
+    });
+  });
+
   it('takes the last address of whoever brought the request', () => {
     const event = parse(common({ host: '9.9.9.9, 203.0.113.9' }));
     expect(event.srcIp).toBe('203.0.113.9');
