@@ -100,8 +100,7 @@ describe('retiring a host', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(within(await hostsTable()).queryByText('web-01')).not.toBeInTheDocument();
     // The row that opened the panel left the list with its host: nothing had the focus, and the
-    // next Tab began at the first link of the page. What looks after it is `lib/keep-focus.ts`
-    // (S71), which came to `main` while this was being found.
+    // next Tab began at the first link of the page.
     expect(screen.getByRole('main')).toHaveFocus();
   });
 
