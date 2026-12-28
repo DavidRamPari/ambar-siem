@@ -2,7 +2,7 @@ title: SQL injection probe in a web request
 id: 060e59a3-688e-42d2-944d-313830b5c784
 name: centinela-web-sql-injection-probe
 status: experimental
-description: A web request asks a database to wait, to compare two numbers, or to fail in a way that says something. It is how a tool finds out whether an address lets it write in a query, before it takes anything out. The rule of SigmaHQ for SQL injection looks for what comes after that.
+description: A web request has SQL where a page expects a value. It asks the database to wait, to compare two numbers or to fail in a way that says something, closes a text and leaves out the rest, or begins another statement. It is how somebody finds out whether an address lets them write in a query, before anything is taken out. The rule of SigmaHQ for SQL injection looks for what comes after that.
 references:
     - https://owasp.org/www-community/attacks/Blind_SQL_Injection
     - https://attack.mitre.org/techniques/T1190/
@@ -21,14 +21,36 @@ detection:
             - 'pg_sleep('
             - 'dbms_lock.sleep('
             - 'dbms_session.sleep('
+            - 'user_lock.sleep('
             - 'dbms_pipe.receive_message('
+            - 'regexp_substring(repeat('
             # That it fails and says something
             - 'extractvalue('
             - 'updatexml('
             - 'floor(rand('
             - 'convert(int,'
             - 'cast(0x'
+            # What it has
             - 'information_schema.'
+            - 'sqlite_master'
+            - 'pg_catalog.'
+            - 'sysobjects'
+            - 'from sysusers'
+            - 'from all_users'
+            - 'from all_tables'
+            - 'from user_tables'
+            - 'sysibm.'
+            - 'sysmaster:'
+            - 'rdb$'
+            - 'from domain.domains'
+            # That it counts to a very high number
+            - 'from generate_series('
+            - 'from series_generate_'
+            # That it reads or writes a file
+            - 'load_file('
+            - 'into outfile'
+            - 'into dumpfile'
+            - 'procedure analyse('
             # That it asks somebody else, or runs a command
             - 'utl_inaddr.'
             - 'utl_http.request('
@@ -63,11 +85,66 @@ detection:
             - ')or'
             - '(or'
             - ' xor'
+            - ' when'
+            - ' where'
+            - ' having'
         cs-uri-query|re|i:
-            # Two numbers: `or 1=1`, `and 2*3*8=6*8`
-            - '[ ''")(](and|or|xor)( not)? ?[(''"]{0,4}[0-9][0-9 +*/-]{0,40}[''"]? ?(=|<|>) ?[(''"]{0,4}[0-9]'
-            # Two texts: `' or 'a'='a`
-            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]{0,12}[''"]? ?= ?[''"]'
+            # Two numbers: `or 1=1`, `and 2*3*8=6*8`, `case when (5=5)`
+            - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]{0,4}[0-9][0-9 +*/-]{0,40}[''"]? ?(=|<|>|r?like ) ?[(''"]{0,4}[0-9]'
+            # A number, and what a function or another query answers: `or 5=abs(5)`
+            - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]{0,4}[0-9]{1,10}[''"]? ?= ?(\(? ?select[ (]|[a-z_.$]{2,40}\()'
+            # Nothing: `' or 1--`, `1 or true`
+            - '['')"] ?(and|or|xor)( not)? ?[0-9]{1,10} ?(--|#)'
+            - '[0-9''")] ?(and|or|xor)( not)? ?(true|false)([ &)#-]|$)'
+            # Two texts, or a text and a function: `' or 'a'='a`
+            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]{0,12}[''"]? ?= ?([''"]|[a-z_.$]{2,40}\()'
+    selection_compares_inside:
+        cs-uri-query|contains:
+            - '(0'
+            - '(1'
+            - '(2'
+            - '(3'
+            - '(4'
+            - '(5'
+            - '(6'
+            - '(7'
+            - '(8'
+            - '(9'
+        # Two numbers that a function is asked with: `elt(5=5,1)`, `(5=5)*3`
+        cs-uri-query|re|i: '\([0-9]{1,10} ?= ?[0-9]{1,10} ?[),]'
+    selection_asks_inside:
+        cs-uri-query|contains:
+            - '(select'
+            - '( select'
+        # Another query where a value goes: `substring((select`, `and exists (select`
+        cs-uri-query|re|i: '(\(|exists|[''"] ?(\|\||\+)|[ ''")(](and|or|xor)( not)?) ?\( ?select[ (]'
+    selection_asks_who_it_is:
+        cs-uri-query|contains:
+            - 'user()'
+            - 'database()'
+            - 'version()'
+            - 'schema()'
+        # `and user()='root'`, `ascii(mid(version(),1,1))`
+        cs-uri-query|re|i: '([a-z0-9_]\( ?|[ ''")(](and|or|xor)( not)? ?)(current_|session_|system_)?(user|database|version|schema)\(\)'
+    selection_begins_another:
+        cs-uri-query|contains:
+            - ';'
+        # Another statement after a value that ends: `1;drop table`, `'; insert into`
+        cs-uri-query|re|i: '[0-9''")] ?; ?(select[ (]|insert into |delete from |update [^ ;]{1,64} set |drop (table|database|schema|view|user) |truncate table |(alter|create) (table|database|user|login|role|function) |exec(ute)?[ (]|declare @|shutdown)'
+    selection_leaves_out:
+        cs-uri-query|contains:
+            - '''--'
+            - '"--'
+            - ')--'
+            - '''#'
+            - '"#'
+            - ')#'
+            - '-- '
+        cs-uri-query|re|i:
+            # A text that ends and a comment for the rest: `admin'--`
+            - '[''"]\){0,4}(--|#)([\s&]|$)'
+            # A comment and nothing in it: `1-- -`
+            - '[0-9a-z''")]-- -?(&|$)'
     filter_main_status:
         sc-status: 404
     condition: 1 of selection_* and not 1 of filter_main_*

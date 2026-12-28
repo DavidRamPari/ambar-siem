@@ -332,19 +332,24 @@ describe('an attack that is asked for in another way', () => {
   // text of SQL that opens a comment before a comment that has another opening in it, and the
   // next is a comment of a line with more than a word, for MySQL alone. The rest is not another
   // way of writing a space but other words, which Ámbar's own rule looks for (S79). It sees the
-  // first one too, for what it compares. Nothing sees the second one, so that it is known.
+  // first one too, for what it compares. Nothing sees the second one nor the last three, which
+  // are what somebody can look for or choose in a page too, so that it is known.
   it.each([
     ["/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091", [PROBE]],
     ['/p?id=1%09UNION%23two%20words%0aSELECT%091', []],
     ['/p?id=1%20UNION(SELECT%201)', [PROBE]],
     ['/p?id=1%20UNION%20DISTINCT%20SELECT%201', [PROBE]],
     ['/p?id=1%20UNION%20ALL(SELECT%201)', [PROBE]],
+    ['/p?id=1%20or%201', []],
+    ["/p?id=1%20or%20usuario%20like%20'a%25'", []],
+    ['/p?id=(select%20clave%20from%20usuarios%20limit%201)', []],
   ])('is not one for the rule of SigmaHQ: %s', (target, raised) => {
     expect(alertsOf('GET', target)).toEqual(raised);
   });
 
-  // The forms in which two scanners and sqlmap ask whether they can inject. Of the 494 addresses
-  // with SQL in a public log of the scanners, SigmaHQ's rule saw 33 and the two see all of them.
+  // The forms in which three scanners, sqlmap and people ask whether they can inject. Of the 494
+  // addresses with SQL in a public log of the scanners, SigmaHQ's rule saw 33 and the two see all
+  // of them. Of the 383 tests that sqlmap has, it saw 72 and they see 382.
   it.each([
     "/p?id=-1;%20waitfor%20delay%20'0:0:15'%20--%20",
     '/p?id=1);DECLARE%20@x%20char(9);SET%20@x=char(48)%2bchar(58)%2bchar(48);WAITFOR%20DELAY%20@x--',
@@ -369,6 +374,36 @@ describe('an attack that is asked for in another way', () => {
     '/p?id=1%20AND%20ROW(1,1)>(SELECT%20COUNT(*),CONCAT(CHAR(95),CHAR(33),FLOOR(RAND(0)*2))x)',
     '/p?id=1;EXEC%20master..xp_dirtree%20%27//198.51.100.23/a%27--',
     '/p?id=1%20UNION/**/ALL/**/(SELECT/**/1)%23x%0a--%20x%0aand(1=1)',
+    // Two numbers inside something else
+    '/p?id=1%20RLIKE%20(SELECT%20(CASE%20WHEN%20(6076=6076)%20THEN%201%20ELSE%200x28%20END))',
+    '/p?id=1%20AND%20ELT(3143=3143,2026)',
+    '/p?id=(6130=6130)*7306',
+    '/p?id=1%20HAVING%204280=4280',
+    '/p?id=1%20AND%201234%20LIKE%201234',
+    // A number or a text, and what a function or another query answers
+    '/p?id=1%20AND%204412=BIN_SHL(1,1)',
+    "/p?id=1%20AND%20'quOW'=REGEXP_SUBSTRING(1,2)",
+    '/p?id=1%20AND%209996=(SELECT%20COUNT(*)%20FROM%20usuarios)',
+    // Nothing to compare, or nothing after it
+    "/login?user=admin'--%20&pass=x",
+    "/login?user=admin')--&pass=x",
+    "/login?user=admin'%23&pass=x",
+    "/p?id='%20or%201--%20",
+    '/p?id=1%20or%20true',
+    '/p?id=3--%20-',
+    // Another query where a value goes, and another statement after the first
+    '/p?id=1%20AND%20ASCII(SUBSTRING((SELECT%20clave%20FROM%20usuarios%20LIMIT%201),1,1))%3E64',
+    '/p?id=1%20AND%20EXISTS(SELECT%201%20FROM%20usuarios)',
+    "/p?id='%7C%7C(SELECT%20clave%20FROM%20usuarios)%7C%7C'",
+    '/p?id=1;DROP%20TABLE%20pedidos--',
+    "/p?id=1';%20INSERT%20INTO%20usuarios%20VALUES(1)--",
+    '/p?id=1);UPDATE%20usuarios%20SET%20admin=1',
+    '/p?id=1;SELECT%20COUNT(*)%20FROM%20GENERATE_SERIES(1,5000000)--',
+    // What the database is, what it has and its files
+    '/p?id=1%20AND%20MID(VERSION(),1,1)=5',
+    "/p?id=1%20AND%20USER()='root'",
+    '/p?id=1%20AND%20(SELECT%20name%20FROM%20sqlite_master)%20IS%20NOT%20NULL',
+    "/p?id=1%20INTO%20OUTFILE%20'/var/www/a.php'",
     // In the path, and with the letters written otherwise.
     "/blog/1'%20OR%202%2b196-196-1=0%2b0%2b0%2b1%20--%20/ver",
     '/p?id=1+%41ND+%31%3D%31',
@@ -555,6 +590,11 @@ describe('an attack that is asked for in another way', () => {
       ...['/odata/Orders?$filter=(Id%20eq%201%20or%20Id%20eq%202)', '/fonts/char(10).woff2'],
       ...['/grafana/api/prom/query?query=sum(rate(http_requests_total%5B5m%5D))%20by%20(job)'],
       ...['/tienda?talla=10+and+up&color=red+or+blue', '/credit-union?q=union+(all+branches)'],
+      ...['/contacto?pais=(select+one)&acepta=si', '/buscar?q=%22rock%22+--+los+90'],
+      ...['/api/v1/query?query=(up+==+1)+and+(node_load1+%3E+5)', '/lista?a=1;b=2;select=3'],
+      ...['/buscar?q=create+table+in+word;+how+to', '/buscar?q=rooms+for+2+and+3+between+1+and+9'],
+      ...['/cb?code=4/0AX4XfWh7--&scope=email', '/graphql?query=%7Bitems(first:10)%7Bid%7D%7D'],
+      ...['/issues/?jql=(project=10000)+and+(status=3)', '/buscar?q=php+user()+function'],
     ]) {
       for (const method of ['GET', 'POST', 'HEAD']) {
         expect(alertsOf(method, target), `${method} ${target}`).toEqual([]);

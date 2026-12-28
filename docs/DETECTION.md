@@ -314,7 +314,7 @@ SigmaHQ ships recorded Windows events that each rule must match. Every event in 
 Every playbook in the content pack comes with positive and negative test events, written by the generator or, for fifteen rules, in the session that wrote the playbook. `npm run content:validate` runs each one through the engine (positives must match, negatives must not), and `npm test` holds the result as a regression baseline:
 
 - SigmaHQ rules: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 rules ([content-pack-report.md](content-pack-report.md)). The other 18 were right for the rule they were written for, which SigmaHQ has changed since ([decisions/S31.md](decisions/S31.md), S31-05). One fixture that could never pass, because its rule asked for a `CommandLine` that equals `RunWizard` and also contains a GUID, led to the [rule lint](#rule-lint); this project reported it, SigmaHQ merged the fix ([SigmaHQ/sigma#6546](https://github.com/SigmaHQ/sigma/pull/6546)), and it passes since S31.
-- Centinela's rules: **233 of 233 fixtures pass** for the 51 detection rules; the 24 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
+- Centinela's rules: **239 of 239 fixtures pass** for the 51 detection rules; the 24 correlations have a playbook only ([content/centinela-report.md](../content/centinela-report.md)).
 - Every SigmaHQ rule but three has a playbook, and so does every Centinela rule, which a test holds ([content/README.md](../content/README.md), [decisions/S52.md](decisions/S52.md)).
 
 ### Rule lint

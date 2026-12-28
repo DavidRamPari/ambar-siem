@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Alguien está probando si una dirección de un servidor web le deja escribir en la consulta que la página le hace a su base de datos (inyección SQL). Es el primer paso, antes de sacar o cambiar datos.",
-      "what_it_detects": "Una petición a un servidor web cuya dirección (cs-uri-query, tal como llegó y tal como la lee el servidor) tiene algo de lo que se usa para averiguarlo: una orden de esperar (waitfor delay, pg_sleep, sleep(5), benchmark), una comparación de dos números o de dos textos después de and u or (or 1=1, ' or 'a'='a), una función que falla y dice algo al fallar (extractvalue, updatexml, floor(rand(, cast(0x), un texto escrito letra por letra (char(95),char(33)), una orden de SQL Server (xp_cmdshell) o un union pegado a su select. Lo que el servidor contestó con 404 no cuenta. Lo que va en el cuerpo de una petición no está en este registro, así que ahí no se ve.",
+      "summary": "Alguien está probando si una dirección de un servidor web le deja escribir en la consulta que la página le hace a su base de datos (inyección SQL). Casi siempre es el primer paso, antes de sacar o cambiar datos.",
+      "what_it_detects": "Una petición a un servidor web cuya dirección (cs-uri-query, tal como llegó y tal como la lee el servidor) tiene algo de lo que se usa para averiguarlo: una orden de esperar (waitfor delay, pg_sleep, sleep(5), benchmark), una comparación de dos números o de dos textos (or 1=1, ' or 'a'='a, case when (5=5)), una comilla que cierra un texto y un comentario para el resto (admin'--), otra consulta donde va un valor (substring((select ...), otra orden después de la primera (1;drop table ...), una función que falla y dice algo al fallar (extractvalue, updatexml, floor(rand(, cast(0x), un texto escrito letra por letra (char(95),char(33)), una pregunta sobre la propia base de datos (user(), version(), sqlite_master), una orden de SQL Server (xp_cmdshell) o un union pegado a su select. Lo que el servidor contestó con 404 no cuenta. Lo que va en el cuerpo de una petición no está en este registro, así que ahí no se ve.",
       "why_it_matters": "Si la página responde distinto a una de estas (tarda más, da un error, cambia lo que muestra), quien la prueba puede leer o cambiar la base de datos (MITRE ATT&CK T1190). Hay programas que lo prueban en todo lo que encuentran en Internet, así que muchas veces no buscan a nadie en particular.",
       "triage_steps": [
         "Mire en la alerta qué palabras la levantaron y en qué dirección. Si dice que así la lee el servidor, abra el evento: url.original tiene la petición como llegó.",
@@ -27,7 +27,7 @@
       ],
       "false_positives": [
         "Un escáner de vulnerabilidades autorizado.",
-        "Un sitio sobre bases de datos, o su buscador, donde alguien escribe estas palabras.",
+        "Un sitio sobre bases de datos o programación, o su buscador, donde alguien escribe estas palabras.",
         "Una herramienta de informes que manda la consulta entera en la dirección."
       ],
       "response_steps": [
@@ -40,8 +40,8 @@
       "severity_rationale": "Nivel medio: es un intento, y a un servidor que está en Internet le llegan muchos cada día. Esta línea sola no dice si funcionó. Lo dicen el código, el tamaño y el tiempo de cada respuesta."
     },
     "en": {
-      "summary": "Somebody is trying whether an address of a web server lets them write in the query that the page makes to its database (SQL injection). It is the first step, before they take data out or change it.",
-      "what_it_detects": "A request to a web server whose address (cs-uri-query, as it came and as the server reads it) has something of what is used to find that out: an order to wait (waitfor delay, pg_sleep, sleep(5), benchmark), a comparison of two numbers or two texts after and or or (or 1=1, ' or 'a'='a), a function that fails and says something when it does (extractvalue, updatexml, floor(rand(, cast(0x), a text written letter by letter (char(95),char(33)), a command of SQL Server (xp_cmdshell), or a union with its select right after it. What the server answered with 404 does not count. What goes in the body of a request is not in this log, so it is not seen there.",
+      "summary": "Somebody is trying whether an address of a web server lets them write in the query that the page makes to its database (SQL injection). Nearly always it is the first step, before they take data out or change it.",
+      "what_it_detects": "A request to a web server whose address (cs-uri-query, as it came and as the server reads it) has something of what is used to find that out: an order to wait (waitfor delay, pg_sleep, sleep(5), benchmark), a comparison of two numbers or two texts (or 1=1, ' or 'a'='a, case when (5=5)), a quote that closes a text and a comment for the rest (admin'--), another query where a value goes (substring((select ...), another statement after the first (1;drop table ...), a function that fails and says something when it does (extractvalue, updatexml, floor(rand(, cast(0x), a text written letter by letter (char(95),char(33)), a question about the database itself (user(), version(), sqlite_master), a command of SQL Server (xp_cmdshell), or a union with its select right after it. What the server answered with 404 does not count. What goes in the body of a request is not in this log, so it is not seen there.",
       "why_it_matters": "If the page answers one of these in another way (it takes longer, gives an error, shows something else), whoever tries it can read or change the database (MITRE ATT&CK T1190). There are programs that try it on all that they find on the Internet, so many times nobody in particular is looked for.",
       "triage_steps": [
         "See in the alert which words raised it, and in which address. If it says that this is how the server reads it, open the event: url.original has the request as it came.",
@@ -53,7 +53,7 @@
       ],
       "false_positives": [
         "An authorized vulnerability scanner.",
-        "A site about databases, or its search, where somebody writes these words.",
+        "A site about databases or programming, or its search, where somebody writes these words.",
         "A reporting tool that sends the whole query in the address."
       ],
       "response_steps": [
@@ -151,9 +151,93 @@
           "source.ip": "203.0.113.45",
           "cs-user-agent": "sqlmap/1.8.4#stable (https://sqlmap.org)"
         }
+      },
+      {
+        "description": "A name that ends and a comment for the password",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/login",
+          "cs-uri-query": "user=admin'-- &pass=x",
+          "sc-status": 302,
+          "c-ip": "198.51.100.23",
+          "source.ip": "198.51.100.23",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A comparison inside a CASE, as a tool writes it",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/articulo.php",
+          "cs-uri-query": "id=(SELECT (CASE WHEN (6076=6076) THEN 7 ELSE 0x28 END))",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "Another query asked letter by letter",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/articulo.php",
+          "cs-uri-query": "id=7 AND ASCII(SUBSTRING((SELECT clave FROM usuarios LIMIT 1),1,1))>64",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "Another statement after the number of a product",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/producto.php",
+          "cs-uri-query": "id=7;DROP TABLE pedidos--",
+          "sc-status": 500,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
       }
     ],
     "negative": [
+      {
+        "description": "A form that sends the text of a list where nothing was chosen",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/contacto",
+          "cs-uri-query": "pais=(select one)&acepta=si",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
+      {
+        "description": "A search for a kind of music, with a line in the middle",
+        "event": {
+          "@timestamp": "2026-12-28T14:03:12Z",
+          "host.name": "web-01",
+          "cs-method": "GET",
+          "cs-uri-stem": "/buscar",
+          "cs-uri-query": "q=\"rock\" -- los 90",
+          "sc-status": 200,
+          "c-ip": "203.0.113.45",
+          "source.ip": "203.0.113.45",
+          "cs-user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        }
+      },
       {
         "description": "A search with the words of every day",
         "event": {
