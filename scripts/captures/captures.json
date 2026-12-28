@@ -52,7 +52,10 @@
       "expect": {
         "accepted": 10,
         "rejected": 0,
-        "alerts": ["Suspicious User-Agents Related To Recon Tools"]
+        "alerts": [
+          "Path Traversal Exploitation Attempts",
+          "Suspicious User-Agents Related To Recon Tools"
+        ]
       }
     },
     {
@@ -65,7 +68,10 @@
       "expect": {
         "accepted": 10,
         "rejected": 0,
-        "alerts": ["Suspicious User-Agents Related To Recon Tools"]
+        "alerts": [
+          "Path Traversal Exploitation Attempts",
+          "Suspicious User-Agents Related To Recon Tools"
+        ]
       }
     },
     {

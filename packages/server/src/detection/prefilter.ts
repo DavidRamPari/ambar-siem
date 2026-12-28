@@ -6,7 +6,7 @@
  * prefilter only ever skips rules that cannot match: results are identical with it off
  * (tested against exhaustive evaluation).
  */
-import type { EventView } from './event-view.js';
+import { valueText, type EventView } from './event-view.js';
 import type { LiteralField, LiteralIndex } from './sigma/literal-index.js';
 import type { CompiledSigmaRule } from './types.js';
 
@@ -78,9 +78,15 @@ export function selectRules(
   if (plan.turn === 1) takenIn.fill(0);
   const positions = plan.always.slice();
   for (const { slot, field } of plan.scan) {
-    const each = field === null || !view.mapped ? null : view.each(slot, field);
-    if (each === null) take(plan, view.literals(index, slot, field), positions);
-    else for (const one of each) take(plan, one.literals(index, slot, field), positions);
+    const values = field === null || !view.mapped ? null : view.several(slot, field);
+    if (values === null) take(plan, view.literals(index, slot, field), positions);
+    else {
+      // Few events are of any rule: a view for each value is made when a rule looks at it.
+      for (const value of values) {
+        if (value === null) continue;
+        take(plan, index.match(slot, valueText(value).toLowerCase()), positions);
+      }
+    }
   }
   positions.sort((a, b) => a - b);
   return positions.map((position) => rules[position] as CompiledSigmaRule);

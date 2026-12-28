@@ -1,0 +1,241 @@
+/**
+ * The rules for a web server on the lines that web servers write (S75).
+ *
+ * Each test event of their guides is written as nginx, Apache, Caddy and Traefik would, read by the
+ * parser and given to the rules. Until S75 only the event was tried, as its guide has it: 51 of the
+ * 87 rules of SigmaHQ were right there and matched none of those lines, because `cs-uri-query` is
+ * the whole address for most of them and it was only what comes after the `?` here.
+ *
+ * And each attack is asked for again in the other ways that a server answers in the same way.
+ */
+import { join } from 'node:path';
+import { WEB_LOG_SOURCES, type NormalizedEvent, type WebLogSource } from '@centinela/shared';
+import { describe, expect, it } from 'vitest';
+import { createEngine } from '../../src/detection/engine.js';
+import { EventView } from '../../src/detection/event-view.js';
+import { loadRuleSet } from '../../src/detection/index.js';
+import { buildRulePlan, selectRules } from '../../src/detection/prefilter.js';
+import type { CompiledSigmaRule } from '../../src/detection/types.js';
+import { ruleParts } from '../../src/detection/sigma/parts.js';
+import { whyMatched } from '../../src/detection/why.js';
+import { parseRuleYaml } from '../../src/detection/rules/ruleset.js';
+import { createParserRegistry } from '../../src/parsers/index.js';
+import { repoRoot } from '../../src/paths.js';
+import { guideRequests, LINES, type Request } from '../samples/web-lines.js';
+import { testId } from './helpers.js';
+
+const ruleSet = loadRuleSet(join(repoRoot, 'rules'));
+const parsers = createParserRegistry();
+const receivedAt = new Date('2026-12-27T19:05:00Z');
+
+function eventOf(source: WebLogSource, request: Request): NormalizedEvent {
+  const line = LINES[source](request);
+  const parsed = parsers.get(source)?.parse(line, {
+    ...{ source, host: 'web-01', receivedAt, timezone: 'UTC' },
+  });
+  if (!parsed?.ok) throw new Error(`${parsed?.reason ?? 'no parser'}: ${line}`);
+  return { ...parsed.event, id: testId(), ingestedAt: receivedAt.toISOString() };
+}
+/** Every rule that matches it, looking at them one by one. */
+const matching = (event: NormalizedEvent): readonly CompiledSigmaRule[] =>
+  ruleSet.router
+    .route(event.logsources)
+    .filter((rule) => rule.detection.matches(new EventView(event)));
+const sees = (ruleId: string, event: NormalizedEvent): boolean =>
+  matching(event).some(({ meta }) => meta.id === ruleId);
+
+const guides = guideRequests();
+/** What no access log has, and the rules that need it: they match none of these lines. */
+const LACKING: ReadonlyArray<readonly [rule: string, logs: readonly WebLogSource[], what: string]> =
+  [
+    ['web_cve_2023_46747_f5_remote_code_execution.yml', WEB_LOG_SOURCES, 'the body of the request'],
+    ['web_exploit_cve_2024_1212_.yml', WEB_LOG_SOURCES, 'the password that was sent'],
+    [
+      'web_lnx_exploit_cve_2025_31324_sap_netviewer_webshell_uploaded.yml',
+      WEB_LOG_SOURCES,
+      'what kind of thing was sent',
+    ],
+    // One of the two things that it looks for.
+    ['web_cve_2021_26084_confluence_rce_exploit.yml', WEB_LOG_SOURCES, 'the body of the request'],
+    // nginx and Apache do not write the site in their usual format.
+    [
+      'web_exploit_cve_2023_4966_citrix_sensitive_information_disclosure_exploit_attempt.yml',
+      ['nginx_access', 'apache_access'],
+      'the site that was asked for',
+    ],
+  ];
+
+describe('the rules for a web server', () => {
+  it('match the lines of what they look for, in the log of each server', () => {
+    const blind = new Set<string>();
+    for (const { rule, ruleId, matches, request } of guides) {
+      if (!matches || request === null) continue;
+      for (const source of WEB_LOG_SOURCES) {
+        if (!sees(ruleId, eventOf(source, request))) blind.add(`${rule}: ${source}`);
+      }
+    }
+    expect(blind).toEqual(
+      new Set(LACKING.flatMap(([rule, sources]) => sources.map((source) => `${rule}: ${source}`))),
+    );
+    // One of them is about the error log, which has no requests.
+    const about = new Set(guides.flatMap((one) => (one.request === null ? [one.rule] : [])));
+    expect([...about]).toEqual(['web_error_php_exploit_php2shell_indicators.yml']);
+    expect(new Set(guides.map(({ rule }) => rule)).size).toBe(89);
+  });
+
+  it('do not match the ones that their guides leave out', () => {
+    const wrong: string[] = [];
+    for (const { rule, ruleId, matches, description, request } of guides) {
+      if (matches || request === null) continue;
+      for (const source of WEB_LOG_SOURCES) {
+        if (sees(ruleId, eventOf(source, request))) wrong.push(`${rule}: ${description}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('lose nothing to the prefilter, whichever of the values it is about', () => {
+    let found = 0;
+    for (const { request } of guides) {
+      if (request === null) continue;
+      const event = eventOf('nginx_access', request);
+      const plan = buildRulePlan(ruleSet.router.route(event.logsources), ruleSet.literals);
+      const view = new EventView(event);
+      const kept = new Set(selectRules(plan, view, ruleSet.literals));
+      for (const rule of matching(event)) {
+        expect(kept, `${rule.meta.title}: ${event.message}`).toContain(rule);
+        found += 1;
+      }
+    }
+    expect(found).toBeGreaterThan(150);
+  });
+});
+
+// ---- the same, written otherwise -------------------------------------------------------------------
+
+const escaped = (text: string): string =>
+  [...Buffer.from(text, 'utf8')].map((byte) => `%${byte.toString(16).padStart(2, '0')}`).join('');
+/** The characters of an address, an escape being one. */
+const piecesOf = (text: string): readonly string[] => text.match(/%[0-9A-Fa-f]{2}|[^]/gu) ?? [];
+const isLetter = (piece: string): boolean => /^[a-z0-9]$/i.test(piece);
+/** What separates the parts of a query, or is an escape already. */
+const isPlainSign = (piece: string): boolean => /^[^a-z0-9%&=+]$/i.test(piece);
+/** Every third of them, beginning with the first: the same ones each time. */
+const everyThird = (pieces: readonly string[], change: (piece: string) => string): string => {
+  let letters = 0;
+  return pieces
+    .map((piece) => {
+      if (!isLetter(piece)) return piece;
+      letters += 1;
+      return letters % 3 === 1 ? change(piece) : piece;
+    })
+    .join('');
+};
+
+type Way = (path: string, query: string | undefined) => readonly [string, string | undefined];
+const inQuery =
+  (change: (query: string) => string): Way =>
+  (path, query) => [path, query === undefined ? undefined : change(query)];
+const inPath =
+  (change: (path: string) => string): Way =>
+  (path, query) => [change(path), query];
+
+const WAYS: ReadonlyArray<readonly [name: string, way: Way]> = [
+  ['letters of the query as escapes', inQuery((query) => everyThird(piecesOf(query), escaped))],
+  ['letters of the path as escapes', inPath((path) => everyThird(piecesOf(path), escaped))],
+  [
+    'signs of the query as escapes',
+    inQuery((query) =>
+      piecesOf(query)
+        .map((piece) => (isPlainSign(piece) ? escaped(piece) : piece))
+        .join(''),
+    ),
+  ],
+  [
+    'and those escaped again',
+    inQuery((query) =>
+      piecesOf(query)
+        .map((piece) => (isPlainSign(piece) ? escaped(piece).replaceAll('%', '%25') : piece))
+        .join(''),
+    ),
+  ],
+  ['a + for each space', inQuery((query) => query.replaceAll('%20', '+'))],
+  ['two bars for each one', inPath((path) => path.replaceAll('/', '//'))],
+  ['a dot between two bars', inPath((path) => path.replaceAll('/', '/./'))],
+  ['a folder in and out', inPath((path) => `/x/..${path}`)],
+];
+/** It looks for `path:%2F`, and for no other way of writing that. */
+const ONE_WAY = ['web_cve_2020_8193_8195_citrix_exploit.yml'];
+
+describe('an attack that is asked for in another way', () => {
+  it.each(WAYS)('is seen all the same: %s', (_name, way) => {
+    const lost = new Set<string>();
+    let others = 0;
+    for (const { rule, ruleId, matches, request } of guides) {
+      if (!matches || request === null) continue;
+      if (!sees(ruleId, eventOf('nginx_access', request))) continue;
+      const at = request.target.indexOf('?');
+      const [path, query] = way(
+        at === -1 ? request.target : request.target.slice(0, at),
+        at === -1 ? undefined : request.target.slice(at + 1),
+      );
+      const target = query === undefined ? path : `${path}?${query}`;
+      if (target === request.target) continue;
+      others += 1;
+      if (!sees(ruleId, eventOf('nginx_access', { ...request, target }))) lost.add(rule);
+    }
+    expect([...lost].filter((rule) => !ONE_WAY.includes(rule))).toEqual([]);
+    expect(others).toBeGreaterThan(9);
+  });
+
+  const alertsOf = (method: string, target: string, status = 200): string[] => {
+    const request = { method, target, status, host: 'tienda.example' };
+    const engine = createEngine(ruleSet);
+    return engine.process(eventOf('nginx_access', request)).map(({ rule }) => rule.title);
+  };
+
+  // What a page gets is the same text each time: `1 UNION SELECT 1`.
+  it.each([
+    '/p?id=1%20UNION%20SELECT%201',
+    '/p?id=1+UNION+SELECT+1',
+    '/p?id=1%09union%0aselect%0d1',
+    '/p?id=1/**/UNION/**/SELECT/**/1',
+    '/p?id=1/*x*/UNION/*!50000SELECT*/1',
+    '/p?id=1%20%55NION%20%53ELECT%201',
+    '/p?id=1%2520UNION%2520SELECT%25201',
+    '/p?id=1%u0020UNION%u0020SELECT%u00201',
+  ])('is an injection of SQL: %s', (target) => {
+    expect(alertsOf('GET', target)).toContain('SQL Injection Strings In URI');
+  });
+
+  it('says what it is read as, and where that comes from', () => {
+    const [target, status] = ['/%63gi-bin/.%2e/.%2e/etc/passwd', 200];
+    const event = eventOf('nginx_access', { method: 'GET', target, status, host: 'w.example' });
+    const rule = matching(event).find(({ meta }) => meta.title.startsWith('CVE-2021-41773'));
+    const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
+    if ('error' in parsed) throw new Error(parsed.error);
+    const { detection } = parsed.doc as { detection: Record<string, unknown> };
+    const reason = whyMatched(ruleParts(detection), event)?.reasons.find(
+      ({ field }) => field === 'cs-uri-query',
+    );
+    expect(reason).toMatchObject({
+      from: ['url.original'],
+      said: [
+        { text: '/cgi-bin/.%2e/', hit: true },
+        { text: '.%2e/etc/passwd', hit: false },
+      ],
+    });
+  });
+
+  it('leaves alone what a site asks for each day', () => {
+    for (const target of [
+      ...['/', '/index.php', '/static/js/app.4f1c.js', '/img/logo%20nuevo.png'],
+      ...['/buscar?q=zapatos+rojos&pagina=2', '/buscar?q=pantal%C3%B3n%20azul'],
+      ...['/a//b/', '/.well-known/acme-challenge/x', '/wp-login.php', '/wp-admin/admin-ajax.php'],
+      ...['/wp-json/wp/v2/posts?per_page=10', '/api/v1/orders/17?expand=lines', '/robots.txt'],
+      ...['/tienda;jsessionid=1A2B?x=1', '/es/sobre-nosotros/', '/feed/?paged=2'],
+    ]) {
+      expect(alertsOf('GET', target), target).toEqual([]);
+    }
+  });
+});

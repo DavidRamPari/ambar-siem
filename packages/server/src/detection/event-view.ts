@@ -18,12 +18,19 @@
  */
 import {
   MAX_MESSAGE_LENGTH,
+  WEB_LOG_SOURCES,
   type FieldValue,
   type LogSource,
   type SourceType,
 } from '@centinela/shared';
 import { MAX_FIELD_LENGTH } from '../parsers/common.js';
-import { mappingOf, type FieldMapping, type FieldReader, type Reading } from './mapping.js';
+import {
+  mappingOf,
+  requestAddress,
+  type FieldMapping,
+  type FieldReader,
+  type Reading,
+} from './mapping.js';
 import type { LiteralIndex } from './sigma/literal-index.js';
 
 /** Longest field value the matchers look at: all that is stored of it (ARCHITECTURE §5.6). */
@@ -126,14 +133,24 @@ function lineAsSaid({ message, source }: MatchableEvent): string {
   return said === message ? message : `${message}\n${said}`;
 }
 
+const OF_REQUESTS: ReadonlySet<SourceType> = new Set(WEB_LOG_SOURCES);
+
+/** What a request asked for as the server reads it, when it was written otherwise (S75). */
+const addressAsRead = ({ source, fields }: MatchableEvent): readonly string[] =>
+  source !== undefined && OF_REQUESTS.has(source)
+    ? (requestAddress((name) => fields[name])?.wholes.slice(1) ?? [])
+    : [];
+
 /**
- * What an event says in no field that a rule names: its line. When only the beginning of the line
- * is kept, also what the fields say, each thing once. In the log of a web server the address comes
- * first and the user agent last, and whoever writes the first decides what is past the cut (S70).
+ * What an event says in no field that a rule names: its line, and what was asked for as the web
+ * server reads it. When only the beginning of the line is kept, also what the fields say, each
+ * thing once. In the log of a web server the address comes first and the user agent last, and
+ * whoever writes the first decides what is past the cut (S70).
  */
 function lineOf(event: MatchableEvent): string {
   const { message, fields } = event;
-  const line = lineAsSaid(event);
+  const read = addressAsRead(event);
+  const line = [lineAsSaid(event), ...read].join('\n');
   if (message.length < MAX_MESSAGE_LENGTH) return line;
   // By name: PostgreSQL gives the fields back in an order of its own.
   const said = Object.keys(fields)
@@ -224,8 +241,9 @@ export class EventView {
   /** Whether some of its fields have other names for the rules, and so may have several values. */
   readonly mapped: boolean;
   private readonly one: OneValue | null;
-  /** Per slot: what `each()` gives, `undefined` when not computed. */
-  private split: Array<readonly EventView[] | null | undefined> | undefined;
+  /** Per slot: what `several()` and `each()` give, `undefined` when not computed. */
+  private severals: Array<readonly FieldValue[] | null | undefined> | undefined;
+  private split: Array<readonly EventView[] | undefined> | undefined;
 
   /**
    * `memo` is the number of memo slots, or an array to use, cleared by the caller (the
@@ -262,24 +280,28 @@ export class EventView {
     return this.mapping.get(asciiLower(field));
   }
 
+  /** The values of a field that has several, and null for any other field, which is most of them. */
+  several(slot: number, field: string): readonly FieldValue[] | null {
+    if (this.mapping === null) return null;
+    const severals = (this.severals ??= []);
+    let values = severals[slot];
+    if (values === undefined) {
+      const read = this.reading(field)?.values;
+      values = read === undefined || read.length < 2 ? null : read;
+      severals[slot] = values;
+    }
+    return values;
+  }
+
   /**
-   * The event once for each value of a field that has several, and null for any other field,
-   * which is nearly all of them. What a rule asks for has to hold for one of the values, all of
-   * it for the same one.
+   * The event once for each value of a field that has several, and null for any other field. What
+   * a rule asks for has to hold for one of the values, all of it for the same one.
    */
   each(slot: number, field: string): readonly EventView[] | null {
-    if (this.mapping === null) return null;
-    const split = (this.split ??= []);
-    let views = split[slot];
-    if (views === undefined) {
-      const values = this.reading(field)?.values ?? [];
-      views =
-        values.length < 2
-          ? null
-          : values.map((value) => new EventView(this.event, 0, { field, value }));
-      split[slot] = views;
-    }
-    return views;
+    const values = this.several(slot, field);
+    if (values === null) return null;
+    const views = (this.split ??= []);
+    return (views[slot] ??= values.map((value) => new EventView(this.event, 0, { field, value })));
   }
 
   /** The field's value under that very name, but for the case of its letters. */

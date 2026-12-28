@@ -253,7 +253,7 @@ export function buildRulesReport(input: ReportInput): string {
   out.push(
     '## Rules for no product',
     '',
-    'SigmaHQ writes these for any product, with names of its own for the fields. The events of the sources below answer to them ([ARCHITECTURE §5.10](ARCHITECTURE.md#510-what-the-rules-call-a-field-s25)). A rule that asks for a field that none of them has can only match by something else that it looks for. The rules for a web server are not here, because Ámbar reads those logs with the names that the rules use.',
+    'SigmaHQ writes these for any product, with names of its own for the fields. The events of the sources below answer to them ([ARCHITECTURE §5.10](ARCHITECTURE.md#510-what-the-rules-call-a-field-s25)). A rule that asks for a field that none of them has can only match by something else that it looks for. Each rule for a web server is tried with the lines that nginx, Apache, Caddy and Traefik write (S75).',
     '',
     '| Category | Rules | Sources | Fields that none of them has |',
     '| --- | ---: | --- | --- |',
