@@ -199,3 +199,20 @@ describe('design tokens', () => {
     expect(Object.keys(tokens('.dark')).sort()).toEqual(Object.keys(tokens(':root')).sort());
   });
 });
+
+describe('the high contrast of Windows', () => {
+  it('says what is chosen, where the system paints every fill (S72)', () => {
+    const start = css.indexOf('@media (forced-colors: active) {');
+    expect(start).toBeGreaterThan(0);
+    const block = css.slice(start, css.indexOf('\n}\n', start));
+    for (const chosen of [
+      "[aria-pressed='true']",
+      "a[aria-current='page']",
+      "[role='progressbar']",
+    ]) {
+      expect(block).toContain(chosen);
+    }
+    // In a layer, the fills of the utilities would win.
+    expect(css.lastIndexOf('@layer', start)).toBeLessThan(css.lastIndexOf('\n}\n', start));
+  });
+});
