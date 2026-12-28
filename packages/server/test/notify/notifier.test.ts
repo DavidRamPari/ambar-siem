@@ -166,6 +166,34 @@ describe('new alerts', () => {
     expect(got['one']).toHaveLength(1);
   });
 
+  // SECURITY.md, "What leaves": of an alert its level, the title of its rule, its host and when.
+  it('say the level, the rule, the host and when, and neither who nor from where', async () => {
+    await destination();
+    const id = await raise(critical, 'web-01');
+    await pass(15 * SECOND);
+    const [message, ...others] = got['one'] ?? [];
+    expect(others).toEqual([]);
+    expect(message?.body.data['alerts']).toEqual([
+      {
+        id,
+        ruleId: 'c',
+        title: 'SSH brute force from a single source',
+        level: 'critical',
+        host: 'web-01',
+        at: new Date(T0).toISOString(),
+      },
+    ]);
+    // The alert has an address and a user (`testCandidate`), and the message has neither.
+    const { rows } = await db.pool.query<{ entities: unknown }>(
+      'SELECT entities FROM alerts WHERE id = $1',
+      [id],
+    );
+    expect(rows[0]?.entities).toMatchObject({ ips: ['203.0.113.45'], users: ['root'] });
+    const sent = JSON.stringify(got);
+    expect(sent).not.toContain('203.0.113.45');
+    expect(sent).not.toMatch(/\broot\b/);
+  });
+
   it('gather for longer while one message follows another, but not a critical one', async () => {
     await destination();
     await raise();
