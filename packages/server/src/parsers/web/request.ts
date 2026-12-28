@@ -46,18 +46,28 @@ export function absent(value: string | undefined): string | undefined {
   return value === undefined || value === '-' || value === '' ? undefined : value;
 }
 
-/** The parts of the target of a request, as it was written. */
+/**
+ * `http://site` at the beginning of a target. A client may ask for an address with its site in it
+ * (`GET http://shop.example/admin HTTP/1.1`), and nginx, Apache and Caddy answer it as they answer
+ * `/admin`: with it in the stem, a rule that asks for a path, or for how one begins, found nothing.
+ */
+const SITE = /^[A-Za-z][A-Za-z0-9+.-]{0,15}:\/\/[^/?#]*/;
+
+/** The parts of the target of a request. The target stays as it was written. */
 export function webRequest(
   method: string,
   target: string,
   version: string | undefined,
 ): WebRequest {
-  const q = target.indexOf('?');
+  const asked = target.slice(SITE.exec(target)?.[0].length ?? 0);
+  const q = asked.indexOf('?');
+  // An address that ends with its site asks for `/`.
+  const stem = q === -1 ? asked : asked.slice(0, q);
   return {
     method,
     target,
-    stem: q === -1 ? target : target.slice(0, q),
-    query: q === -1 ? undefined : absent(target.slice(q + 1)),
+    stem: stem === '' && asked !== target ? '/' : stem,
+    query: q === -1 ? undefined : absent(asked.slice(q + 1)),
     version,
   };
 }

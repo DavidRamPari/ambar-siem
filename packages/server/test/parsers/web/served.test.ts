@@ -113,3 +113,45 @@ describe('a request that the server answered', () => {
     }
   });
 });
+
+describe('a request for an address with its site', () => {
+  // `GET http://tienda.example/wp-login.php HTTP/1.1`: a client may write what it asks for with
+  // the site in it, and nginx 1.24.0, Apache 2.4.58 and Caddy 2.6.2 answered it. They wrote this.
+  const caddy = (uri: string, host: string) =>
+    `{"level":"info","ts":1798417416.3649535,"logger":"http.log.access.log0","msg":"handled request","request":{"remote_ip":"127.0.0.1","remote_port":"52308","proto":"HTTP/1.1","method":"GET","host":"${host}","uri":"${uri}","headers":{"Connection":["close"]}},"user_id":"","duration":0.001166981,"size":5,"status":200,"resp_headers":{"Content-Type":["text/plain"],"Content-Length":["5"],"Server":["Caddy","BaseHTTP/0.6 Python/3.13.18"],"Date":["Mon, 28 Dec 2026 00:23:36 GMT"]}}`;
+  const ASKED: Array<[string, WebLogSource, (uri: string, host: string) => string]> = [
+    ['nginx', 'nginx_access', (uri) => `${WHEN} "GET ${uri} HTTP/1.1" 200 5 "-" "-"`],
+    ['Apache', 'apache_access', (uri) => `${WHEN} "GET ${uri} HTTP/1.1" 200 162 "-" "-"`],
+    ['Caddy', 'caddy_access', caddy],
+  ];
+
+  it.each(ASKED)('has the path that was asked for: %s', (_name, source, written) => {
+    const login = read(source, written('http://tienda.example/wp-login.php?x=1', 'tienda.example'));
+    expect(login).toMatchObject({ action: 'http_request', outcome: 'success' });
+    expect(login.fields).toMatchObject({
+      'cs-uri-stem': '/wp-login.php',
+      'url.path': '/wp-login.php',
+      'cs-uri-query': 'x=1',
+      // As it was written, for whoever reads it.
+      'url.original': 'http://tienda.example/wp-login.php?x=1',
+    });
+    const git = read(source, written('HTTP://TIENDA.example:80/.git/config', 'TIENDA.example:80'));
+    expect(git.fields).toMatchObject({ 'cs-uri-stem': '/.git/config' });
+    expect(git.fields).not.toHaveProperty(['cs-uri-query']);
+  });
+
+  it.each(ASKED)('has a path when the address ends with the site: %s', (_name, source, written) => {
+    const site = read(source, written('http://tienda.example', 'tienda.example'));
+    expect(site.fields).toMatchObject({ 'cs-uri-stem': '/' });
+    const query = read(source, written('https://tienda.example?x=1', 'tienda.example'));
+    expect(query.fields).toMatchObject({ 'cs-uri-stem': '/', 'cs-uri-query': 'x=1' });
+  });
+
+  it.each(ASKED)('is as it was written when it has no site: %s', (_name, source, written) => {
+    for (const path of ['/a?u=http://b.example/c', '//b.example/c', '/http://b.example', '*']) {
+      const event = read(source, written(path, 'tienda.example'));
+      const at = path.indexOf('?');
+      expect(event.fields['cs-uri-stem'], path).toBe(at === -1 ? path : path.slice(0, at));
+    }
+  });
+});
