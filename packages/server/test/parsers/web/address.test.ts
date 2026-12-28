@@ -74,6 +74,21 @@ describe('a query', () => {
     }
   });
 
+  it('has one bar for two, and no folder that is gone into and left', () => {
+    expect(queriesOf('file=..//..//..//etc//passwd')).toContain('file=../../../etc/passwd');
+    expect(queriesOf('file=.././.././../etc/passwd')).toContain('file=../../../etc/passwd');
+    expect(queriesOf('file=../a/../../b/../../etc/passwd')).toContain('file=../../../etc/passwd');
+    expect(queriesOf('file=img/../../../etc/passwd')).toContain('file=../../etc/passwd');
+    expect(queriesOf('f=a/b/../../c&g=x/../y')).toContain('f=c&g=y');
+    expect(queriesOf('f=a/../..&g=1')).toContain('f=..&g=1');
+    // Nothing is above the value of a parameter, and a rule can look for a path with `x/../`.
+    expect(queriesOf('f=/../etc')).toEqual([]);
+    expect(queriesOf('path=etc/lists/..//..//tmp')).toEqual([
+      'path=etc/lists/../../tmp',
+      'path=tmp',
+    ]);
+  });
+
   it('keeps what was written first, and what `%00` is', () => {
     const { queries, wholes } = addressOf('/p', 'a=%2e%2e%2f&b=x%00y');
     expect(queries).toEqual(['a=%2e%2e%2f&b=x%00y', 'a=../&b=x%00y']);
@@ -114,6 +129,11 @@ describe('an address made to take long', () => {
     ['comments of a line and a quote at the end', `${fill('--%20a%20')}'`],
     ['comments of a line with no new line', fill('--%20a')],
     ['words after a #', fill('%23a')],
+    ['folders gone into and left', `f=${fill('a/../')}`],
+    [
+      'a long name and folders gone into and left',
+      `${'a'.repeat(16_000)}=${fill('x/../').slice(0, 16_000)}`,
+    ],
     ['parameters with a comment each', fill('a=/*x*/&')],
     ['escapes of an escape', fill('%2525')],
   ])('is read all the same: %s', (_name, query) => {

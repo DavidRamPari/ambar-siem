@@ -181,12 +181,22 @@ const WAYS: ReadonlyArray<readonly [name: string, way: Way, least: number]> = [
     inQuery((query) => query.replaceAll('%20', '--%20a%20b%0a')),
     3,
   ],
+  // The way out of a folder, as PHP and Windows read it.
+  ['two bars after each way out', inQuery((query) => query.replaceAll('../', '..//')), 2],
+  ['a dot after each way out', inQuery((query) => query.replaceAll('../', '.././')), 2],
+  [
+    'a folder in and out for each way out',
+    inQuery((query) => query.replaceAll('../', 'x/../../')),
+    2,
+  ],
 ];
 /** It looks for `path:%2F`, and for no other way of writing that. */
 const ONE_WAY = ['web_cve_2020_8193_8195_citrix_exploit.yml'];
+/** It looks for `etc/lists/../../../../..`: the way out that it knows is the one of its exploit. */
+const ONE_WAY_OUT = ['web_cve_2021_26814_wzuh_rce.yml'];
 
 describe('an attack that is asked for in another way', () => {
-  it.each(WAYS)('is seen all the same: %s', (_name, way, least) => {
+  it.each(WAYS)('is seen all the same: %s', (name, way, least) => {
     const lost = new Set<string>();
     let others = 0;
     for (const { rule, ruleId, matches, request } of guides) {
@@ -202,7 +212,8 @@ describe('an attack that is asked for in another way', () => {
       others += 1;
       if (!sees(ruleId, eventOf('nginx_access', { ...request, target }))) lost.add(rule);
     }
-    expect([...lost].filter((rule) => !ONE_WAY.includes(rule))).toEqual([]);
+    const known = name === 'a folder in and out for each way out' ? ONE_WAY_OUT : ONE_WAY;
+    expect([...lost].filter((rule) => !known.includes(rule))).toEqual([]);
     expect(others).toBeGreaterThanOrEqual(least);
   });
 
@@ -287,6 +298,16 @@ describe('an attack that is asked for in another way', () => {
     expect(alertsOf('GET', target)).toEqual([]);
   });
 
+  it.each([
+    '/lee.php?file=../../../etc/passwd',
+    '/lee.php?file=..//..//..//etc//passwd',
+    '/lee.php?file=.././.././../etc/passwd',
+    '/lee.php?file=../a/../../b/../../etc/passwd',
+    '/lee.php?file=..%2f%2f..%2f.%2f..%2fetc%2fpasswd',
+  ])('is a way out of the folder of the site: %s', (target) => {
+    expect(alertsOf('GET', target)).toContain('Path Traversal Exploitation Attempts');
+  });
+
   it('says what it is read as, and where that comes from', () => {
     const [target, status] = ['/%63gi-bin/.%2e/.%2e/etc/passwd', 200];
     const event = eventOf('nginx_access', { method: 'GET', target, status, host: 'w.example' });
@@ -316,7 +337,8 @@ describe('an attack that is asked for in another way', () => {
       // With the signs of a comment, and with a folder in and out.
       ...['/tema?color=%23ff0000&bg=%23fff', '/buscar?q=c%2B%2B+--+tutorial', '/buscar?q=a--b'],
       ...['/buscar?q=/*+comentario+*/+css', '/cb?code=4/0AX4XfWh--abc-_def&state=xyz'],
-      ...['/api/v1/items?$filter=price+gt+10&$orderby=name+desc'],
+      ...['/descargar?file=2026/12/../11/informe.pdf', '/login?next=/cuenta/../login'],
+      ...['/img?src=../../static/logo.png', '/api/v1/items?$filter=price+gt+10&$orderby=name+desc'],
     ]) {
       expect(alertsOf('GET', target), target).toEqual([]);
     }
