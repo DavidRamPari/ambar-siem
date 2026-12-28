@@ -18,8 +18,28 @@ describe('decodeBody', () => {
     const lines = (body: string) => decodeBody(body, 'text', 'line').lines;
     expect(lines('')).toEqual([]);
     expect(lines('a\nb\n')).toEqual(['a', 'b']);
-    expect(lines('a\r\nb')).toEqual(['a\r', 'b']);
     expect(lines('a\n\nb')).toEqual(['a', '', 'b']);
+  });
+
+  it('ends a line at the line end of Windows too', () => {
+    const lines = (body: string) => decodeBody(body, 'text', 'line').lines;
+    // The carriage return before a line feed is of the line end, and of no line (unseen review,
+    // R11). Until then it stayed, and the parsers of auth.log, nginx and Apache took no such line.
+    expect(lines('a\r\nb')).toEqual(['a', 'b']);
+    expect(lines('a\r\n\r\nb\r\n')).toEqual(['a', '', 'b']);
+    expect(lines('a\r')).toEqual(['a']);
+    // One that is not before a line end is of the line, and so is all but the last of several.
+    expect(lines('a\rb\n')).toEqual(['a\rb']);
+    expect(lines('a\r\r\n')).toEqual(['a\r']);
+    // In pieces, as a delivery comes.
+    const reader = new DeliveryReader('text', 'line');
+    for (const piece of ['a', '\r', '\nb\r', '\n', 'c\r']) reader.push(piece);
+    expect(reader.end()).toEqual({ lines: ['a', 'b', 'c'], rejections: [] });
+    // An object of NDJSON is the same with either line end.
+    expect(decodeBody('{"message":"x"}\r\n{"message":"y"}\r\n', 'ndjson', 'line').lines).toEqual([
+      'x',
+      'y',
+    ]);
   });
 
   it('passes text lines through', () => {
@@ -41,6 +61,14 @@ describe('decodeBody', () => {
       'Oct 25 14:03:12 h sshd[1]: x',
     ],
     ['a string with a newline', '"multi\\nline"', 'multi line', 'multi line'],
+    // The line breaks at its end are where it ends, and no space after it (unseen review, R11).
+    ['a string that ends with a line break', '"multi\\nline\\r\\n"', 'multi line', 'multi line'],
+    [
+      'an object whose message ends with a line break',
+      '{"message":"Process Create: ...\\n"}',
+      'Process Create: ...',
+      '{"message":"Process Create: ...\\n"}',
+    ],
     ['a string holding JSON', JSON.stringify(SYSMON), SYSMON, SYSMON],
     ['an object with a message', WRAPPED, 'Process Create: ...', WRAPPED],
     ['an object without a message', SYSMON, 'no message in object', SYSMON],
@@ -237,6 +265,10 @@ describe('readLines', () => {
 
   it('keeps empty lines and drops nothing at the end', async () => {
     expect(await collect(['a\n\nb\n'])).toEqual(['a', '', 'b']);
+  });
+
+  it('ends a line at the line end of Windows too', async () => {
+    expect(await collect(['a\r', '\nb\r\n\r\n', 'c\rd\r'])).toEqual(['a', 'b', '', 'c\rd']);
   });
 
   it('decodes UTF-8 characters split across chunks', async () => {

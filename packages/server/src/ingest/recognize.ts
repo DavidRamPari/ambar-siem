@@ -12,6 +12,7 @@ import type {
   ParserRegistry,
   ParseResult,
 } from '../pipeline/types.js';
+import { withoutCarriageReturn } from './lines.js';
 
 /** How many lines are looked at: the first ones may be of one program alone. */
 const MAX_LINES = 200;
@@ -112,6 +113,7 @@ export function recognizeLog(
 ): RecognizedLog {
   const lines = text
     .split('\n')
+    .map(withoutCarriageReturn)
     .filter((line) => line.trim() !== '')
     .slice(0, MAX_LINES);
   const best = ORDER.map((source) => readWith(parsers, source, lines, at, guard)).reduce(
