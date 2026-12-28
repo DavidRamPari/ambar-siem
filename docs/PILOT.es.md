@@ -14,7 +14,7 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 - el resumen de un caso escrito por una IA, que viene apagado;
 - aquello a lo que lo conectes: Microsoft 365, el proveedor con el que entran las personas, o un programa que hace lo que una persona aprobó. En [A dónde sale](INSTALL.es.md#a-dónde-sale) están todos.
 
-El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cada vez que traes una versión nueva, cambias uno de sus ajustes o enciendes o apagas syslog.
+El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cuando traes una versión nueva.
 
 **Qué cambia.** Nada por sí solo. No bloquea ni borra. Solo le pide algo a otro equipo, como bloquear una dirección en el firewall, si tú agregas esa acción y una persona la aprueba cada vez.
 

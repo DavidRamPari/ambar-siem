@@ -34,7 +34,7 @@ Uso: ./deploy/ambar <orden>
 
   install    pone Ámbar en esta máquina; pregunta cuatro cosas
   check      dice si funciona, y qué falta
-  apply      vuelve a construir y a arrancar, después de cambiar deploy/.env o de una versión nueva
+  apply      pone lo que cambiaste en deploy/.env o una versión nueva; con --rebuild, construye otra vez
   backup     toma una copia ahora, además de la de cada noche
   restore    trae una copia, a esta máquina o a otra: restore <carpeta> [--copy <nombre>]
   accounts   las cuentas, para el día en que nadie puede entrar
@@ -57,7 +57,7 @@ Usage: ./deploy/ambar <command>
 
   install    puts Ámbar on this machine; it asks four things
   check      says whether it works, and what is missing
-  apply      builds and starts again, after a change in deploy/.env or a new version
+  apply      puts what you changed in deploy/.env or a new version; with --rebuild it builds again
   backup     takes a copy now, besides the one of each night
   restore    brings a copy back, to this machine or another: restore <folder> [--copy <name>]
   accounts   the accounts, for the day that nobody can enter
@@ -93,8 +93,9 @@ compose() {
   # The collector of syslog is there while it has a token (`syslog on`).
   [ -z "$(setting SYSLOG_TOKEN)" ] || profiles=syslog
   # Whoever takes Ámbar away takes what the collector left too, also when it is off: Docker
-  # Compose leaves the volume and the image of a service whose profile is not on.
-  [ "${1:-}" != down ] || profiles=syslog
+  # Compose leaves the volume and the image of a service whose profile is not on. And it is built
+  # with the others, so that `syslog on` needs nothing from outside.
+  case ${1:-} in down | build) profiles=syslog ;; esac
   COMPOSE_PROFILES=$profiles PROXY_CONFIGURATION=${configuration:0:16} docker compose \
     --project-name ambar --project-directory "$HERE" --file "$HERE/compose.yml" \
     --env-file "$ENV_FILE" "$@"
@@ -451,8 +452,25 @@ TEXT
   mv "$file" "$ENV_FILE"
 }
 
+# What their Dockerfiles take of this folder.
+CODE=(.dockerignore package.json package-lock.json tsconfig.base.json vitest.shared.ts packages rules content data)
+
+# All that the images are built from, as one number: another file or another text is another one.
+code_of_folder() {
+  (cd "$HERE/.." && find "${CODE[@]}" \( -name node_modules -o -name dist \) -prune -o -type f -print0 2>/dev/null |
+    LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16) || true
+}
+
+# is_built_from <that number>: whether all the images of this machine are.
+is_built_from() {
+  local image
+  for image in ambar-server ambar-web ambar-collector; do
+    [ "$(docker image inspect --format '{{index .Config.Labels "ambar.built-from"}}' "$image" 2>/dev/null)" = "$1" ] || return 1
+  done
+}
+
 start_ambar() {
-  local has
+  local has code
   own_certificate
   has=$(stored_migration) || exit 1
   # A version of before cannot read a database that a newer one changed, and would start on it
@@ -462,9 +480,14 @@ start_ambar() {
       "The database was changed by a newer version of Ámbar than the one in this folder (its last change is $has), and this one cannot read it. Nothing was touched. To go on with the newer one: git pull. To go back to this one, bring back the copy of before that change: ./deploy/ambar restore" \
       "La base de datos la cambió una versión de Ámbar más nueva que la de esta carpeta (su último cambio es $has), y esta no puede leerla. No se tocó nada. Para seguir con la más nueva: git pull. Para volver a esta, trae la copia de antes de ese cambio: ./deploy/ambar restore"
   fi
-  compose build --pull || fail \
-    "It could not be built; the reason is above. When it is solved: ./deploy/ambar apply" \
-    "No se pudo construir; el motivo está arriba. Cuando esté resuelto: ./deploy/ambar apply"
+  # To build is to ask Docker Hub and npm, which many machines reach only on the day that Ámbar is
+  # installed. A change in the settings needs neither (S78).
+  code=$(code_of_folder)
+  if [ -n "${REBUILD:-}" ] || ! is_built_from "$code"; then
+    BUILT_FROM=$code compose build --pull || fail \
+      "It could not be built; the reason is above. When it is solved: ./deploy/ambar apply" \
+      "No se pudo construir; el motivo está arriba. Cuando esté resuelto: ./deploy/ambar apply"
+  fi
   # And a newer one cannot be undone, so there is a copy to go back with.
   if [ -n "$has" ] && [ "$has" != "$(last_migration)" ] && [ -z "${WITHOUT_COPY:-}" ]; then
     title "This version changes the database, so a copy goes first." \
@@ -853,7 +876,8 @@ check_ambar() {
   fi
   printf '\n'
   if [ "$WRONG" -gt 0 ]; then
-    say "There are $WRONG things to look at." "Hay $WRONG cosas que mirar."
+    [ "$WRONG" -gt 1 ] || say "There is one thing to look at." "Hay una cosa que mirar."
+    [ "$WRONG" = 1 ] || say "There are $WRONG things to look at." "Hay $WRONG cosas que mirar."
     return 1
   fi
   say "Everything is right. What comes in and what is lost is in the page Health: $(address_of)/health" \
@@ -943,7 +967,13 @@ case $command in
   apply)
     needs_docker
     needs_install
-    [ "${1:-}" != --without-copy ] || WITHOUT_COPY=1
+    for option in "$@"; do
+      case $option in
+        --without-copy) WITHOUT_COPY=1 ;;
+        --rebuild) REBUILD=1 ;;
+        *) fail "There is no option $option. See ./deploy/ambar help" "No existe la opción $option. Mira ./deploy/ambar help" ;;
+      esac
+    done
     start_ambar
     # It runs; what there is to look at is not a failure of this command.
     check_ambar || true

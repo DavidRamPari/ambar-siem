@@ -42,7 +42,8 @@ case "$*" in
   *' exec -T server node -e '*) [ -e "$FAKE/nobody" ] ;;
   *' ps --all --quiet '*) echo "id-of-\${@: -1}" ;;
   'inspect --format '*) cat "$FAKE/\${@: -1}" 2>/dev/null || echo 'running healthy' ;;
-  *' build --pull') [ ! -e "$FAKE/broken" ] ;;
+  *' build --pull') [ ! -e "$FAKE/broken" ] && echo "$BUILT_FROM" > "$FAKE/built-from" ;;
+  'image inspect --format '*) [ ! -e "$FAKE/no-\${@: -1}" ] && cat "$FAKE/built-from" ;;
   *' run --rm --no-deps -T backup now') [ ! -e "$FAKE/bad-copy" ] ;;
   *' run --rm --no-deps -T backup restore '*) echo "$BACKUP_DIR" > "$FAKE/restored-from"; [ ! -e "$FAKE/bad-copy" ] ;;
   *' exec -T backup bash /ambar/backup.sh last') cat "$FAKE/last" ;;
@@ -168,6 +169,11 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     await rm(join(folder, 'deploy', '.env'));
     await rm(join(fake, 'database'));
   };
+  /** What `git pull` brings when there is a new version. */
+  const newVersion = (text = '{ "version": "9.9.9" }') =>
+    writeFile(join(folder, 'package.json'), `${text}\n`);
+  const builds = async () =>
+    (await calls()).filter((call) => call.endsWith(' build --pull')).length;
   const copies = () => join(folder, 'copies of ambar');
   const calls = async () => (await readFile(join(fake, 'calls'), 'utf8')).trim().split('\n');
   async function settings(): Promise<Record<string, string>> {
@@ -217,6 +223,64 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     expect(authority).toBe(TEST_AUTHORITY);
     expect(await modeOf('authority/ca.crt')).toBe('644');
     expect(out).toContain(TEST_AUTHORITY_FINGERPRINT);
+  });
+
+  // To build is to ask Docker Hub and npm, which many machines reach only on the day of the
+  // installation: with the rest closed, no setting could be changed any more (S78).
+  it('asks nobody outside for a change in the settings, nor to turn syslog on and off', async () => {
+    await install();
+    expect(await builds()).toBe(1);
+    expect((await ambar(['apply'])).code).toBe(0);
+    const { port: free, close } = await listen();
+    await close();
+    expect((await ambar(['syslog', 'on', '--port', free])).code).toBe(0);
+    expect((await ambar(['syslog', 'off'])).code).toBe(0);
+    expect(await builds()).toBe(1);
+    // Everything was built then, the collector with the others.
+    const asked = await readFile(join(fake, 'asked'), 'utf8');
+    expect(asked).toMatch(/^\[syslog\] compose .* build --pull$/m);
+    expect((await calls()).filter((call) => / up --detach /.test(call))).toHaveLength(4);
+  });
+
+  it('builds a new version, what is not there, what failed and when it is told to', async () => {
+    await install();
+    await newVersion();
+    await ambar(['apply']);
+    expect(await builds()).toBe(2);
+    await ambar(['apply']);
+    expect(await builds()).toBe(2);
+
+    // Somebody took an image away, as `docker system prune --all` does.
+    await write('no-ambar-collector', '');
+    await ambar(['apply']);
+    expect(await builds()).toBe(3);
+    await rm(join(fake, 'no-ambar-collector'));
+
+    await newVersion('{ "version": "10.0.0" }');
+    await write('broken', '');
+    expect((await ambar(['apply'])).out).toContain('It could not be built');
+    await rm(join(fake, 'broken'));
+    expect((await ambar(['apply'])).code).toBe(0);
+    expect(await builds()).toBe(5);
+
+    await ambar(['apply', '--rebuild']);
+    expect(await builds()).toBe(6);
+    const odd = await ambar(['apply', '--rebuil']);
+    expect(odd.code).toBe(1);
+    expect(odd.out).toContain('There is no option --rebuil');
+  });
+
+  it('takes for the code all that the images are made of', async () => {
+    const script = await readFile(join(repoRoot, 'deploy', 'ambar'), 'utf8');
+    const code = (/^CODE=\((.*)\)$/m.exec(script)?.[1] ?? '').split(' ');
+    for (const workspace of ['server', 'web', 'collector']) {
+      const file = await readFile(join(repoRoot, 'packages', workspace, 'Dockerfile'), 'utf8');
+      const taken = [...file.matchAll(/^COPY (?!--from)(.+) \S+$/gm)].flatMap(
+        ([, sources]) => sources?.split(' ') ?? [],
+      );
+      expect(taken.length).toBeGreaterThan(5);
+      expect(taken.filter((path) => !code.includes(path.split('/')[0] ?? ''))).toEqual([]);
+    }
   });
 
   it('writes what the server takes in production', async () => {
@@ -790,6 +854,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       // "Stop it, bring the new version, start it." A database that is stopped does not say which
       // changes it has, and that was taken for a new installation: no copy, and not a word.
       await ambar(['compose', 'stop']);
+      await newVersion();
       await write('stopped', '');
       await write('migration', '010_events-by-day\n');
       const { out, code } = await ambar(['apply']);
