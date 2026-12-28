@@ -170,10 +170,31 @@ export interface EventDraft {
 }
 
 /**
+ * The logs whose line is what a program wrote, and not a list of fields. What a line says after
+ * its first `MAX_MESSAGE_LENGTH` characters was in nothing that a rule looks at, and nothing said
+ * so: a command behind 8,300 spaces passed unseen (unseen review). So a longer one is a field too,
+ * as much of it as of any other, and one that does not fit there is marked as cut (S77). An event
+ * of Sysmon has all that it says in its fields.
+ */
+const WRITTEN_BY_PROGRAMS: ReadonlySet<SourceType> = new Set([
+  'linux_auth',
+  'journald',
+  'syslog',
+  'mikrotik',
+]);
+export const WHOLE_LINE_FIELD = 'event.original';
+
+/**
  * Build a successful parse result. Adds the ECS-style base fields (`event.*`, `host.name`,
  * `user.name`, `source.ip`, `source.port`) so rules can rely on them for every source.
  */
 export function buildEvent(draft: EventDraft): ParseResult {
+  const given =
+    draft.message.length > MAX_MESSAGE_LENGTH &&
+    WRITTEN_BY_PROGRAMS.has(draft.source) &&
+    draft.fields['event.code'] === undefined
+      ? { ...draft.fields, [WHOLE_LINE_FIELD]: draft.message }
+      : draft.fields;
   // Whatever a parser did with its line, nothing of the event has what the database refuses.
   const host = truncate(storable(draft.host), 255);
   const user =
@@ -191,7 +212,7 @@ export function buildEvent(draft: EventDraft): ParseResult {
   if (draft.srcPort !== undefined) fields['source.port'] = draft.srcPort;
   let length = 0;
   let cut = false;
-  for (const [key, value] of Object.entries(draft.fields)) {
+  for (const [key, value] of Object.entries(given)) {
     if (typeof value === 'string') {
       const kept = truncate(storable(value));
       length += kept.length;

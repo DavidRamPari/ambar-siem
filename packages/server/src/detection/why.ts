@@ -296,7 +296,8 @@ function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
   const plan = planModifiers(item.modifiers);
   const view = withItsValue(item, event);
   const text = item.field === null ? view.message : view.text(item.field);
-  const from = item.field === null ? [] : [...(event.reading(item.field)?.from ?? [])];
+  const reading = item.field === null ? null : event.reading(item.field);
+  const from = [...(reading?.from ?? [])];
   const said = saidOf(text);
   const reason = (
     kind: ReasonKind,
@@ -313,6 +314,12 @@ function reasonsOf(item: RuleItem, event: EventView): MatchReason[] {
     },
   ];
   if (plan.negated) return reason('not', toValueList(item.value), []);
+  if (reading?.countsAs === true && text !== String(reading.values[0])) {
+    // What the event says is the first of its values, and the rule took it for another.
+    const own = excerpt(String(reading.values[0]), []);
+    const wanted = text === undefined ? [] : [text];
+    return [{ field: item.field, from: [], kind: 'counts-as', wanted, encoding: null, said: own }];
+  }
   const matched = matchedValues(item, plan, view, said);
   if (plan.type === 'string') return stringReasons(item, plan, matched, said, from);
 

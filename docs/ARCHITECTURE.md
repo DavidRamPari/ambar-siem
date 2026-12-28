@@ -953,7 +953,7 @@ With ordinary lines an expression of the rules takes 1.2 µs, and 2.3 µs with R
 
 The rest is so that few expressions look at few texts:
 
-- Of a field, 32,767 characters are stored and looked at (S70), and 8,192 of `message`. An event where something was cut has `log.flags: truncated`.
+- Of a field, 32,767 characters are stored and looked at (S70), and 8,192 of `message`. A longer line of auth.log, the journal, syslog or a MikroTik, which has no fields that say it again, is also `event.original` (S77). An event where something was cut has `log.flags: truncated`.
 - An expression looks only where it can match: the texts that every match of it has are read from its tree (`sigma/pieces.ts`) and looked for with the other literals, for all the rules at once. What cannot be read from it asks for nothing.
 - Patterns are lower-cased when they are compiled, and the values of an event once for all the rules.
 - Simple wildcard patterns are `startsWith`, `endsWith`, `includes` or an equality, and not expressions. A part with `?` is looked for where its longest run of text is and, when that is in many places where the part is not, with one bit for each of its places, so a value is read once (S25-S30 review).
@@ -1027,6 +1027,7 @@ SigmaHQ's rules for a proxy, for DNS, for an antivirus and for a firewall are fo
 | a firewall | FortiGate: traffic | `username` | `user`, or `unauthuser` (S57) |
 | a web server | nginx, Apache, Caddy and Traefik | `cs-uri-query` | what comes after the `?`, or nothing, and the whole address too (S75) |
 | | | `cs-uri` | the whole address |
+| | | `cs-method` | the method, and `GET` too when something is asked for after the `?` (S77) |
 | | | `cs-referrer` | `cs-referer` |
 | sudo (the service of the rule) | auth.log, the journal and the collector | `USER`, `COMMAND`, `PWD`, `TTY` | `sudo.target_user`, `sudo.command`, `sudo.pwd`, `sudo.tty` (S76) |
 

@@ -18150,7 +18150,8 @@
      "week",
      "month",
      "year",
-     "not"
+     "not",
+     "counts-as"
     ]
    },
    "RecognizedLog": {
