@@ -149,6 +149,14 @@ const LINUX_PATHS: Readonly<Partial<Record<SourceType, readonly string[]>>> = {
 };
 
 /**
+ * Apache's folder has one name on Debian and another on Red Hat, so one of the two is never there,
+ * and Fluent Bit wrote four errors about it each minute: the one that matters is lost among 5,760
+ * a day. With a letter in brackets the folder is a pattern, and a pattern may match nothing (S78).
+ */
+const mayBeMissing = (path: string): string =>
+  path.replace(/^\/var\/log\/(apache|http)([2d])\//, '/var/log/$1[$2]/');
+
+/**
  * How long a line of each log can be. A longer one than the buffer is skipped, and that request
  * would not be there (S54). Whoever sends a request decides how long its line is: nginx and
  * Apache take 8 KB of each header and nginx writes a line of 95 KB. Caddy and Traefik take a
@@ -400,10 +408,11 @@ export function fluentBitConfig(options: FluentBitOptions): ShipperConfig {
         );
         continue;
       }
+      const paths = said[source] ?? LINUX_PATHS[source] ?? [];
       lines.push(
         `    - name: tail`,
         `      tag: ${q(`ambar.${source}`)}`,
-        `      path: ${q((said[source] ?? LINUX_PATHS[source] ?? []).join(','))}`,
+        `      path: ${q(paths.map(mayBeMissing).join(','))}`,
         // What was rotated and compressed is not a log to read, whatever the path says.
         ...(source in WEB_LOG_PATHS ? [`      exclude_path: ${q(COMPRESSED)}`] : []),
         `      key: message`,

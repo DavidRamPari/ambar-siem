@@ -149,7 +149,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         name: 'tail',
         tag: 'ambar.apache_access',
         // The log of each site, and the one that Apache has for HTTPS (S68).
-        path: '/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log',
+        path: '/var/log/apache[2]/*access*.log,/var/log/http[d]/*access*.log,/var/log/http[d]/*access_log',
         key: 'message',
         'storage.type': 'filesystem',
       }),
@@ -189,7 +189,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(inputs.map(({ tag, path }) => [tag, path])).toEqual([
       [
         'ambar.apache_access',
-        '/var/log/apache2/*access*.log,/var/log/httpd/*access*.log,/var/log/httpd/*access_log',
+        '/var/log/apache[2]/*access*.log,/var/log/http[d]/*access*.log,/var/log/http[d]/*access_log',
       ],
       ['ambar.journald', undefined],
       [
