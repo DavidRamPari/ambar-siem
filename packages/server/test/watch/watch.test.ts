@@ -30,6 +30,19 @@ describe('what the server has in its hands', () => {
     expect(seen(hands)).toEqual({ what: 'nothing' });
   });
 
+  it('says that the server goes on with each line and each event', () => {
+    const hands = new Hands();
+    const before = hands.beats;
+    hands.from('syslog', 'fw-01');
+    hands.line('one');
+    hands.line('two');
+    hands.event('01930f6e-8a4b-7c2d-9e1f-000000000001');
+    expect(new Hands(hands.memory).beats).toBe(before + 3);
+    // To have nothing is not to go on: after the last one it is the timer that says it.
+    hands.nothing();
+    expect(hands.beats).toBe(before + 3);
+  });
+
   it('knows a line again however long it is, and whatever it has', () => {
     for (const line of [
       '',
@@ -128,6 +141,21 @@ describe('a server that is stuck', () => {
       rejections: [{ line: 2, reason: 'set aside: it left the server stuck' }],
     });
     expect(await messages()).toEqual(['one', 'three']);
+  }, 120_000);
+
+  it('takes many that each take a while for what they are', async () => {
+    // Ten lines of half a second, and then ten events of as much: five seconds each time in which
+    // the server gives no turn to anything else, with a limit of three. None of them is stuck.
+    const each = (said: string) => Array.from({ length: 10 }, (_, n) => `${said} ${n}`).join('\n');
+    const { answer, signal, out } = await send(
+      '1.0.0',
+      each('READ SLOWLY'),
+      each('LOOKED AT SLOWLY'),
+    );
+    expect(signal, out).toBeNull();
+    expect(answer, out).toEqual({ accepted: 10, rejections: [] });
+    expect(await messages()).toHaveLength(20);
+    expect(await setAsideSince(db.pool, new Date(0))).toEqual([]);
   }, 120_000);
 
   it('does not look again at the event that its rules could not finish with', async () => {

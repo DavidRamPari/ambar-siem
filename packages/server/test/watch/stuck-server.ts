@@ -1,7 +1,7 @@
 /**
  * What the server does with what it is sent, with a parser that never ends with some lines and
- * rules that never end with some events. `watch.test.ts` starts it as a process of its own,
- * because whoever is stuck cannot be looked at from inside.
+ * rules that never end with some events, and with others that only take a while. `watch.test.ts`
+ * starts it as a process of its own, because whoever is stuck cannot be looked at from inside.
  *
  * It takes the version and the deliveries from its arguments, each with its lines, and writes what
  * the pipeline answers to the last one. It saves its state after each, as the server does.
@@ -11,7 +11,7 @@ import type { NormalizedEvent } from '@centinela/shared';
 import { createPipeline, type Detector, type Parser } from '../../src/pipeline/index.js';
 import { createWatch } from '../../src/watch/index.js';
 
-const { DATABASE_URL = '', TEST_SCHEMA = '', STUCK_AFTER = '3' } = process.env;
+const { DATABASE_URL = '', TEST_SCHEMA = '', STUCK_AFTER = '3', SLOW_MS = '500' } = process.env;
 const [version = '', ...deliveries] = process.argv.slice(2);
 const options = `-c search_path=${TEST_SCHEMA}`;
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options });
@@ -19,15 +19,22 @@ const pool = new pg.Pool({ connectionString: DATABASE_URL, options });
 const forever = (): never => {
   for (;;);
 };
+/** Busy for as long as the clock says, on any machine. It ends, and nothing else is done meanwhile. */
+const slowly = (): void => {
+  const until = performance.now() + Number(SLOW_MS);
+  while (performance.now() < until);
+};
 const parser: Parser = {
   source: 'syslog',
   input: 'line',
   parse(line, ctx) {
     if (line.includes('NEVER READ')) forever();
+    if (line.includes('READ SLOWLY')) slowly();
     const event: Omit<NormalizedEvent, 'id' | 'ingestedAt'> = {
       ts: '2026-12-27T10:00:00.000Z',
       source: 'syslog',
-      host: ctx.host,
+      // A line of syslog names its machine, which is not always the one that delivers it.
+      host: line.includes('OF ANOTHER') ? 'inner-01' : ctx.host,
       category: 'other',
       action: 'other',
       outcome: 'unknown',
@@ -41,6 +48,7 @@ const parser: Parser = {
 const detector: Detector = {
   process(event) {
     if (event.message.includes('NEVER LOOKED AT')) forever();
+    if (event.message.includes('LOOKED AT SLOWLY')) slowly();
     return [];
   },
   flush: () => [],
