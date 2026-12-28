@@ -10,7 +10,7 @@ One file of the server changes, `captures/sanitize.ts`. The rest are tests and d
 
 ## PROMISES-R01 — Installing a package raises a high alert (2026-12-28, review)
 
-Severity: medium. Left for David. `apt-get install logcheck` makes an account for the program and puts it in `adm`, as its package says. `centinela-privileged-account-created` takes that for somebody who made an account and made it an administrator: one high alert, *New account added to a privileged group*, on an ordinary update. The package of rsyslog does the same with its account `syslog`. Nothing said that this happens: the rule names one false positive, an administrator who makes another. The 29 lines that `useradd` and `usermod` wrote during those installations are `ubuntu-24.04-packages-auth.log`, and a test says what they raise today, to be changed with the decision ([For David to decide](#for-david-to-decide)).
+Severity: medium. Left for David. `apt-get install logcheck` makes an account for the program and puts it in `adm`, as its package says. `centinela-privileged-account-created` takes that for somebody who made an account and made it an administrator: one high alert, *New account added to a privileged group*, on an ordinary update. The install script of rsyslog does the same with its account `syslog`. Nothing said that this happens: the rule names one false positive, an administrator who makes another. The 29 lines that `useradd` and `usermod` wrote during those installations are `ubuntu-24.04-packages-auth.log`, and a test says what they raise today, to be changed with the decision ([For David to decide](#for-david-to-decide)).
 
 ## PROMISES-R02 — Ordinary forms and searches raise a high alert of SQL injection (2026-12-28, review)
 
@@ -91,16 +91,15 @@ With an exception for the address of the scanner, the second nmap raised nothing
 
 - **An account that a package makes** (PROMISES-R01). Three ways. Leave it, and write it in the false positives of the rule and in the guide: an update is one alert, and an exception for that account ends it. Or take `adm` out of the groups of the high alert, and leave `sudo`, `wheel` and `root`: `adm` reads the logs and gives no root, the packages use it, and the medium alert for it stays. Or leave out the accounts that cannot sign in, which is what the packages make. The third one opens a way around: whoever makes an account chooses its shell and its number. **The second is the one that this review would take.**
 - **The rule of SQL injection** (PROMISES-R02). It is of SigmaHQ, and it was already so with `%20`. Lowering its level here by default hides real injections among the rest. Not reading `+` as a space for it brings back what S75 fixed. **This review would say it in the known gaps of DETECTION and in the guide, where the first week is about exceptions, and propose to SigmaHQ a rule that asks for more than one word.** The review of what came before the next version looks for requests that raise an alert since S75 and did not before, so it may have it too.
-- **`README.md` changed here** (PROMISES-R03, R07), against the rule that keeps it for three sessions. If the numbers should wait for the next version, the commit `f4b0ed13` is the one to take out, and the test of the speed with it.
-- **How an exception closes the alerts that are open.** It closes them as false positives. For a scanner of the house the guide's own word is *Benign*: it happened, and it is normal here. The reports count the two apart.
+- **`README.md` changed here** (PROMISES-R03, R07), against the rule that keeps it for three sessions. If the numbers should wait for the next version, the commits `f4b0ed13` and `4843df26` are the ones to take out, and the test of the speed with them.
+- **How an exception closes the alerts that are open.** It closes them as false positives. For a scanner of the house the guide's own word is *Benign*: it happened, and it is normal here.
 
 ## What can be better, most useful first
 
-1. **A VPN of a MikroTik whose accounts are tried one by one, and one gets in.** `centinela-vpn-password-spraying-success` waits for the sign-in of a FortiGate only. The brute force of one account has its rule for a MikroTik, and the spraying has none.
-2. **One `usermod -aG` counts as two.** It writes a line for the group and one for its shadow, and the alert says 2 for one thing that somebody did.
-3. **The lab had a Windows for seven days, and what its rules raised was not written down.** Sixteen rules for Windows have only been tried with events that we wrote. The next time that a real Windows sends, a list of the rules that fired would move them to the other side of the table.
-4. **The sanitizer takes a version of four numbers for an address** (`Chrome/120.0.0.0` becomes `Chrome/203.0.113.4`), and after `name=` in an address it hides the rest of the query. Both are on the safe side, and both change what a rule would see in a capture.
-5. **The measurements have a day and no alarm.** The test of the speed fails when the rules change. S75 changed the speed and no rule. A number of the benchmark that does not depend on the machine, such as how many rules each event of the mix meets, would notice that too.
+1. **One `usermod -aG` counts as two.** It writes a line for the group and one for its shadow, and the alert says 2 for one thing that somebody did.
+2. **The lab had a Windows for seven days, and what its rules raised was not written down.** Sixteen rules for Windows have only been tried with events that we wrote. The next time that a real Windows sends, a list of the rules that fired would move them to the other side of the table.
+3. **The sanitizer takes a version of four numbers for an address** (`Chrome/120.0.0.0` becomes `Chrome/203.0.113.4`), and after `name=` in an address it hides the rest of the query. Both are on the safe side, and both change what a rule would see in a capture.
+4. **The measurements have a day and no alarm.** The test of the speed fails when the rules change. S75 changed the speed and no rule. A number of the benchmark that does not depend on the machine, such as how many rules each event of the mix meets, would notice that too.
 
 ## What could not be shown
 
@@ -110,3 +109,4 @@ With an exception for the address of the scanner, the second nmap raised nothing
 - **Everything was in one machine.** The times of the alerts have no network in them.
 - **The connections that the server opens were watched, and those of the collector, the proxy and the builds were not.**
 - **Safari, and the dashboard itself:** this review used the API and the tests, and no browser.
+- **Every sentence.** PROOF.md has 72 promises, of the kinds that its beginning names. The limits of SECURITY.md, how many requests and how many bytes in almost every line, were not gone through one by one, and neither was ARCHITECTURE.

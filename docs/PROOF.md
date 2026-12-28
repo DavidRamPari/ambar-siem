@@ -1,6 +1,6 @@
 # What Ámbar says of itself, and what holds it to that
 
-Ámbar says many things of itself: in the README, in the guides and on its screens. Thirteen findings of the reviews were sentences that had stopped being true. This page puts each promise that somebody could check next to what would notice, and [a test](../packages/server/test/proof.test.ts) fails when the two part: when a sentence that is quoted here leaves its document, when a test that is named here leaves its file, or when a rule of Ámbar is not in the table at the end.
+Ámbar says many things of itself: in the README, in the guides and on its screens. Thirteen findings of the reviews were sentences that had stopped being true. This page puts the promises that somebody could check next to what would notice, and [a test](../packages/server/test/proof.test.ts) fails when the two part: when a sentence that is quoted here leaves its document, when a test that is named here leaves its file, or when a rule of Ámbar is not in the table at the end.
 
 There are three kinds of proof:
 
@@ -9,6 +9,8 @@ There are three kinds of proof:
 - **tried**: something done with the real program, with the day. It says that it worked once.
 
 What nobody has tried is [said apart](#what-nobody-has-tried), and the documents say so too.
+
+The promises here are of the kinds that matter most to whoever is about to trust it: what it finds, what is not lost, what leaves the network, how long things take, who gets in, and how it is looked after. [SECURITY](SECURITY.md) has a limit in almost every line, how many requests and how many bytes, and those are not gone through here one by one.
 
 ## What it finds
 
@@ -126,7 +128,7 @@ These are said in the documents as what they are. A sentence comes back to the t
 
 ## The rules of Ámbar, and who has seen them fire
 
-A rule of SigmaHQ comes with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 73: has it fired with a line that the program itself wrote?
+Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 73: has it fired with a line that the program itself wrote?
 
 **yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, and the events that SigmaHQ recorded from a Windows. **no** has only been tried with lines that we wrote.
 
