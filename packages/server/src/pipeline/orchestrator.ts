@@ -566,9 +566,11 @@ export function createOrchestrator(
     });
   }
 
-  /** Whether it is of long before somebody uploaded it. */
-  const isOld = ({ uploaded, event }: Buffered, { lastSeen }: AlertCandidate): boolean =>
-    uploaded === true && Date.parse(event.ingestedAt) - Date.parse(lastSeen) > UNTOLD_AFTER_MS;
+  /** Whether that is of an event of long before somebody uploaded it, and not of what it ended. */
+  const isOld = ({ uploaded, event }: Buffered, { eventIds, lastSeen }: AlertCandidate): boolean =>
+    uploaded === true &&
+    eventIds.includes(event.id) &&
+    Date.parse(event.ingestedAt) - Date.parse(lastSeen) > UNTOLD_AFTER_MS;
 
   /** Detect on events that left the buffer, in the order given, and write their alerts. */
   async function evaluate(items: readonly Buffered[], counts: AlertCounts): Promise<void> {
