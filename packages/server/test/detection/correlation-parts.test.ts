@@ -201,10 +201,38 @@ describe('the agenda', () => {
   });
 });
 
+describe('a sum of what comes long after something newer (S80)', () => {
+  it('is apart from the one of now, and begins again from what is older still', () => {
+    const DAY = 24 * 60 * MINUTE;
+    const state = windows({ type: 'value_sum', condition: { gte: 100, field: 'bytes' } });
+    const fired: number[] = [];
+    const add = (time: number, bytes: string) => {
+      for (const firing of state.add(match(time, 'ana', bytes), 9 * DAY)) fired.push(firing.time);
+    };
+    add(9 * DAY, '60');
+    for (const day of [5, 2]) {
+      // Of each day 60 is not enough, and with 40 more it is.
+      add(day * DAY, '60');
+      expect(fired).toEqual([]);
+      add(day * DAY + MINUTE, '40');
+      expect(fired.splice(0)).toEqual([day * DAY + MINUTE]);
+    }
+    add(9 * DAY + 1, '39');
+    expect(fired).toEqual([]);
+    add(9 * DAY + 2, '1');
+    expect(fired).toEqual([9 * DAY + 2]);
+    // The one that fired is still of now: what is older does not take its place.
+    add(DAY, '60');
+    add(9 * DAY + 3, '60');
+    add(DAY + MINUTE, '40');
+    expect(fired).toEqual([9 * DAY + 2, DAY + MINUTE]);
+  });
+});
+
 describe('many matches of one group', () => {
   it('are joined, and leave the sum at most a five hundredth of the timespan late', () => {
-    const state = windows({ type: 'value_sum', condition: { gte: 1e12, field: 'bytes' } });
-    expect(state).toBeInstanceOf(TallyState);
+    const { rule } = windows({ type: 'value_sum', condition: { gte: 1e12, field: 'bytes' } });
+    const state = new TallyState(rule);
     const timespan = 10 * MINUTE;
     for (let time = 1; time <= 3 * timespan; time += 50) state.add(match(time));
     const [group] = state.export() as Array<{ steps: { matches: number; sum: number }[] }>;
@@ -341,5 +369,7 @@ it('a group keeps a thousand matches one by one', () => {
   const state = windows({ type: 'event_count', condition: { gte: MAX_KEPT } });
   for (let i = 1; i < MAX_KEPT; i += 1) expect(state.add(match(i))).toEqual([]);
   expect(state.add(match(MAX_KEPT))).toHaveLength(1);
-  expect(state.groupCount).toBe(0);
+  // It begins again: as many more are needed for the next one.
+  for (let i = 1; i < MAX_KEPT; i += 1) expect(state.add(match(MAX_KEPT + i))).toEqual([]);
+  expect(state.add(match(2 * MAX_KEPT))).toHaveLength(1);
 });

@@ -150,9 +150,9 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
   /** The windows of the correlations that there are now, as they were saved, and how many. */
   function place(saved: EngineSnapshot['correlations']): number {
     const byId = new Map([...states.values()].map((state) => [state.rule.meta.id, state]));
-    const found = saved.flatMap(({ id, fingerprint, groups }) => {
+    const found = saved.flatMap(({ id, fingerprint, groups, past }) => {
       const state = byId.get(id);
-      return state && isStateOf(state.rule, fingerprint) ? [state.read(groups)] : [];
+      return state && isStateOf(state.rule, fingerprint) ? [state.read(groups, past)] : [];
     });
     // All of them could be read, so from here nothing fails.
     for (const state of states.values()) state.clear();
@@ -164,11 +164,15 @@ export function createEngine(initial: RuleSet, options: EngineOptions = {}): Det
   const save = (): EngineSnapshot['correlations'] =>
     [...states.values()]
       .filter((state) => state.groupCount > 0)
-      .map((state) => ({
-        id: state.rule.meta.id,
-        fingerprint: correlationFingerprint(state.rule),
-        groups: state.export(),
-      }));
+      .map((state) => {
+        const past = state.exportPast?.() ?? [];
+        return {
+          id: state.rule.meta.id,
+          fingerprint: correlationFingerprint(state.rule),
+          groups: state.export(),
+          ...(past.length > 0 && { past }),
+        };
+      });
 
   function advance(time: number, out: AlertCandidate[]): void {
     if (watermark === null || time > watermark) {

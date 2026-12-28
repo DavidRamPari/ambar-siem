@@ -24,7 +24,7 @@ import {
   readMatch,
   type CorrelationFiring,
   type CorrelationMatch,
-  type CorrelationWindows,
+  type SlidingWindows,
 } from './state.js';
 
 /** How many matches of a group are kept one by one. */
@@ -39,8 +39,11 @@ const groupsSchema = z.array(
     newest: timeSchema,
     /** The detector's clock when the group last took one. */
     seen: timeSchema,
-    /** Oldest first: when the newest of its matches was, how many they are and their sum. */
-    steps: z.array(z.object({ time: timeSchema, matches: z.number(), sum: z.number() })).min(1),
+    /**
+     * Oldest first: when the newest of its matches was, how many they are and their sum. None
+     * since it fired, until it takes the next one.
+     */
+    steps: z.array(z.object({ time: timeSchema, matches: z.number(), sum: z.number() })),
     /** The newest matches, for the events of the alert. */
     last: z.array(z.object({ time: timeSchema, events: z.array(eventRefSchema) })),
   }),
@@ -62,7 +65,7 @@ function join(steps: readonly Step[], partMs: number): Step[] {
   return joined;
 }
 
-export class TallyState implements CorrelationWindows {
+export class TallyState implements SlidingWindows {
   readonly rule: CompiledCorrelation;
   readonly nextEnd = Number.POSITIVE_INFINITY;
   private readonly groups = new Map<string, Group>();
@@ -79,7 +82,7 @@ export class TallyState implements CorrelationWindows {
     return null;
   }
 
-  add(match: CorrelationMatch, clock: number = match.time): readonly CorrelationFiring[] {
+  add(match: CorrelationMatch, clock: number = match.time): readonly CorrelationFiring[] | null {
     const { rule } = this;
     const { time, times = 1, events } = match;
     const said = readMatch(rule, match);
@@ -95,8 +98,8 @@ export class TallyState implements CorrelationWindows {
       group = { values: said.group, newest: time, seen: clock, steps: [], last: [] };
       this.groups.set(key, group);
     }
-    if (time < group.newest - LATE_TOLERANCE_MS) return NONE;
-    group.newest = Math.max(group.newest, time);
+    if (time < group.newest - LATE_TOLERANCE_MS) return null;
+    group.newest = group.steps.length === 0 ? time : Math.max(group.newest, time);
     group.seen = Math.max(group.seen, clock, time);
     const start = group.newest - rule.timespanMs;
     if (time < start) return NONE;
@@ -118,6 +121,7 @@ export class TallyState implements CorrelationWindows {
     const total = group.steps.reduce((all, step) => all + (sums ? step.sum : step.matches), 0);
     if (!meets(rule.limits, total)) return NONE;
     this.groups.delete(key);
+    this.groups.set(key, { ...group, steps: [], last: [] });
     const inside = group.last.filter((one) => one.time >= start).flatMap((one) => one.events);
     return [firingOf(rule, group.values, newestEvents(inside), group.newest)];
   }
@@ -130,6 +134,11 @@ export class TallyState implements CorrelationWindows {
 
   clear(): void {
     this.groups.clear();
+  }
+
+  forget(match: CorrelationMatch): void {
+    const said = readMatch(this.rule, match);
+    if (said !== null) this.groups.delete(keyOf(said.group));
   }
 
   export(): Group[] {
