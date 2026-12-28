@@ -10,8 +10,9 @@
  * looked at it (unseen review, R10).
  *
  * The lines of `recorded/ubuntu-24.04-separator.log` are what sudo 1.9.15p5 and shadow 4.13 wrote
- * through rsyslog 8.2312 on Ubuntu 24.04.5, with nothing changed. The last two are of
- * OpenSSH 9.6p1, which wrote the character of a name in octal.
+ * through rsyslog 8.2312 on Ubuntu 24.04.5, with a placeholder for the name of the machine and
+ * nothing else changed. The last two are of OpenSSH 9.6p1, which wrote the character of a name
+ * in octal.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,7 +34,7 @@ const written = linesOf('ubuntu-24.04-separator.log');
 const parsers = createParserRegistry();
 const context = (source: IngestContext['source']): IngestContext => ({
   source,
-  host: 'vm',
+  host: 'host01',
   receivedAt: new Date('2026-12-28T04:00:00Z'),
   timezone: 'America/Lima',
 });
@@ -91,7 +92,7 @@ describe('a line with a line separator in what somebody chose', () => {
     expect(written).toHaveLength(18);
     expect(written.filter((line) => line.includes(SEPARATOR))).toHaveLength(14);
     // sshd does not write it: a name with it is in octal.
-    expect(written.at(-2)).toContain('Invalid user bad\\342\\200\\250user from 127.0.0.1');
+    expect(written.at(-2)).toContain('Invalid user admin\\342\\200\\250 from 127.0.0.1');
   });
 
   it('is what the same line is with a letter in its place', () => {
@@ -113,7 +114,7 @@ describe('a line with a line separator in what somebody chose', () => {
     expect(of(`COMMAND=/usr/bin/id a${SEPARATOR}b`)).toMatchObject({
       action: 'sudo_command',
       user: 'root',
-      fields: { 'sudo.command': `/usr/bin/id a${SEPARATOR}b`, 'sudo.target_user': 'ana' },
+      fields: { 'sudo.command': `/usr/bin/id a${SEPARATOR}b`, 'sudo.target_user': 'user01' },
     });
     expect(of(`PWD=/tmp/dir${SEPARATOR}x`)).toMatchObject({
       action: 'sudo_command',
@@ -121,17 +122,17 @@ describe('a line with a line separator in what somebody chose', () => {
     });
     expect(of(`user NOT in sudoers ; PWD=/tmp ; USER=root ; COMMAND=/usr/bin/id x`)).toMatchObject({
       action: 'sudo_not_in_sudoers',
-      user: 'ana',
+      user: 'user01',
       fields: { 'sudo.command': `/usr/bin/id x${SEPARATOR}y` },
     });
     expect(of('new user: name=')).toMatchObject({
       action: 'user_created',
-      user: `eva${SEPARATOR}x`,
-      fields: { 'user.home': `/home/eva${SEPARATOR}x` },
+      user: `user09${SEPARATOR}x`,
+      fields: { 'user.home': `/home/user09${SEPARATOR}x` },
     });
     expect(of('added by root to group sudo')).toMatchObject({
       action: 'user_added_to_group',
-      user: `eva${SEPARATOR}x`,
+      user: `user09${SEPARATOR}x`,
     });
   });
 });
