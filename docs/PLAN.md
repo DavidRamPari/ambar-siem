@@ -85,6 +85,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S75 | The rules of the web, on what a web server writes | S1, S25, S68 | done (PR #127) |
 | S76 | The rules of Windows and Linux, on what comes from one | S13, S15, S75 | done (PR #129) |
 | S77 | The same attack, with another method or behind a long line | S70, S75 | done (PR #130) |
+| S78 | What gets in the way on the first day | S54, S65, S67 | done (PR #131) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2150,3 +2151,27 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No gate drops.
 
 **Not in S77.** What is in the body of a request.
+
+## S78 — What gets in the way on the first day
+
+**Depends on.** S54 and S67, which give the steps of each machine, S65, which has the collector, and the review of both ([decisions/S78.md](decisions/S78.md)).
+
+**Owns.** `deploy/`, what is of the steps in `packages/shared/src/hosts.ts`, `packages/server/src/shippers/fluent-bit.ts`, `packages/collector/src/managed.ts`, `packages/web/src/features/hosts/`, and `docs/decisions/S78.md`.
+
+**Goal.** Whoever installs Ámbar with the guide and nothing else is not stopped by it, and it does not change what they had.
+
+**Build.**
+
+1. The images are built again only when the code of the folder is another one.
+2. A service, a file and a folder that are only of Ámbar in each machine.
+3. The panel says which device cannot be heard and which address is Docker's.
+4. A log or a folder that is not there does not stop the others nor fill the log with errors.
+5. What stays in a Windows, and how to turn it off.
+
+**Acceptance.**
+
+- A setting is changed and syslog is turned on without a way out to the Internet.
+- Another Fluent Bit goes on through the steps and through the ones that take Ámbar out, and its files are the same.
+- A machine that was connected with 0.4.3 sends each thing once after it is added again.
+
+**Not in S78.** Anything new.
