@@ -36,7 +36,7 @@ A rule applies to an event when, for one of the event's `logsources`, every key 
 - Field names match without regard to ASCII case (since S11), because shippers rename keys: a rule's `CommandLine` finds an event key `commandline`. A key with the rule's exact spelling wins; otherwise the one that sorts first among those that differ only in case (capitals before small letters), whatever the order of the event's keys. Only A to Z fold. The same holds for `fieldref`, `group-by` and `condition.field`, and for `npm run rules:lint`. A missing field never matches a non-null value; `null` matches a missing, null or empty field.
 - A field can have several values, when a log says the same thing in two ways or several things in one text. What a rule asks for has to hold for one of them ([Rules for no product](#rules-for-no-product)).
 - Keyword lists (values without a field) are case-insensitive substring searches of the raw `message`.
-- Of a field, the first 32,767 characters are matched, as many as Windows takes in a command, and of the line itself 8,192. An event with something cut has `log.flags: truncated`.
+- Of a field, the first 32,767 characters are matched, as many as Windows takes in a command, and of the line itself 8,192, or as many as of a field when the line is only text (S77). An event with something cut has `log.flags: truncated`.
 
 ### Modifiers
 

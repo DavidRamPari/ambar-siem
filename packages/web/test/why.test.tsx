@@ -75,6 +75,19 @@ describe('why an alert was triggered', () => {
     expect(marks(container)).toEqual([' -p help']);
   });
 
+  it('says what the event has when it only counts as what the rule asks for (S77)', () => {
+    const post = sigma({
+      ...{ field: 'cs-method', kind: 'counts-as', wanted: ['GET'], encoding: null },
+      said: [{ text: 'POST', hit: false }],
+    });
+    const { container, unmount } = show(post);
+    expect(screen.getByRole('listitem')).toHaveTextContent('cs-method counts as GETPOST');
+    expect(marks(container)).toEqual([]);
+    unmount();
+    show(post, 'es');
+    expect(screen.getByRole('listitem')).toHaveTextContent('cs-method vale como GETPOST');
+  });
+
   it('says it in Spanish', () => {
     show(GIT, 'es');
     expect(screen.getByRole('heading', { name: 'Por qué se disparó' })).toBeInTheDocument();

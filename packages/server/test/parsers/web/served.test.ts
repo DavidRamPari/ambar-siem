@@ -233,3 +233,14 @@ describe('a method that is not a word of letters', () => {
     }
   });
 });
+
+describe('a user that is empty', () => {
+  it('is no user, as Apache writes it (S77)', () => {
+    // `curl -u ':x'`: a user with no letters, which Apache writes as two quotes.
+    const line = (user: string) =>
+      `127.0.0.1 - ${user} [27/Dec/2026:19:17:06 -0500] "GET / HTTP/1.1" 401 381 "-" "curl/8.5.0"`;
+    expect(read('apache_access', line('""'))).not.toHaveProperty('user');
+    expect(read('apache_access', line('""')).fields).not.toHaveProperty('cs-username');
+    expect(read('apache_access', line('ana')).user).toBe('ana');
+  });
+});
