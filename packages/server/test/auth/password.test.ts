@@ -1,7 +1,13 @@
 import argon2 from 'argon2';
 import { describe, expect, it } from 'vitest';
 import { parseArgon2idHash } from '../../src/auth/phc.js';
-import { hashPassword, isDevPassword, verifyPassword } from '../../src/auth/password.js';
+import {
+  createPasswordWork,
+  hashPassword,
+  isDevPassword,
+  MAX_CONCURRENT_PASSWORD_CHECKS,
+  verifyPassword,
+} from '../../src/auth/password.js';
 import { DEV_ADMIN_PASSWORD, DEV_ADMIN_PASSWORD_HASH } from '../../src/config.js';
 
 describe('password hashing', () => {
@@ -41,5 +47,24 @@ describe('password hashing', () => {
     ['trailing text', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdA$aGFzaA extra'],
   ])('rejects %s as a PHC argon2id hash', (_label, hash) => {
     expect(parseArgon2idHash(hash)).toBeUndefined();
+  });
+});
+
+describe('the passwords that are checked at once (promises review)', () => {
+  // README.md and docs/SECURITY.md say that at most 4 run at once, since each one holds 64 MiB,
+  // and that the next one is answered 503 with `Retry-After: 1`. No test said so.
+  it('are four, and the fifth is told to come back in a second', async () => {
+    expect(MAX_CONCURRENT_PASSWORD_CHECKS).toBe(4);
+    const work = createPasswordWork();
+    const hash = await hashPassword('a long passphrase');
+    const four = [1, 2, 3, 4].map(() => work.verify(hash, 'a long passphrase'));
+    const fifth = work.verify(hash, 'a long passphrase');
+    await expect(fifth).rejects.toMatchObject({ status: 503, headers: { 'Retry-After': '1' } });
+    expect(await Promise.all(four)).toEqual([true, true, true, true]);
+    // Each one gives its place back when it ends.
+    await expect(work.verify(hash, 'another one')).resolves.toBe(false);
+    expect(await Promise.all([1, 2, 3, 4].map(() => work.hash('a long passphrase')))).toHaveLength(
+      4,
+    );
   });
 });
