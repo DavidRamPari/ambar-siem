@@ -2,8 +2,9 @@
  * End-to-end detection (PLAN S4, ARCHITECTURE §13): loggen's `--small` sample → the real
  * pipeline (parsers, PostgreSQL event store, detector with persisted rule flags, PostgreSQL
  * alert sink) → alerts in a throwaway schema, compared with the ground truth. Every
- * scenario must raise each of its expected alerts; background traffic alone may raise at
- * most two `high` or `critical` alerts. At the end, one scenario becomes a case (S33), with
+ * scenario must raise each of its expected alerts, and background traffic alone raises no
+ * `high` or `critical` alert, which is what README.md and docs/DETECTION.md say; the plan of
+ * S4 let two through (promises review). At the end, one scenario becomes a case (S33), with
  * something to do and an address that another program blocks (S36).
  */
 import { join } from 'node:path';
@@ -33,9 +34,6 @@ import { replayFiles, type ReplayResult } from '../../src/pipeline/replay.js';
 import { createRuleCatalog } from '../../src/pipeline/rule-catalog.js';
 import { createTestApp } from '../helpers/app.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
-
-/** At most this many high/critical alerts may come from background traffic (PLAN S4). */
-const MAX_BACKGROUND_HIGH = 2;
 
 /**
  * What names a stored event's line: the line itself, which parsers store as `message`; for
@@ -125,7 +123,7 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
     expect(detected).toBe(sample.groundTruth.scenarios.length);
   });
 
-  it(`raises at most ${MAX_BACKGROUND_HIGH} high or critical alerts from background traffic`, async () => {
+  it('raises no high or critical alert from background traffic', async () => {
     // Map each stored event back to its line, and so to its scenario.
     const scenarioOf = new Map<string, string | null>();
     for (const line of sample.lines) scenarioOf.set(evidenceOf(line), line.scenario);
@@ -147,7 +145,7 @@ describe('end-to-end detection: loggen --small through the pipeline and PostgreS
     );
     report(`${background.length} high/critical alerts from background traffic`);
     const titles = background.map((row) => row.rule_title).join(', ');
-    expect(background.length, titles).toBeLessThanOrEqual(MAX_BACKGROUND_HIGH);
+    expect(background.length, titles).toBe(0);
   });
 
   describe('the alerts under who they are about (S28)', () => {
