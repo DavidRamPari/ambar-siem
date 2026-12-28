@@ -84,7 +84,7 @@ With an exception for the address of the scanner, the second nmap raised nothing
 - **It calls nobody.** The server ran in production for 33 minutes with every connection that it opened written down (`strace`), and took events and raised alerts at its start. It connected to its database and to nothing else.
 - **The tests that the documents name.** The 137 of the column "Tested in" of the threat model are there, and so are the ones that ARCHITECTURE, DESIGN, DETECTION, SECURITY and the READMEs name. The titles that DETECTION and the threat model quote are titles of tests.
 - **The demo.** 203,653 events, none rejected, 71 alerts by the same levels as the README, 24 of 24 scenarios, three times.
-- **The tests.** "More than 6,000 tests in more than 300 files, in some twenty minutes with two cores": 7,547 in 374 files, in 16 minutes, and 20 with the lint, the types and the build.
+- **The tests.** "More than 6,000 tests in more than 300 files, in some twenty minutes with two cores": more than 7,500 in more than 370 files, in some 17 minutes, and 20 with the lint, the types and the build.
 - **The counts of rules** in the README, its Spanish version and DETECTION, which tests already held.
 
 ## For David to decide
