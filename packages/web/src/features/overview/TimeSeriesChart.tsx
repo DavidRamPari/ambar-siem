@@ -1,7 +1,7 @@
 import type { Bucket } from '@centinela/shared';
 import { clsx } from 'clsx';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
-import { useFormat } from '../../lib/format';
+import { needsItsYear, useFormat } from '../../lib/format';
 import { chartYWidth, countTicks, maxCount } from './axis';
 
 interface TimeSeriesChartProps {
@@ -56,8 +56,11 @@ export function TimeSeriesChart({
   const text = say ?? ((value: number) => format.number(value));
   // A day is told by its noon: when the clocks change, some days begin an hour before midnight.
   const noon = (iso: string) => new Date(Date.parse(iso) + 12 * 60 * 60 * 1000).toISOString();
-  const tick = (iso: string) =>
-    bucket === '1d' ? (format.shortDateTime(noon(iso)).split(',')[0] ?? iso) : format.time(iso);
+  const [first] = data;
+  const years = first !== undefined && needsItsYear(first.t);
+  const day = (iso: string) =>
+    years ? format.date(iso) : (format.shortDateTime(iso).split(',')[0] ?? iso);
+  const tick = (iso: string) => (bucket === '1d' ? day(noon(iso)) : format.time(iso));
   const whole = (iso: string) => (bucket === '1d' ? format.date(noon(iso)) : format.dateTime(iso));
   const points = data.map((point) => ({ ...point }));
   const ticks = countTicks(maxCount(data));
