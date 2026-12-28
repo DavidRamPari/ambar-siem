@@ -11,9 +11,10 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 **Qué sale de tu red.** Nada que no pidas. Ámbar no llama a nadie por su cuenta, ni para contar quién lo usa ni para buscar versiones nuevas. Sale lo que tú configures:
 
 - los avisos, a donde digas. Llevan títulos y nombres de máquinas, y no las líneas de los registros;
-- el resumen de un caso escrito por una IA, que viene apagado.
+- el resumen de un caso escrito por una IA, que viene apagado;
+- aquello a lo que lo conectes: Microsoft 365, el proveedor con el que entran las personas, o un programa que hace lo que una persona aprobó. En [A dónde sale](INSTALL.es.md#a-dónde-sale) están todos.
 
-El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cada vez que traes una versión nueva, cambias uno de sus ajustes o enciendes o apagas syslog ([a dónde sale](INSTALL.es.md#a-dónde-sale)).
+El día que lo instalas, su máquina descarga lo que hace falta de Docker Hub y de npm. Les vuelve a preguntar cada vez que traes una versión nueva, cambias uno de sus ajustes o enciendes o apagas syslog.
 
 **Qué cambia.** Nada por sí solo. No bloquea ni borra. Solo le pide algo a otro equipo, como bloquear una dirección en el firewall, si tú agregas esa acción y una persona la aprueba cada vez.
 

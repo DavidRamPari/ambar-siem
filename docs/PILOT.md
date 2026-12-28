@@ -11,9 +11,10 @@ For whoever looks after the machines of a small organization and wants to know w
 **What leaves your network.** Nothing that you do not ask for. Ámbar calls nobody by itself, neither to count who uses it nor to look for new versions. What leaves is what you set up:
 
 - the notifications, to where you say. They have titles and names of machines, and not the lines of the logs;
-- the summary of a case written by an AI, which comes turned off.
+- the summary of a case written by an AI, which comes turned off;
+- what you connect it to: Microsoft 365, the provider that people sign in with, or a program that does what a person approved. [Where it goes](INSTALL.md#where-it-goes) has every one.
 
-On the day that you install it, its machine downloads what it needs from Docker Hub and npm. It asks them again each time that you bring a new version, change one of its settings or turn syslog on or off ([where it goes](INSTALL.md#where-it-goes)).
+On the day that you install it, its machine downloads what it needs from Docker Hub and npm. It asks them again each time that you bring a new version, change one of its settings or turn syslog on or off.
 
 **What it changes.** Nothing by itself. It does not block and it does not delete. It only asks another device for something, such as blocking an address in the firewall, if you add that action and a person approves it each time.
 
