@@ -74,6 +74,19 @@ export function withoutNul(value: string): string {
   return value.includes('\u0000') ? value.replaceAll('\u0000', '\uFFFD') : value;
 }
 
+/** Any half of a surrogate pair, alone or not. Most texts have none, and are not looked at twice. */
+const HALF_OF_A_PAIR = /[\uD800-\uDFFF]/;
+
+/**
+ * A text as PostgreSQL keeps it: without the NUL character and without half a surrogate pair,
+ * which it refuses in `jsonb`. JSON writes both as escapes (`\u0000`, `\ud800`), so a parser that
+ * reads a line of JSON makes them out of a line that has neither (unseen review, R08).
+ */
+export function storable(value: string): string {
+  const text = withoutNul(value);
+  return HALF_OF_A_PAIR.test(text) ? toWellFormed(text) : text;
+}
+
 /** Cut a string to `max` characters without leaving half a surrogate pair. */
 export function truncate(value: string, max: number = MAX_FIELD_LENGTH): string {
   return value.length > max ? toWellFormed(value.slice(0, max)) : value;
@@ -162,11 +175,11 @@ export interface EventDraft {
  */
 export function buildEvent(draft: EventDraft): ParseResult {
   // Whatever a parser did with its line, nothing of the event has what the database refuses.
-  const host = truncate(withoutNul(draft.host), 255);
+  const host = truncate(storable(draft.host), 255);
   const user =
     draft.user === undefined || draft.user === ''
       ? undefined
-      : truncate(withoutNul(draft.user), MAX_USER_LENGTH);
+      : truncate(storable(draft.user), MAX_USER_LENGTH);
   const fields: Record<string, FieldValue> = {
     'event.action': draft.action,
     'event.outcome': draft.outcome,
@@ -180,7 +193,7 @@ export function buildEvent(draft: EventDraft): ParseResult {
   let cut = false;
   for (const [key, value] of Object.entries(draft.fields)) {
     if (typeof value === 'string') {
-      const kept = truncate(withoutNul(value));
+      const kept = truncate(storable(value));
       length += kept.length;
       cut ||= kept.length < value.length;
       fields[key] = kept;
@@ -204,7 +217,7 @@ export function buildEvent(draft: EventDraft): ParseResult {
       ...(user === undefined ? {} : { user }),
       ...(draft.srcIp === undefined ? {} : { srcIp: draft.srcIp }),
       ...(draft.srcPort === undefined ? {} : { srcPort: draft.srcPort }),
-      message: truncate(withoutNul(draft.message), MAX_MESSAGE_LENGTH),
+      message: truncate(storable(draft.message), MAX_MESSAGE_LENGTH),
       fields,
     },
   };
