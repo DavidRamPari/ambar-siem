@@ -84,8 +84,8 @@
         "description": "DNS Server event 770 for a plugin DLL loaded from a local temp folder",
         "event": {
           "EventID": 770,
-          "Provider_Name": "Microsoft-Windows-DNSServer",
-          "Channel": "Microsoft-Windows-DNSServer/Audit",
+          "Provider_Name": "Microsoft-Windows-DNS-Server-Service",
+          "Channel": "DNS Server",
           "Computer": "DC-02.andes.example.com",
           "Message": "Plugin DLL C:\\Windows\\Temp\\dnsplug.dll loaded by the DNS server."
         }

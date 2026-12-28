@@ -13,8 +13,8 @@
  * Event data keys become fields as Windows names them, without spaces (`New Value` →
  * `NewValue`); `UserData` children are added as data. From the envelope, `EventID`,
  * `Provider_Name` and `Computer` are added under their Sigma names, `Channel` when the
- * data has none (event 104 names the cleared log in its own `Channel`), and
- * `event.code`, `event.provider` and `winlog.channel` keep the envelope for
+ * data has none (event 104 names the cleared log in its own `Channel`), `Level` and `Keywords`
+ * as Windows writes them, which a few rules ask for (S76), and `event.code`, `event.provider` and `winlog.channel` keep the envelope for
  * `db/logsources.ts`.
  */
 import type { FieldValue, LogSource, Outcome } from '@centinela/shared';
@@ -56,6 +56,12 @@ interface WindowsRecord {
   times: string[];
   /** The audit result the envelope's keywords state, if any. */
   audit: Outcome | undefined;
+  /** `2` is an error, `3` a warning and `4` information. */
+  level: number | undefined;
+  /** The mask, `0x8010000000000000`. */
+  keywords: string | undefined;
+  /** The event as the Event Viewer says it, when who sent it wrote that too. */
+  message?: string | undefined;
   fields: Record<string, FieldValue>;
 }
 
@@ -88,6 +94,21 @@ export function auditOfNames(names: readonly string[] | undefined): Outcome | un
   return undefined;
 }
 
+/** The mask that Windows writes for an audit result, when only its name came. */
+function maskOf(audit: Outcome | undefined): string | undefined {
+  if (audit === 'failure') return '0x8010000000000000';
+  return audit === 'success' ? '0x8020000000000000' : undefined;
+}
+
+/** The number of each level that Winlogbeat names. */
+const LEVELS: ReadonlyMap<string, number> = new Map([
+  ['critical', 1],
+  ['error', 2],
+  ['warning', 3],
+  ['information', 4],
+  ['verbose', 5],
+]);
+
 function present(times: Array<string | undefined>): string[] {
   return times.filter((t): t is string => t !== undefined);
 }
@@ -106,6 +127,8 @@ function readNested(value: Record<string, unknown>, label: string): WindowsRecor
     computer: stringOf(System.Computer),
     times: present([textOf(fields, 'UtcTime'), System.TimeCreated?.['#attributes']?.SystemTime]),
     audit: auditOfMask(System.Keywords),
+    level: System.Level,
+    keywords: stringOf(System.Keywords),
     fields,
   };
 }
@@ -114,7 +137,7 @@ function readFlat(value: Record<string, unknown>, label: string): WindowsRecord 
   const envelope = flatEnvelopeSchema.safeParse(value);
   if (!envelope.success) return `not a ${label} event (EventID missing or invalid)`;
   const fields = dataFields(dataSchema.parse(value));
-  const { EventID, Computer, TimeCreated, ProviderName, Channel, Keywords } = envelope.data;
+  const { EventID, Computer, TimeCreated, ProviderName, Channel, Keywords, Level } = envelope.data;
   return {
     eventId: EventID,
     provider: stringOf(ProviderName),
@@ -122,6 +145,8 @@ function readFlat(value: Record<string, unknown>, label: string): WindowsRecord 
     computer: stringOf(Computer),
     times: present([textOf(fields, 'UtcTime'), TimeCreated]),
     audit: auditOfMask(Keywords),
+    level: Level,
+    keywords: stringOf(Keywords),
     fields,
   };
 }
@@ -135,7 +160,7 @@ function readFlat(value: Record<string, unknown>, label: string): WindowsRecord 
 function readFluentBit(value: Record<string, unknown>, label: string): WindowsRecord | string {
   const parsed = fluentBitEventSchema.safeParse(value);
   if (!parsed.success) return `not a ${label} event (EventID or EventData missing or invalid)`;
-  const { EventID, Computer, TimeCreated, ProviderName, Channel, Keywords } = parsed.data;
+  const { EventID, Computer, TimeCreated, ProviderName, Channel, Keywords, Level } = parsed.data;
   const { EventData, StringInserts } = parsed.data;
   const fields = dataFields(EventData ?? (StringInserts && { Data: StringInserts }));
   return {
@@ -145,6 +170,9 @@ function readFluentBit(value: Record<string, unknown>, label: string): WindowsRe
     computer: stringOf(Computer),
     times: present([textOf(fields, 'UtcTime'), TimeCreated]),
     audit: auditOfMask(Keywords),
+    level: Level,
+    keywords: stringOf(Keywords),
+    message: stringOf(value.Message),
     fields,
   };
 }
@@ -161,6 +189,9 @@ function readWinlogbeat(value: Record<string, unknown>, label: string): WindowsR
     computer: stringOf(winlog.computer_name),
     times: present([textOf(fields, 'UtcTime'), parsed.data['@timestamp'], winlog.time_created]),
     audit: auditOfNames(winlog.keywords),
+    level: LEVELS.get(parsed.data.log?.level?.toLowerCase() ?? ''),
+    keywords: maskOf(auditOfNames(winlog.keywords)),
+    message: stringOf(value.message),
     fields,
   };
 }
@@ -259,10 +290,11 @@ export function parseWindowsEvent(
     srcPort = parts.srcPort;
   }
 
-  // The rules for the Application log look for a text anywhere in the data, which they call `Data`,
-  // and since Windows 10 some of its events give each value a name.
+  // The rules for the Application log look for a text anywhere in the data, which they call `Data`
+  // or `Message`, and since Windows 10 some of its events give each value a name.
   if (logsources.some(({ service }) => service === 'application')) {
     fields.Data ??= wholeData(record.fields);
+    fields.Message ??= record.message ?? fields.Data;
   }
 
   // The envelope's values win over data keys of the same name, except `Channel` (above).
@@ -270,6 +302,11 @@ export function parseWindowsEvent(
   if (record.provider !== undefined) fields.Provider_Name = record.provider;
   if (record.channel !== undefined) fields.Channel ??= record.channel;
   if (record.computer !== undefined) fields.Computer ??= record.computer;
+  // In all of Sysmon's they are the same.
+  if (family !== 'sysmon') {
+    if (record.level !== undefined) fields.Level = record.level;
+    if (record.keywords !== undefined) fields.Keywords = record.keywords;
+  }
   Object.assign(fields, {
     'event.code': String(record.eventId),
     'event.provider': record.provider,

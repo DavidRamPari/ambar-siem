@@ -140,6 +140,17 @@ function winlogbeat(
   });
 }
 
+/**
+ * What came from Winlogbeat, to be compared with the nested form of the same event: without its
+ * line, and with the level of the Security log, a 0 that Windows and Winlogbeat show as
+ * `information`.
+ */
+const asNested = (event: Event): Event => ({
+  ...event,
+  message: '',
+  fields: event.fields.Level === 4 ? { ...event.fields, Level: 0 } : event.fields,
+});
+
 const FAILED_LOGON = {
   SubjectUserSid: 'S-1-0-0',
   SubjectUserName: '-',
@@ -197,7 +208,7 @@ describe('windows_event: the three shapes', () => {
       const fromNested = parse(nestedLine);
       const fromWinlogbeat = parse(winlogbeatLine);
       expect(fromWinlogbeat.message).toBe(winlogbeatLine);
-      expect({ ...fromWinlogbeat, message: '' }).toEqual({ ...fromNested, message: '' });
+      expect(asNested(fromWinlogbeat)).toEqual({ ...fromNested, message: '' });
     }
   });
 
@@ -222,6 +233,7 @@ describe('windows_event: the three shapes', () => {
       Channel: 'Security',
       ProviderName: SECURITY.provider,
       TimeCreated: '2026-10-22T02:14:07.512Z',
+      Level: 0,
       Keywords: '0x8010000000000000',
       ...FAILED_LOGON,
     });
@@ -231,7 +243,6 @@ describe('windows_event: the three shapes', () => {
       ...fromNested.fields,
       ProviderName: SECURITY.provider,
       TimeCreated: '2026-10-22T02:14:07.512Z',
-      Keywords: '0x8010000000000000',
     });
     expect(fromFlat.outcome).toBe('failure');
   });
@@ -576,7 +587,7 @@ describe('windows_event: Security log', () => {
     const fromWinlogbeat = parse(
       winlogbeat(1102, null, { provider: 'Microsoft-Windows-Eventlog', userData: flatUserData }),
     );
-    expect({ ...fromWinlogbeat, message: '' }).toEqual({ ...event, message: '' });
+    expect(asNested(fromWinlogbeat)).toEqual({ ...event, message: '' });
   });
 
   it("reads another provider's Security event ID as `other`", () => {
@@ -780,7 +791,7 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
     [23, 'file_delete', ['file_delete']],
     [24, 'clipboard_change', ['clipboard_capture']],
     [25, 'process_tampering', ['process_tampering']],
-    [26, 'file_delete_detected', ['file_delete_detected']],
+    [26, 'file_delete_detected', ['file_delete_detected', 'file_delete']],
     [27, 'file_block_executable', ['file_block_executable']],
     [28, 'file_block_shredding', ['file_block_shredding']],
     [29, 'file_executable_detected', ['file_executable_detected']],
@@ -920,6 +931,61 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
     ]);
   });
 
+  it('knows a channel as Windows calls it and as the taxonomy does (S76)', () => {
+    // As `wevtutil el` lists them in Windows 11, but for the two of a DNS server.
+    const channels = [
+      ['Microsoft-Windows-DNS-Client/Operational', 'dns-client'],
+      ['Microsoft-Windows-DNS Client Events/Operational', 'dns-client'],
+      ['Microsoft-Windows-Security-Mitigations/KernelMode', 'security-mitigations'],
+      ['Microsoft-Windows-Security-Mitigations/UserMode', 'security-mitigations'],
+      ['Microsoft-Windows-Security-Mitigations/User Mode', 'security-mitigations'],
+      ['Microsoft-Windows-AppXDeploymentServer/Operational', 'appxdeployment-server'],
+      ['Microsoft-Windows-AppXDeployment-Server/Operational', 'appxdeployment-server'],
+      ['Microsoft-Windows-VHDMP-Operational', 'vhdmp'],
+      ['Microsoft-Windows-Hyper-V-Worker-Admin', 'hyper-v-worker'],
+      ['Microsoft-Windows-Kernel-EventTracing/Admin', 'kernel-event-tracing'],
+      ['Microsoft-Windows-DNSServer/Audit', 'dns-server-audit'],
+      ['Microsoft-Windows-DNS-Server/Audit', 'dns-server-audit'],
+    ] as const;
+    for (const [channel, service] of channels) {
+      const event = parse(nested(1, {}, { provider: 'Any', channel }));
+      expect(event.logsources, channel).toEqual([{ product: 'windows', service }]);
+      expect(logsourcesFor(event.source, event.action, event.fields)).toEqual(event.logsources);
+    }
+  });
+
+  it('keeps the level and the keywords of the envelope, which some rules ask for (S76)', () => {
+    const keywords = '0x8010000000000000';
+    const failed = nested(4673, { Service: 'LsaRegisterLogonProcess()' }, { keywords });
+    expect(parse(failed).fields).toMatchObject({ Level: 0, Keywords: keywords });
+    // One that is not a level says nothing, and the event is read all the same.
+    for (const [level, kept] of [
+      ['2', 2],
+      ['"2"', 2],
+      ['"Error"', undefined],
+      ['-1', undefined],
+      ['{}', undefined],
+    ] as const) {
+      const line = failed.replace('"Level":0', `"Level":${level}`);
+      expect(parse(line).fields.Level, level).toBe(kept);
+    }
+    // In every event of Sysmon they are the same.
+    const start = parse(nested(1, { Image: 'C:\\a.exe' }, SYSMON));
+    expect(start.fields).not.toHaveProperty('Level');
+    expect(start.fields).not.toHaveProperty('Keywords');
+  });
+
+  it('is deleted for a rule, whether Sysmon kept a copy of the file or not (S76)', () => {
+    const data = { Image: 'C:\\a.exe', TargetFilename: 'C:\\inetpub\\logs\\u_ex261220.log' };
+    const categories = [23, 26].map((id) =>
+      parse(nested(id, data, SYSMON)).logsources.map(({ category }) => category),
+    );
+    expect(categories).toEqual([
+      ['file_delete', undefined],
+      ['file_delete_detected', 'file_delete', undefined],
+    ]);
+  });
+
   it('reads data without names as Windows wrote it, whoever read the log (S73)', () => {
     const path = 'C:\\Program Files\\Google\\Update\\1.3.33.23\\GoogleUpdateHelper.msi';
     const values = [path, '2128', '(NULL)', ''];
@@ -953,6 +1019,12 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
       '#text': value,
     }));
     expect(parse(nested(1000, { Data: list }, from)).fields).toMatchObject({ ...said, Data: text });
+    // The rules look for the same in `Message`: its text, or its data when only that came (S76).
+    expect(parse(nested(1000, said, from)).fields.Message).toBe(text);
+    const sent = fluentBit(1000, said, from);
+    const whole = 'Faulting application name: MsMpEng.exe, version: 4.18';
+    const message = JSON.stringify({ ...(JSON.parse(sent) as object), Message: whole });
+    expect(parse(message).fields).toMatchObject({ Data: text, Message: whole });
     // The other logs have only their names.
     expect(parse(nested(7045, { ServiceName: 'x' }, { channel: 'System' })).fields.Data).toBe(
       undefined,

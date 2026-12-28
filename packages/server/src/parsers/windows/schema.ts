@@ -43,6 +43,18 @@ export const eventIdSchema = z.union([
 export const dataSchema = z.record(z.string(), z.unknown());
 export type EventDataRecord = z.infer<typeof dataSchema>;
 
+/** `2` is an error. A number in most exports and a text in some; anything else says nothing. */
+const levelSchema = z
+  .union([
+    z.number().int().min(0).max(255),
+    z
+      .string()
+      .regex(/^\d{1,3}$/)
+      .transform(Number),
+  ])
+  .optional()
+  .catch(undefined);
+
 const attributesOf = <T extends z.ZodType>(attributes: T) =>
   z.object({ '#attributes': attributes.optional() }).optional();
 
@@ -53,6 +65,7 @@ export const nestedEventSchema = z.object({
       EventID: eventIdSchema,
       Channel: z.string().optional(),
       Computer: z.string().optional(),
+      Level: levelSchema,
       /** A bit mask in hexadecimal: `0x8010000000000000` is an audit failure. */
       Keywords: z.string().optional(),
       TimeCreated: attributesOf(z.object({ SystemTime: z.string().optional() })),
@@ -71,6 +84,7 @@ export const flatEnvelopeSchema = z.object({
   TimeCreated: z.string().optional(),
   ProviderName: z.string().optional(),
   Channel: z.string().optional(),
+  Level: levelSchema,
   Keywords: z.string().optional(),
 });
 export type FlatEnvelope = z.infer<typeof flatEnvelopeSchema>;
@@ -81,6 +95,11 @@ export type FlatEnvelope = z.infer<typeof flatEnvelopeSchema>;
  */
 export const winlogbeatEventSchema = z.object({
   '@timestamp': z.string().optional(),
+  /** The name of the level, in small letters. A level of 0 is `information` too. */
+  log: z
+    .object({ level: z.string().optional().catch(undefined) })
+    .optional()
+    .catch(undefined),
   winlog: z.object({
     event_id: eventIdSchema,
     channel: z.string().optional(),
