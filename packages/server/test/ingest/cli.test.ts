@@ -81,6 +81,7 @@ describe('ingest CLI options', () => {
         durationMs: 500,
         pending: 0,
         late: 0,
+        period: null,
       },
       false,
     );

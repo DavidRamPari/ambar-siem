@@ -35,6 +35,20 @@ Body: `text/plain`: One event in each line; or `application/x-ndjson`: One JSON 
 
 Answers `200`: [IngestSummary](#ingestsummary).
 
+### `POST /api/ingest/recognize`
+
+Which log the first lines of a file are of. Nothing is stored.
+
+For analysts.
+
+| In the query | What it is | |
+| --- | --- | --- |
+| `name` (optional) | text (255 characters at most) |  |
+
+Body: `text/plain`: The first lines, 256 KB at most.
+
+Answers `200`: [RecognizedLog](#recognizedlog).
+
 ## What is sent and answered
 
 ### IngestSummary
@@ -51,6 +65,7 @@ Answers `200`: [IngestSummary](#ingestsummary).
 | `durationMs` | number |  |
 | `pending` | number | Accepted events that had not been evaluated when the answer was written (`ack=stored`). |
 | `late` | number | Accepted events that arrived behind events already evaluated. |
+| `period` | object or `null` | When the first and the last of the accepted events were, by their own time; none, null. |
 
 ### Problem
 
@@ -63,3 +78,14 @@ Answers `200`: [IngestSummary](#ingestsummary).
 | `errors` (optional) | list of object |  |
 | `errors[].path` | text |  |
 | `errors[].message` | text |  |
+
+### RecognizedLog
+
+Which log a file is, by its first lines.
+
+| Field | What it is | |
+| --- | --- | --- |
+| `source` | `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald`, `m365_audit` or `null` | Null when nobody reads half of them. |
+| `lines` | number | How many lines were looked at. |
+| `read` | number | How many of them are of that log. |
+| `from` | time or `null` | When the first of those was, to send the oldest file first; without one, null. |

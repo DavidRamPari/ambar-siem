@@ -245,6 +245,65 @@
     }
    }
   },
+  "/ingest/recognize": {
+   "post": {
+    "operationId": "postIngestRecognize",
+    "tags": [
+     "Ingest"
+    ],
+    "summary": "Which log the first lines of a file are of. Nothing is stored",
+    "x-who": "analyst",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 255
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "text/plain": {
+       "schema": {
+        "type": "string",
+        "description": "The first lines, 256 KB at most"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "What was asked for",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecognizedLog"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "What went wrong",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/events": {
    "get": {
     "operationId": "getEvents",
@@ -16184,6 +16243,33 @@
       "minimum": 0,
       "maximum": 9007199254740991,
       "description": "Accepted events that arrived behind events already evaluated."
+     },
+     "period": {
+      "default": null,
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "from": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "to": {
+          "type": "string",
+          "format": "date-time"
+         }
+        },
+        "required": [
+         "from",
+         "to"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the first and the last of the accepted events were, by their own time; none, null."
      }
     },
     "required": [
@@ -16194,7 +16280,8 @@
      "alertsUpdated",
      "durationMs",
      "pending",
-     "late"
+     "late",
+     "period"
     ],
     "additionalProperties": false
    },
@@ -18047,6 +18134,54 @@
      "year",
      "not"
     ]
+   },
+   "RecognizedLog": {
+    "description": "Which log a file is, by its first lines.",
+    "type": "object",
+    "properties": {
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SourceType"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null when nobody reads half of them."
+     },
+     "lines": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "How many lines were looked at."
+     },
+     "read": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "How many of them are of that log."
+     },
+     "from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the first of those was, to send the oldest file first; without one, null."
+     }
+    },
+    "required": [
+     "source",
+     "lines",
+     "read",
+     "from"
+    ],
+    "additionalProperties": false
    },
    "RecordAcceptBody": {
     "description": "`POST /api/audit/accept`: what was found is known, and why it is so.",

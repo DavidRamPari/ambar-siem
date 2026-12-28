@@ -604,6 +604,7 @@ export function createOrchestrator(
     newest: number | undefined;
     /** Newest event time accepted in the call (for the stream's last signal). */
     newestEventTime: number | undefined;
+    oldestEventTime: number | undefined;
     /** What the accepted events are for the rules (S29). */
     arrivals: Set<string>;
     /** The hosts and users of the accepted events (S28). */
@@ -709,6 +710,9 @@ export function createOrchestrator(
       if (state.newestEventTime === undefined || eventTime > state.newestEventTime) {
         state.newestEventTime = eventTime;
       }
+      if (state.oldestEventTime === undefined || eventTime < state.oldestEventTime) {
+        state.oldestEventTime = eventTime;
+      }
       for (const key of detector.arrivals?.(item.event.logsources) ?? []) state.arrivals.add(key);
       if (directory) state.names.add(item.event);
     }
@@ -736,6 +740,7 @@ export function createOrchestrator(
       durationMs: 0,
       pending: 0,
       late: 0,
+      period: null,
     };
     callNumber += 1;
     const state: CallState = {
@@ -743,6 +748,7 @@ export function createOrchestrator(
       streamId: null,
       newest: undefined,
       newestEventTime: undefined,
+      oldestEventTime: undefined,
       arrivals: new Set(),
       names: new SeenNames(ctx.host),
       // Whoever uploads a file is told in the answer, and is not a machine that sends.
@@ -822,6 +828,12 @@ export function createOrchestrator(
       await directory?.note(state.names, ctx.receivedAt);
     } catch (err) {
       options.onBackgroundError?.(err, 'entity-directory');
+    }
+    if (state.oldestEventTime !== undefined && state.newestEventTime !== undefined) {
+      summary.period = {
+        from: new Date(state.oldestEventTime).toISOString(),
+        to: new Date(state.newestEventTime).toISOString(),
+      };
     }
     summary.durationMs = Math.round((performance.now() - started) * 100) / 100;
     return summary;
