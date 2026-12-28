@@ -1,0 +1,1 @@
+import{U as e}from"./client-DO6YM6r5.js";var t=e=>`/cases/${e}/report`,n=e=>`/reports?week=${e}`,r=t=>e.safeParse(t.get(`week`)).data;export{r as n,n as r,t};

@@ -1,0 +1,1 @@
+import"./client-DO6YM6r5.js";import{at as e}from"./index-DaOL_Ls6.js";var t=e=>`/cases/${e}`,n=({name:e,username:t})=>e===``?t:e;function r(t,n=({ruleTitle:e})=>e){let[r]=t.toSorted((t,n)=>e(n.level)-e(t.level));return r===void 0?``:(r.host!==null&&t.every(({host:e})=>e===r.host)?`${n(r)} (${r.host})`:n(r)).replace(/[\p{Cc}\p{Cf}]+/gu,` `).slice(0,200)}export{n,r,t};
