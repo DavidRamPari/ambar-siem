@@ -84,7 +84,7 @@ This is to try it on your computer, with invented data. To put it in an organiza
 You need Node.js 22.22 or later ([`.nvmrc`](.nvmrc)) and Docker with Compose v2: Docker Desktop on macOS or on Windows (run the commands in a WSL 2 terminal with Docker Desktop's WSL integration on), or Docker Engine on Linux. Ports 5432, 3000 and 8080 must be free on 127.0.0.1.
 
 ```bash
-git clone https://github.com/DavidRamPari/ambar-siem.git && cd ambar-siem
+git clone --branch stable https://github.com/DavidRamPari/ambar-siem.git && cd ambar-siem
 npm ci                                 # install the workspaces
 docker compose up -d --build --wait    # PostgreSQL, API and dashboard; returns once they are healthy
 npm run demo                           # three days of demo logs through the detection pipeline

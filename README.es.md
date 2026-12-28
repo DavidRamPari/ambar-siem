@@ -84,7 +84,7 @@ Esto es para probarlo en tu computadora, con datos inventados. Para ponerlo en u
 Necesitas Node.js 22.22 o posterior ([`.nvmrc`](.nvmrc)) y Docker con Compose v2: Docker Desktop en macOS o en Windows (ejecuta los comandos en una terminal de WSL 2 con la integración de WSL de Docker Desktop activada), o Docker Engine en Linux. Los puertos 5432, 3000 y 8080 deben estar libres en 127.0.0.1.
 
 ```bash
-git clone https://github.com/DavidRamPari/ambar-siem.git && cd ambar-siem
+git clone --branch stable https://github.com/DavidRamPari/ambar-siem.git && cd ambar-siem
 npm ci                                 # instala los workspaces
 docker compose up -d --build --wait    # PostgreSQL, API y panel; termina cuando están sanos
 npm run demo                           # tres días de logs de demostración por el pipeline de detección
