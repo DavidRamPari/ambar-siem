@@ -21,6 +21,8 @@ On the day that you install it, its machine downloads what it needs from Docker 
 
 **What it needs.** A Linux machine with 2 cores, 4 GB of memory and 40 GB free, which can be a virtual one, and an administrator's permission in the ones that you are going to connect. Five to ten are enough to begin with: the server that is reached from the Internet, the domain controller if there is one, the firewall, and two or three computers of people.
 
+**An idea before all of that.** With [Ámbar on your own computer](../README.md#quick-start), drop in **Ingest** the logs that you are allowed to read, of a Linux server or of a website, and see what it finds. Nothing is installed or changed on that machine.
+
 ## The two weeks
 
 | Day | What | How long |

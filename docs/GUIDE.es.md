@@ -89,6 +89,8 @@ A un lado están los valores que más se repiten. Toca **+** para quedarte con u
 
 Los eventos más viejos que lo que se guarda están en el archivo, si hay uno. Cuando una búsqueda pide uno de esos días, la página lo dice y ofrece traerlo de vuelta.
 
+**Una máquina que no envía.** Si hay que revisar una que no está conectada, copia sus logs y suéltalos en **Ingesta**, varios a la vez y también los comprimidos. Ámbar reconoce cuál es cada uno, los pasa por las mismas reglas, y al final lleva a sus alertas y a sus eventos. Ahí mismo dice de dónde sacarlos. No subas dos veces el mismo archivo: sus eventos quedarían dos veces.
+
 ## Trabajar un caso
 
 ![Un caso](screenshots/guide/case-es.png)

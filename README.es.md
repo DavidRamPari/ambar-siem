@@ -106,6 +106,7 @@ Sign in as admin / centinela-dev (development credentials).
 Abre <http://localhost:8080> e inicia sesión como `admin` con la contraseña `centinela-dev`. El idioma del panel se cambia en la barra lateral (Preferencias). Los datos terminan en la hora actual: elige **Últimos 7 días** para ver todos los escenarios. `--wait` solo termina cuando PostgreSQL y el servidor están sanos (con las migraciones aplicadas), así que nada compite con el arranque de la base de datos.
 
 - Si ejecutas la demostración otra vez, se niega a cargar una segunda copia. Para empezar de nuevo, borra la base de datos con `docker compose down -v` y repite los dos últimos comandos.
+- Para ver qué encuentra en logs tuyos, abre **Ingesta** y suéltalos ahí: un `auth.log`, el log de accesos de un servidor web, también rotados y comprimidos. En la máquina de donde salen no se instala nada.
 - Para ver llegar una alerta en vivo, deja el panel abierto y envía doce inicios de sesión SSH fallidos seguidos de uno exitoso desde la misma dirección:
 
   ```bash
