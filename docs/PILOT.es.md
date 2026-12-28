@@ -6,7 +6,7 @@ Para quien cuida las máquinas de una organización pequeña y quiere saber si �
 
 ## Antes de empezar
 
-**Qué ve.** Quién entra a cada máquina y desde dónde, qué programas se abren y con qué órdenes, qué falla, y lo que anotan tu servidor web y tu firewall. No ve lo que hay dentro de los archivos ni de los correos, ni la contraseña que alguien escribe al entrar. La que se escribe donde no va sí queda: dentro de una orden, porque Linux y Windows anotan la orden entera, y en el lugar del usuario, porque anotan el nombre que no pudo entrar.
+**Qué ve.** Quién entra a cada máquina y desde dónde, qué programas se abren y con qué órdenes, qué falla, y lo que anotan tu servidor web y tu firewall. De un Windows, también el texto de los scripts de PowerShell que se ejecutan. De Microsoft 365, si lo conectas, lo que tiene su registro de auditoría: quién hizo qué, con el asunto de un correo y el nombre de un archivo cuando el registro los trae. No ve lo que hay dentro de ningún otro archivo ni el texto de un correo, ni la contraseña que alguien escribe al entrar. La que se escribe donde no va sí queda: dentro de una orden o de un script, porque se anotan enteros, y en el lugar del usuario, porque Linux y Windows anotan el nombre que no pudo entrar.
 
 **Qué sale de tu red.** Nada que no pidas. Ámbar no llama a nadie por su cuenta, ni para contar quién lo usa ni para buscar versiones nuevas. Sale lo que tú configures:
 
