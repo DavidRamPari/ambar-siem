@@ -141,6 +141,8 @@ Centinela's correlation rules:
 | `centinela-vpn-bruteforce-success` | `temporal_ordered` | that, then that account gets into the VPN within an hour (S64) | high |
 | `centinela-firewall-admin-bruteforce` | `event_count` | 10 or more failed administrator sign-ins, or blocks after them, from one IP to one firewall within 10 minutes (S64) | high |
 | `centinela-firewall-admin-bruteforce-success` | `temporal_ordered` | that, then an administrator who gets in from that IP within 30 minutes (S64) | critical |
+| `centinela-mikrotik-admin-bruteforce-success` | `temporal_ordered` | the same brute force, then an administrator who gets into a MikroTik from that IP within 30 minutes (S66) | critical |
+| `centinela-mikrotik-vpn-bruteforce-success` | `temporal_ordered` | 10 or more failures of one account in the VPN, then that account gets into the VPN of a MikroTik within an hour (S66) | high |
 
 ## Live events: order, late events and restarts
 
