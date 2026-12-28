@@ -173,6 +173,17 @@ export function auditFieldAliases(
   return aliases;
 }
 
+/**
+ * Windows fills the name of some logon processes with spaces (`NtLmSsp `, `Advapi  `), which no
+ * rule writes (S73).
+ */
+export function logonProcessName(
+  fields: Readonly<Record<string, FieldValue>>,
+): Record<string, FieldValue> {
+  const name = fields.LogonProcessName;
+  return typeof name === 'string' ? { LogonProcessName: name.trimEnd() } : {};
+}
+
 interface Account {
   name: string | undefined;
   domain: string | undefined;
