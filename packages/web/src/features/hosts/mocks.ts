@@ -174,7 +174,7 @@ let unread = initialUnread();
 let authority: HostCreated['authority'] = null;
 let devices: Device[] = [];
 type Collector = Omit<DeviceList['collector'], 'lastSeenAt'>;
-const WORKING: Collector = { on: true, working: true, port: 514, refused: [] };
+const WORKING: Collector = { on: true, working: true, port: 514, refused: [], unheard: [] };
 let collector = WORKING;
 
 export function resetHostsMock(): void {

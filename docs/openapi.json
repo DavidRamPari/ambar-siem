@@ -11711,6 +11711,13 @@
       "items": {
        "$ref": "#/components/schemas/RefusedAddressInput"
       }
+     },
+     "unheard": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/HostName"
+      }
      }
     },
     "required": [
@@ -13970,6 +13977,14 @@
          "description": "Who else sent something in the last hour, the last ones first. A firewall has many addresses, and the one that it sends from may not be the one that somebody wrote."
         },
         "description": "Who else sent something in the last hour, the last ones first. A firewall has many addresses, and the one that it sends from may not be the one that somebody wrote."
+       },
+       "unheard": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "description": "The devices that it cannot listen to, as one of IPv6 in a machine that has none."
+        },
+        "description": "The devices that it cannot listen to, as one of IPv6 in a machine that has none."
        }
       },
       "required": [
@@ -13977,7 +13992,8 @@
        "working",
        "lastSeenAt",
        "port",
-       "refused"
+       "refused",
+       "unheard"
       ],
       "additionalProperties": false
      }
@@ -18472,6 +18488,10 @@
      },
      "lastSeenAt": {
       "$ref": "#/components/schemas/UtcTimestamp"
+     },
+     "docker": {
+      "type": "boolean",
+      "description": "It is Docker, in the machine of the collector, and no device: what comes over IPv6 and what that machine sends to itself arrives from its address, so nobody can say whose it was."
      }
     },
     "required": [
@@ -18490,6 +18510,10 @@
      },
      "lastSeenAt": {
       "$ref": "#/components/schemas/UtcTimestamp"
+     },
+     "docker": {
+      "type": "boolean",
+      "description": "It is Docker, in the machine of the collector, and no device: what comes over IPv6 and what that machine sends to itself arrives from its address, so nobody can say whose it was."
      }
     },
     "required": [

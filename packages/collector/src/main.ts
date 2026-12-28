@@ -10,7 +10,7 @@
 import { createCollector } from './collector.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createLogger, type Logger, type LogLevel } from './log.js';
-import { createManagedCollector, managedEnvSchema } from './managed.js';
+import { createManagedCollector, dockerAddress, managedEnvSchema } from './managed.js';
 
 const LEVELS: readonly LogLevel[] = ['debug', 'info', 'warn', 'error'];
 
@@ -39,6 +39,7 @@ function fromEnvironment(log: Logger): Runs {
     token: env.COLLECTOR_TOKEN,
     spool: env.COLLECTOR_SPOOL,
     port: env.COLLECTOR_PORT,
+    dockerAddress: dockerAddress(),
     log,
   });
   return { start: () => collector.start(), stop: () => collector.stop() };

@@ -520,7 +520,7 @@ describe('each thing that goes wrong is said', () => {
     await health.sampleOnce();
     expect(await said()).toEqual([{ code: 'collector_away', since: start }]);
     expect((await signsNow(db.pool, now())).map(({ sign }) => sign)).toEqual(['collector_away']);
-    collector.heard([]);
+    collector.heard({ refused: [] });
     expect(await said()).toEqual([]);
     // Whoever starts it again is not a problem, and an installation without one has none.
     const last = now().toISOString();

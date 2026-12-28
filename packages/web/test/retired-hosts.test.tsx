@@ -181,7 +181,14 @@ describe('retiring a host', () => {
       http.get('/api/devices', () =>
         HttpResponse.json({
           items: [],
-          collector: { on: true, working: true, lastSeenAt: null, port: 514, refused: [] },
+          collector: {
+            on: true,
+            working: true,
+            lastSeenAt: null,
+            port: 514,
+            refused: [],
+            unheard: [],
+          },
         }),
       ),
     );
