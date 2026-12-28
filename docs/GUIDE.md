@@ -89,7 +89,7 @@ At the side are the values that are repeated the most. Press **+** to keep one, 
 
 Events that are older than what is kept are in the archive, if there is one. When a search asks for one of those days, the page says so and offers to bring it back.
 
-**A machine that does not send.** To look into one that is not connected, copy its logs and drop them in **Ingest**, several at once and also the compressed ones. Ámbar recognizes which one each is, takes them through the same rules, and at the end it leads to their alerts and their events. The page itself says where to find them. Do not upload the same file twice: its events would be there twice.
+**A machine that does not send.** To look into one that is not connected, copy its logs and drop them in **Ingest**, several at once and also the compressed ones. The event logs of Windows go as they are, in `.evtx`, and so does the table that Microsoft 365 exports. Ámbar recognizes which one each is, takes them through the same rules, and at the end it leads to their alerts and their events. The page itself says where to find them. Do not upload the same file twice: its events would be there twice.
 
 ## Work on a case
 
