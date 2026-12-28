@@ -43,19 +43,104 @@ export function valueText(value: string | number | boolean): string {
   return text.length > MAX_MATCH_LENGTH ? text.slice(0, MAX_MATCH_LENGTH) : text;
 }
 
+/** The sources whose line is always the JSON of an event, as a shipper or a server writes it. */
+const JSON_LINES: ReadonlySet<SourceType> = new Set([
+  'windows_event',
+  'sysmon',
+  'm365_audit',
+  'caddy_access',
+]);
+const BEGINS_AS_JSON = /^\s*\{/;
+const BACKSLASH = 92;
+const LETTER_U = 117;
+
+/** What JSON writes after a backslash for one character, by the code of what it writes. */
+const SHORT_ESCAPES: ReadonlyMap<number, string> = new Map([
+  [34, '"'],
+  [BACKSLASH, '\\'],
+  [47, '/'],
+  [98, '\b'],
+  [102, '\f'],
+  [110, '\n'],
+  [114, '\r'],
+  [116, '\t'],
+]);
+
+/** The value of a hexadecimal digit, or -1. */
+function hexOf(code: number): number {
+  if (code >= 48 && code <= 57) return code - 48;
+  const lower = code | 32;
+  return lower >= 97 && lower <= 102 ? lower - 87 : -1;
+}
+
+/** The character that `\uXXXX` stands for when its four digits begin at `at`, or undefined. */
+function numbered(line: string, at: number): string | undefined {
+  let code = 0;
+  for (let i = at; i < at + 4; i += 1) {
+    const digit = i < line.length ? hexOf(line.charCodeAt(i)) : -1;
+    if (digit === -1) return undefined;
+    code = code * 16 + digit;
+  }
+  return String.fromCharCode(code);
+}
+
+/**
+ * A line of JSON as it says things, and not as JSON writes them: `\"` is a quote, `\\` one
+ * backslash and `\u003c` a `<`. Each escape is read once, from the left, so a backslash that is
+ * escaped does not begin another one. What is not an escape of JSON stays as it is.
+ */
+export function withoutJsonEscapes(line: string): string {
+  let at = line.indexOf('\\');
+  if (at === -1) return line;
+  let said = '';
+  let from = 0;
+  while (at !== -1) {
+    const next = line.charCodeAt(at + 1);
+    const read = next === LETTER_U ? numbered(line, at + 2) : SHORT_ESCAPES.get(next);
+    if (read === undefined) {
+      at = line.indexOf('\\', at + 1);
+      continue;
+    }
+    said += line.slice(from, at) + read;
+    from = at + (next === LETTER_U ? 6 : 2);
+    at = line.indexOf('\\', from);
+  }
+  return said + line.slice(from);
+}
+
+/**
+ * The line of an event as it says things, when the line is JSON. A shipper writes an event of
+ * Windows as JSON, and Caddy and Traefik write their requests so: a quote is `\"` there, a
+ * backslash is two, a letter that is not of English is `\u00f1`, and Traefik writes `<`, `>` and
+ * `&` by their numbers. A word that has one of those was never in the line as it was written, so a
+ * script in an address raised an alert through nginx and none through Traefik.
+ *
+ * Traefik can write text too, and its text begins like JSON when it trusts what somebody says of
+ * their address. So of its lines the one that came stays first, and what was in it is still found.
+ */
+function lineAsSaid({ message, source }: MatchableEvent): string {
+  if (source === undefined) return message;
+  if (JSON_LINES.has(source)) return withoutJsonEscapes(message);
+  if (source !== 'traefik_access' || !BEGINS_AS_JSON.test(message)) return message;
+  const said = withoutJsonEscapes(message);
+  return said === message ? message : `${message}\n${said}`;
+}
+
 /**
  * What an event says in no field that a rule names: its line. When only the beginning of the line
  * is kept, also what the fields say, each thing once. In the log of a web server the address comes
  * first and the user agent last, and whoever writes the first decides what is past the cut (S70).
  */
-function lineOf({ message, fields }: MatchableEvent): string {
-  if (message.length < MAX_MESSAGE_LENGTH) return message;
+function lineOf(event: MatchableEvent): string {
+  const { message, fields } = event;
+  const line = lineAsSaid(event);
+  if (message.length < MAX_MESSAGE_LENGTH) return line;
   // By name: PostgreSQL gives the fields back in an order of its own.
   const said = Object.keys(fields)
     .sort()
     .map((name) => fields[name])
     .filter((value) => typeof value === 'string');
-  return [message, ...new Set(said)].join('\n');
+  return [line, ...new Set(said)].join('\n');
 }
 
 let slots = new Map<string, number>();
