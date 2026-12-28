@@ -20,6 +20,11 @@ function halfEscape(text: string, at: number): boolean {
   return at !== -1 && text.length - at < (text[at + 1] === 'u' ? 6 : 2);
 }
 
+/** JSON has four of them. Whoever writes the line can put any other there. */
+const BLANK = /\s/;
+/** What a number or a word ends at. */
+const ENDS_WORD = /[,}\]\s]/;
+
 /**
  * The JSON of a text that was cut, closed where the cut fell: the values that came whole stay,
  * and of a text that it fell in, what came. A number, a name or a word that it fell in is left
@@ -34,8 +39,9 @@ export function closeJson(text: string): string {
   /** Whether the next text is the name of something. */
   let naming = false;
   let i = 0;
+  // Every way through this goes at least one character on.
   while (i < text.length) {
-    const c = text[i];
+    const c = text[i] ?? '';
     if (c === '"') {
       let escape = -1;
       i += 1;
@@ -64,11 +70,12 @@ export function closeJson(text: string): string {
     } else if (c === ',') {
       naming = open.at(-1) === '}';
       i += 1;
-    } else if (c === ':' || c === ' ' || c === '\t') {
+    } else if (c === ':' || BLANK.test(c)) {
       i += 1;
     } else {
       // A number, `true`, `false` or `null`.
-      while (i < text.length && !/[,}\]\s]/.test(text[i] ?? '')) i += 1;
+      do i += 1;
+      while (i < text.length && !ENDS_WORD.test(text[i] ?? ''));
       if (i < text.length) whole = i;
     }
   }

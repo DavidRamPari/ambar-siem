@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { closeJson, MAX_JSON_LINE_LENGTH, readJsonLine } from '../../src/parsers/json-line.js';
 import { caddyAccessParser } from '../../src/parsers/web/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
@@ -63,8 +64,30 @@ describe('a JSON line that was cut', () => {
     }
   });
 
+  it('ends, whatever is where a space can be', () => {
+    // Nothing in this thread can stop a reading that goes on for ever, so the engine does.
+    const ending = <T>(read: () => T): T =>
+      runInNewContext('read()', { read }, { timeout: 60_000 }) as T;
+    const places = (c: string) => [`{${c}`, `{"a":${c}`, `{"a"${c}:1,"b":[1${c},{"c":2${c}`];
+    ending(() => {
+      for (let code = 0; code <= 0xffff; code += 1) {
+        for (const line of places(String.fromCharCode(code))) readJsonLine(line);
+      }
+    });
+    // The ends of the lines of Windows are spaces in JSON, and what came before the cut is there.
+    for (const c of [' ', '\t', '\r', '\n', '\r\n']) {
+      const [first, second, third] = places(c).map((line) => ending(() => readJsonLine(line)));
+      expect(first).toEqual({ value: {}, cut: true });
+      expect(second).toEqual({ value: {}, cut: true });
+      expect(third).toEqual({ value: { a: 1, b: [1, { c: 2 }] }, cut: true });
+    }
+    // The others are not JSON, and neither is what has one in the middle.
+    expect(ending(() => readJsonLine('{"a":1\u00a0,"b":"x'))).toBeUndefined();
+    expect(ending(() => readJsonLine('{\f"a":1}'))).toBeUndefined();
+  });
+
   it('takes as long as its length says', () => {
-    for (const piece of ['{"a":', '[', '\\', '"', '{', ']', '1 ', ',"']) {
+    for (const piece of ['{"a":', '[', '\\', '"', '{', ']', '1 ', ',"', '\r', '1\f']) {
       const long = `{"a":"${piece.repeat(Math.floor(MAX_JSON_LINE_LENGTH / piece.length))}`;
       const started = performance.now();
       try {
