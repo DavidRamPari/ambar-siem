@@ -143,7 +143,17 @@ describe('Apache', () => {
     expect(only(events, 'cs-user-agent', 'barra y comillas \\\\\\"').fields['cs-referer']).toBe(
       'https://a.example/\\"x\\" \\"y\\\\',
     );
-    expect(events.filter((event) => event.action === 'http_malformed')).toHaveLength(3);
+    // What it refused: what a TLS client says first, and an address with a space.
+    expect(events.filter((event) => event.action === 'http_malformed')).toHaveLength(2);
+    // It answered the one without a version, which is of HTTP/0.9 and a request (unseen review).
+    const old = events.filter((event) => event.fields['cs-version'] === undefined);
+    expect(
+      old.map(({ action, outcome, fields }) => [action, outcome, fields['url.original']]),
+    ).toEqual([
+      ['http_malformed', 'failure', undefined],
+      ['http_malformed', 'failure', undefined],
+      ['http_request', 'success', '/'],
+    ]);
   });
 
   it('has neither a referer nor a user agent for HTTPS, as Red Hat has it', () => {
