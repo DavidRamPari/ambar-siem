@@ -95,17 +95,23 @@ function folded(text: string): string {
   let bare = false;
   for (const part of text.split('/')) {
     const last = kept.at(-1);
-    const at = last === undefined ? -1 : nameEnd(last);
-    const folder = last?.slice(at + 1);
-    if (bare || part !== '..' || folder === undefined || /^\.{0,2}$/.test(folder)) {
+    if (part !== '..' || bare || last === undefined) {
       kept.push(part);
       stuck.push(bare);
       bare = false;
+      continue;
+    }
+    // Looked at only when it goes, or stays for good: a long one with a thousand folders that
+    // come and go after it is not read a thousand times.
+    const at = nameEnd(last);
+    if (/^\.{0,2}$/.test(last.slice(at + 1))) {
+      kept.push(part);
+      stuck.push(false);
     } else if (at === -1) {
       kept.pop();
       bare = stuck.pop() === true;
     } else {
-      kept[kept.length - 1] = last?.slice(0, at + 1) ?? '';
+      kept[kept.length - 1] = last.slice(0, at + 1);
       bare = true;
     }
   }

@@ -4,7 +4,7 @@
  * `test/detection/web-rules.test.ts` asks the rules. Here it is the readings themselves: what each
  * way of writing a space, a comment or a folder says, and what must stay as it came.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { addressOf, addressRead } from '../../../src/parsers/web/address.js';
 
 /** The readings of a query that are not what was written, each one once. */
@@ -118,27 +118,50 @@ describe('what an address says, for whoever searches', () => {
   });
 });
 
+/** How many characters are looked at one by one to read an address. */
+function looks(query: string): number {
+  const looked = vi.spyOn(String.prototype, 'charCodeAt');
+  try {
+    addressOf('/p', query);
+    return looked.mock.calls.length;
+  } finally {
+    looked.mockRestore();
+  }
+}
+
 describe('an address made to take long', () => {
   // The time is measured in the review and not here: a test must not go by how fast a machine
   // is. These are the shapes that would take the square of their length with one careless loop,
   // at the 32,767 characters that a field has at most; the whole file takes a moment.
-  const fill = (piece: string): string => piece.repeat(Math.floor(32_000 / piece.length));
-  it.each([
-    ['openings that never close', fill('/*')],
-    ['openings and then closings', `${fill('/*').slice(0, 16_000)}${fill('*/').slice(0, 16_000)}`],
-    ['comments of a line and a quote at the end', `${fill('--%20a%20')}'`],
-    ['comments of a line with no new line', fill('--%20a')],
-    ['words after a #', fill('%23a')],
-    ['folders gone into and left', `f=${fill('a/../')}`],
+  const fill = (piece: string, size: number): string =>
+    piece.repeat(Math.floor(size / piece.length));
+  const shapes: ReadonlyArray<readonly [name: string, shape: (size: number) => string]> = [
+    ['openings that never close', (size) => fill('/*', size)],
+    ['openings and then closings', (size) => fill('/*', size / 2) + fill('*/', size / 2)],
+    ['comments of a line and a quote at the end', (size) => `${fill('--%20a%20', size)}'`],
+    ['comments of a line with no new line', (size) => fill('--%20a', size)],
+    ['words after a #', (size) => fill('%23a', size)],
+    ['one long word after each of many #', (size) => fill('%23', size / 2) + fill('a', size / 2)],
+    ['folders gone into and left', (size) => `f=${fill('a/../', size)}`],
     [
       'a long name and folders gone into and left',
-      `${'a'.repeat(16_000)}=${fill('x/../').slice(0, 16_000)}`,
+      (size) => `${fill('a', size / 2)}=${fill('x/../', size / 2)}`,
     ],
-    ['parameters with a comment each', fill('a=/*x*/&')],
-    ['escapes of an escape', fill('%2525')],
-  ])('is read all the same: %s', (_name, query) => {
+    [
+      'a long value and folders gone into and left',
+      (size) => `f=${fill('a', size / 2)}${fill('/x/..', size / 2)}`,
+    ],
+    ['parameters with a comment each', (size) => fill('a=/*x*/&', size)],
+    ['escapes of an escape', (size) => fill('%2525', size)],
+  ];
+  it.each(shapes)('is read all the same: %s', (_name, shape) => {
+    const query = shape(32_000);
     const { queries } = addressOf('/p', query);
     expect(queries.length).toBeLessThanOrEqual(14);
     expect(queries[0]).toBe(query);
+  });
+
+  it.each(shapes)('is looked at twice as much when it is twice as long: %s', (_name, shape) => {
+    expect(looks(shape(4_000))).toBeLessThan(2.5 * looks(shape(2_000)) + 100);
   });
 });
