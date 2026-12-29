@@ -2921,6 +2921,7 @@
     },
     "files": {
       "title": "Files to upload",
+      "skip": "Go past the files",
       "total": "{{count}} files, {{size}}.",
       "going": "{{done}} of {{count}} files so far.",
       "unknownOnes_one": "One is not recognized: it is at the beginning.",
@@ -2939,7 +2940,7 @@
       "before": "You already uploaded one that begins the same, {{date}}. What is there already is not stored twice.",
       "otherLog": "None of its first lines is of this log. Choose another type and upload it again.",
       "useless": {
-        "unreadable": "It could not be read. If it is a folder, choose the files in it.",
+        "unreadable": "It could not be read. If it changed since you chose it, choose it again. If it is a folder, choose the files in it.",
         "empty": "It is empty.",
         "notText": "It is not text."
       }

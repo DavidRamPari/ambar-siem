@@ -15,7 +15,8 @@ const percentOf = (read: number): number => Math.round(100 * read);
 /** With more than these the list has its own scroll, or what uploads them would be far below. */
 const MANY = 7;
 
-export function FileList({ history }: { history: readonly UploadRecord[] }) {
+/** `after` is the id of what comes after the list. */
+export function FileList({ history, after }: { history: readonly UploadRecord[]; after: string }) {
   const { t } = useTranslation();
   const { files } = useUploads();
   if (files.length === 0) return null;
@@ -23,6 +24,15 @@ export function FileList({ history }: { history: readonly UploadRecord[] }) {
   return (
     <div className="flex flex-col gap-2">
       {files.length > 1 ? <AllOfThem files={files} /> : null}
+      {many ? (
+        // Each file has two controls, and a hundred of them are two hundred presses of Tab.
+        <a
+          href={`#${after}`}
+          className="sr-only focus:not-sr-only focus:self-start focus:rounded-control focus:bg-accent focus:px-3 focus:py-2 focus:font-semibold focus:text-accent-fg"
+        >
+          {t('ingest.files.skip')}
+        </a>
+      ) : null}
       <ul
         aria-label={t('ingest.files.title')}
         tabIndex={many ? 0 : undefined}

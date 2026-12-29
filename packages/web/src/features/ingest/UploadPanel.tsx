@@ -23,6 +23,9 @@ const NAMELESS: ReadonlySet<SourceType> = new Set([...WEB_LOG_SOURCES, 'm365_aud
 
 const saidSchema = uploadQuerySchema.omit({ source: true });
 
+/** What comes after the list of files, for whoever goes past it with the keyboard. */
+const AFTER_FILES = 'after-files';
+
 export function UploadPanel() {
   const { t } = useTranslation();
   const { files, phase, error, host, tz, store } = useUploads();
@@ -84,8 +87,8 @@ export function UploadPanel() {
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <p className="-mt-1 text-small text-muted">{t('ingest.upload.description')}</p>
         <Chooser over={over} disabled={!idle} onChoose={add} />
-        <FileList history={history} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FileList history={history} after={AFTER_FILES} />
+        <div id={AFTER_FILES} tabIndex={-1} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             label={t('ingest.upload.host')}
             value={host}

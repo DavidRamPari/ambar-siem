@@ -2921,6 +2921,7 @@
     },
     "files": {
       "title": "Archivos por subir",
+      "skip": "Pasar los archivos",
       "total": "{{count}} archivos, {{size}}.",
       "going": "Van {{done}} de {{count}} archivos.",
       "unknownOnes_one": "Uno no se reconoce: está al principio.",
@@ -2939,7 +2940,7 @@
       "before": "Ya subiste uno que empieza igual, {{date}}. Lo que ya está no se guarda dos veces.",
       "otherLog": "Ninguna de sus primeras líneas es de este log. Elige otro tipo y súbelo otra vez.",
       "useless": {
-        "unreadable": "No se pudo leer. Si es una carpeta, elige los archivos que tiene dentro.",
+        "unreadable": "No se pudo leer. Si cambió desde que lo elegiste, elígelo otra vez. Si es una carpeta, elige los archivos que tiene dentro.",
         "empty": "Está vacío.",
         "notText": "No es texto."
       }
