@@ -14,8 +14,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Un intento de inicio de sesión SSH falló por contraseña incorrecta, llave rechazada o usuario inexistente. Es un building block para las correlaciones de fuerza bruta y password spraying, y no genera alertas por sí solo.",
-      "what_it_detects": "Eventos sshd normalizados con event.action = ssh_login y event.outcome = failure. Incluye fallos de contraseña, de llave pública y de usuarios inválidos en hosts Linux.",
+      "summary": "Un intento de inicio de sesión SSH falló por contraseña incorrecta o usuario inexistente. Es un building block para las correlaciones de fuerza bruta y password spraying, y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos sshd normalizados con event.action = ssh_login y event.outcome = failure en hosts Linux: contraseñas incorrectas y usuarios que no existen. No cuenta las llaves que el servidor rechaza (ssh.method = publickey), porque un cliente SSH ofrece todas las que tiene, una tras otra, cada vez que alguien entra. Esas líneas, que sshd solo escribe con LogLevel VERBOSE, se ven en Eventos.",
       "why_it_matters": "Un fallo aislado casi siempre es inofensivo, pero muchos fallos desde una misma IP o contra muchos usuarios indican adivinación de credenciales (MITRE ATT&CK T1110, Brute Force). Si después hay un inicio exitoso, puede haber una cuenta comprometida.",
       "triage_steps": [
         "Identifique source.ip, user.name y host.name del evento, y revise el campo message original de sshd para conocer el tipo de fallo.",
@@ -27,10 +27,9 @@
         "Si el origen es interno, identifique el equipo y al responsable, y confirme si hay tareas automatizadas que usen esa cuenta."
       ],
       "false_positives": [
-        "Usuarios que escriben mal su contraseña o usan una llave equivocada.",
-        "Automatización, scripts o herramientas de despliegue que reintentan con una contraseña vencida o una llave revocada.",
-        "Escáneres de vulnerabilidades o monitoreo autorizados que prueban el servicio SSH.",
-        "Clientes SSH que prueban varias llaves del agente antes de llegar a la correcta."
+        "Usuarios que escriben mal su contraseña.",
+        "Automatización, scripts o herramientas de despliegue que reintentan con una contraseña vencida.",
+        "Escáneres de vulnerabilidades o monitoreo autorizados que prueban el servicio SSH."
       ],
       "response_steps": [
         "Si los fallos son aislados y tienen una explicación legítima, documente y cierre; recuerde que esta regla no alerta por sí sola.",
@@ -42,8 +41,8 @@
       "severity_rationale": "El nivel low es adecuado porque un fallo individual es común y legítimo; el riesgo real aparece solo en volumen o seguido de un éxito, lo cual cubren las correlaciones."
     },
     "en": {
-      "summary": "An SSH login attempt failed because of a wrong password, a rejected key or an invalid user. It is a building block for the brute-force and password-spraying correlations and does not alert on its own.",
-      "what_it_detects": "Normalized sshd events with event.action = ssh_login and event.outcome = failure, covering password failures, public key failures and invalid users on Linux hosts.",
+      "summary": "An SSH login attempt failed because of a wrong password or an invalid user. It is a building block for the brute-force and password-spraying correlations and does not alert on its own.",
+      "what_it_detects": "Normalized sshd events with event.action = ssh_login and event.outcome = failure on Linux hosts: wrong passwords and users that do not exist. It does not count the keys that the server refuses (ssh.method = publickey), because an SSH client offers every key that it has, one after another, each time that somebody signs in. Those lines, which sshd writes only with LogLevel VERBOSE, are in Events.",
       "why_it_matters": "One failure is almost always harmless. Many failures from one IP, or against many users, point to credential guessing (MITRE ATT&CK T1110, Brute Force). A success after them may mean a compromised account.",
       "triage_steps": [
         "Note source.ip, user.name and host.name, and read the original sshd message field to see the failure type.",
@@ -55,10 +54,9 @@
         "If the source is internal, find the machine and its owner, and confirm whether any automated job uses the account."
       ],
       "false_positives": [
-        "Users mistyping their password or using the wrong key.",
-        "Automation, scripts or deployment tools retrying with an expired password or a revoked key.",
-        "Authorized vulnerability scanners or monitoring probing the SSH service.",
-        "SSH clients offering several agent keys before the right one."
+        "Users mistyping their password.",
+        "Automation, scripts or deployment tools retrying with an expired password.",
+        "Authorized vulnerability scanners or monitoring probing the SSH service."
       ],
       "response_steps": [
         "If the failures are isolated and legitimate, document and close. Remember that this rule does not alert on its own.",

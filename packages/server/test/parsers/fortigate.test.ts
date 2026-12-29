@@ -217,6 +217,22 @@ describe('fortigate parser', () => {
       }
     });
 
+    // What a tunnel says of itself every few minutes, and each step of the two ends (S89).
+    it('has the other end and the person in every other message too', () => {
+      const statistics = (rest: string) =>
+        parse(ipsec('0101037141', 'tunnel-stats', `${rest} vpntunnel="remotos_0" duration=919`));
+      expect(statistics('user="vpn-users" xauthuser="ana" xauthgroup="vpn"')).toMatchObject({
+        action: 'firewall_event',
+        category: 'other',
+        user: 'ana',
+        srcIp: '203.0.113.81',
+      });
+      const offices = statistics('user="sucursal-norte" xauthuser="N/A" xauthgroup="N/A"');
+      expect(offices.srcIp).toBe('203.0.113.81');
+      expect(offices.user).toBeUndefined();
+      expect(offices.fields['user']).toBe('sucursal-norte');
+    });
+
     it('is a sign-in that failed when somebody gave a name, and not when two ends do not agree', () => {
       expect(parse(failed('user="vpn-users" xauthuser="soporte" xauthgroup="N/A"'))).toMatchObject({
         action: 'vpn_login',

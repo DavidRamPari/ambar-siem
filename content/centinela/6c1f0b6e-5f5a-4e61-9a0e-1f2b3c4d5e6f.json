@@ -18,7 +18,7 @@
       "what_it_detects": "Una correlación event_count sobre centinela-ssh-auth-failure (event.action ssh_login, event.outcome failure), agrupada por source.ip y host.name, que se dispara con 10 o más fallos en una ventana de 5 minutos. Una línea que rsyslog escribió como «message repeated 5 times» cuenta como cinco fallos, así que la alerta puede tener menos de diez eventos. No ve a quien va más despacio, con menos de diez fallos en cinco minutos, ni a quien reparte los intentos entre varias direcciones, porque ninguna llega a diez.",
       "why_it_matters": "Adivinar contraseñas por SSH (ATT&CK T1110.001) puede terminar en una shell interactiva en el host. Eso le da al atacante un punto de entrada para movimiento lateral, persistencia y robo de datos.",
       "triage_steps": [
-        "Abra los eventos contribuyentes en orden cronológico. Anote los usuarios atacados, el motivo de cada fallo (contraseña incorrecta, llave rechazada, usuario inválido) y la velocidad de los intentos.",
+        "Abra los eventos contribuyentes en orden cronológico. Anote los usuarios atacados, el motivo de cada fallo (contraseña incorrecta o usuario inválido) y la velocidad de los intentos.",
         "Busque un ssh_login exitoso desde la misma source.ip en el mismo host.name durante la ventana o hasta 15 minutos después. Un éxito tras los fallos es la prioridad máxima.",
         "Identifique la source.ip: si es interna o externa, quién la usa, su geolocalización y reputación, y si pertenece a un escáner, jump host o servidor de automatización conocido.",
         "Revise si la misma source.ip atacó otros hosts, u otras IP atacaron este host, en el mismo periodo. Eso indica password spraying o una campaña distribuida.",
@@ -27,7 +27,6 @@
       ],
       "false_positives": [
         "Automatización o una tarea programada que sigue reintentando con una contraseña vencida o cambiada.",
-        "Un cliente SSH mal configurado que prueba varias llaves en bucle antes de dar con la correcta o rendirse.",
         "Un escaneo de vulnerabilidades o una prueba de penetración autorizados contra el host."
       ],
       "response_steps": [
@@ -44,7 +43,7 @@
       "what_it_detects": "An event_count correlation over centinela-ssh-auth-failure (event.action ssh_login, event.outcome failure), grouped by source.ip and host.name, firing at 10 or more failures in a 5-minute window. A line that rsyslog wrote as \"message repeated 5 times\" counts as five failures, so the alert can have fewer than ten events. It does not see whoever goes slower, with fewer than ten failures in five minutes, nor whoever shares the attempts out among several addresses, since none of them gets to ten.",
       "why_it_matters": "Password guessing (ATT&CK T1110.001) against SSH can end in an interactive shell on the host. That gives the attacker a foothold for lateral movement, persistence and data theft.",
       "triage_steps": [
-        "Open the contributing events in chronological order. Note the targeted usernames, failure reasons (wrong password, rejected key, invalid user) and how fast the attempts came.",
+        "Open the contributing events in chronological order. Note the targeted usernames, failure reasons (wrong password or invalid user) and how fast the attempts came.",
         "Look for a successful ssh_login from the same source.ip on the same host.name during the window or up to 15 minutes after. A success after failures is the top priority.",
         "Identify the source.ip: internal or external, owner, geolocation, reputation, and whether it belongs to a known scanner, jump host or automation server.",
         "Check whether the same source.ip hit other hosts, or other IPs hit this host, in the same period. That points to spraying or a distributed campaign.",
@@ -53,7 +52,6 @@
       ],
       "false_positives": [
         "Automation or a scheduled job that keeps retrying with an expired or changed password.",
-        "A misconfigured SSH client looping over several keys before it finds the right one or gives up.",
         "An authorized vulnerability scan or penetration test aimed at the host."
       ],
       "response_steps": [

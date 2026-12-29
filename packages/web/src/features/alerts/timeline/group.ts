@@ -62,6 +62,7 @@ const WHAT = {
   ssh_login: 'signIn',
   windows_logon: 'signIn',
   m365_signin: 'signIn',
+  m365_signout: 'sessionClosed',
   vpn_login: 'signIn',
   firewall_login: 'signIn',
   admin_login: 'signIn',

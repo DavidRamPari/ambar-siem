@@ -89,6 +89,8 @@ function foldAscii(text: string): string {
 
 /** What Microsoft writes in `UserId` and `UserKey` when it does not name who acted. */
 const NOT_AVAILABLE = 'not available';
+/** And in the `UserId` of whoever signs out (S89). */
+const UNKNOWN = 'unknown';
 const OBJECT_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const NIL_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -101,7 +103,7 @@ const NIL_ID = '00000000-0000-0000-0000-000000000000';
 function actingUser(record: AuditRecord): string | undefined {
   const userId = textOf(record.fields, 'UserId');
   const name = userId === undefined ? NOT_AVAILABLE : foldAscii(userId);
-  if (name !== NOT_AVAILABLE) return name;
+  if (name !== NOT_AVAILABLE && name !== UNKNOWN) return name;
   const key = foldAscii(textOf(record.fields, 'UserKey') ?? '');
   return OBJECT_ID.test(key) && key !== NIL_ID ? key : undefined;
 }
@@ -164,7 +166,12 @@ export function parseM365Audit(raw: string, ctx: IngestContext): ParseResult {
   const ts = creationTimeMs(record.creationTime);
   if (ts === undefined) return reject('invalid timestamp');
 
-  const kind = classifyOperation(record.operation);
+  const own = recordFields(record);
+  const requestType = own['RequestType'];
+  const kind = classifyOperation(
+    record.operation,
+    typeof requestType === 'string' ? requestType : undefined,
+  );
   const user = actingUser(record);
   const outcome =
     kind.action === SIGNIN_ACTION
@@ -179,7 +186,6 @@ export function parseM365Audit(raw: string, ctx: IngestContext): ParseResult {
     addressOf(textOf(record.fields, 'ActorIpAddress')) ??
     addressOf(textOf(record.fields, 'ClientIPAddress'));
 
-  const own = recordFields(record);
   const forwardTo = forwardingAddresses(pairsOf(record.fields, 'Parameters'));
   const fields: Record<string, FieldValue | undefined> = {
     ...own,

@@ -10,6 +10,7 @@
  * | Operation | action | category |
  * | --- | --- | --- |
  * | `UserLoggedIn`, `UserLoginFailed` | `m365_signin` | authentication |
+ * | `UserLoggedIn` whose `RequestType` is `OAuth2:Logout` | `m365_signout` | session |
  * | `Add member to role.` / `Remove member from role.` | `m365_role_member_added` / `_removed` | iam |
  * | `Add user.`, `Update user.`, `Reset user password.` | `m365_user_created`, `m365_user_changed`, `m365_password_reset` | iam |
  * | `Disable Strong Authentication.` | `m365_mfa_disabled` | iam |
@@ -48,13 +49,21 @@ const OPERATIONS: ReadonlyMap<string, OperationKind> = new Map([
 
 const OTHER: OperationKind = { action: 'other', category: 'other' };
 
+/** Microsoft writes whoever signs out as `UserLoggedIn`, and says so only here (S89). */
+const SIGNOUT: OperationKind = { action: 'm365_signout', category: 'session' };
+const SIGNOUT_REQUEST = 'oauth2:logout';
+
 /** `Add member to role.` → `add member to role`. */
 export function operationKey(operation: string): string {
   return operation.trim().replace(/\.$/, '').trim().toLowerCase();
 }
 
-export function classifyOperation(operation: string): OperationKind {
-  return OPERATIONS.get(operationKey(operation)) ?? OTHER;
+export function classifyOperation(operation: string, requestType?: string): OperationKind {
+  const key = operationKey(operation);
+  if (key === 'userloggedin' && requestType?.trim().toLowerCase() === SIGNOUT_REQUEST) {
+    return SIGNOUT;
+  }
+  return OPERATIONS.get(key) ?? OTHER;
 }
 
 /**
@@ -79,10 +88,10 @@ export function outcomeOfStatus(status: string | undefined): Outcome {
 /**
  * The outcome of a sign-in. Microsoft's schema: for Entra ID sign-in (STS logon) records,
  * `ResultStatus` "indicates only that the HTTP operation was successful; it doesn't mean
- * the logon was successful"; the logon failed when `LogonError` holds a reason. The AADSTS
- * code, `0` for a successful sign-in, is `ErrorCode` in that schema and `ErrorNumber` in the
- * records a tenant sends (S17-T03), so both are read. `UserLoginFailed` is a failure
- * whatever the rest says.
+ * the logon was successful"; the logon failed when `LogonError` holds a reason, and `None`
+ * is not one (S89). The AADSTS code, `0` for a successful sign-in, is `ErrorCode` in that
+ * schema and `ErrorNumber` in the records a tenant sends (S17-T03), so both are read.
+ * `UserLoginFailed` is a failure whatever the rest says.
  */
 export function signinOutcome(input: {
   operation: string;
@@ -90,7 +99,8 @@ export function signinOutcome(input: {
   errorNumbers: ReadonlyArray<string | undefined>;
 }): Outcome {
   if (operationKey(input.operation) === 'userloginfailed') return 'failure';
-  if (input.logonError !== undefined) return 'failure';
+  const reason = input.logonError?.trim().toLowerCase();
+  if (reason !== undefined && reason !== 'none') return 'failure';
   const failed = input.errorNumbers.some((code) => code !== undefined && code.trim() !== '0');
   return failed ? 'failure' : 'success';
 }

@@ -96,6 +96,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S86 | The answer to a delivery that is not read to its end | S69 | done (PR #140) |
 | S87 | Where a Windows keeps the key with which it sends | S54, S78 | done (PR #142) |
 | S88 | What others recorded of a tenant, a firewall and a router | S17, S64, S66, S85 | done (PR #143) |
+| S89 | What others recorded and Ámbar read otherwise | S17, S64, S88 | done (PR #144) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2393,3 +2394,24 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Whoever tries nine names in the VPN of a FortiGate raises one alert.
 
 **Not in S88.** New rules for what else is in those records.
+
+## S89 — What others recorded and Ámbar read otherwise
+
+**Depends on.** S88, which gave Ámbar what other projects publish ([decisions/S89.md](decisions/S89.md)).
+
+**Owns.** The lines that it changes in `packages/server/src/parsers/{linux-auth-messages,fortigate/index}.ts` and `packages/server/src/parsers/m365/`, `rules/centinela/linux/ssh_auth_failure.yml`, and `docs/decisions/S89.md`.
+
+**Goal.** Each of those lines says what happened, who did it and from where.
+
+**Build.**
+
+1. A key that an SSH server refuses is read, and is not counted as a password that somebody guesses.
+2. Whoever signs out of Microsoft 365 is not a sign-in that failed.
+3. Every message about a VPN of a FortiGate has the address of the other end, and no office is a person.
+
+**Acceptance.**
+
+- An administrator with five keys who comes in three times in a minute raises no alert, and each key that was refused says whose account it was for and from where.
+- No name and no `ID` of a certificate that a client makes up puts another address in the event.
+
+**Not in S89.** A rule for one key that is tried with many accounts.

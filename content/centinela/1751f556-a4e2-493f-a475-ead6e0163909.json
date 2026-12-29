@@ -30,7 +30,6 @@
       "false_positives": [
         "Un usuario bloqueado por una contraseña antigua que luego recordó la correcta.",
         "Una automatización que reintentó con una contraseña vencida hasta que alguien actualizó la credencial.",
-        "Un cliente mal configurado que probó varias llaves antes de la correcta.",
         "Una IP de salida compartida (NAT, VPN, bastión) en la que los fallos de un atacante y el acceso de un usuario real parecen venir de un solo origen.",
         "Una prueba de penetración o auditoría de credenciales autorizada."
       ],
@@ -59,7 +58,6 @@
       "false_positives": [
         "A user locked out by an old password who then remembered the right one.",
         "Automation that kept retrying an expired password until someone updated the credential.",
-        "A misconfigured client that tried several keys before the right one.",
         "Shared egress IP (NAT, VPN, bastion) where an attacker's failures and a real user's login look like one source.",
         "Authorized penetration test or credential audit."
       ],
