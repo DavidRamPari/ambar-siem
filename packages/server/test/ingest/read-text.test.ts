@@ -4,7 +4,12 @@ import type { AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HttpError } from '../../src/http/problem.js';
-import { readText, type ReadTextOptions, type TextRead } from '../../src/ingest/read-text.js';
+import {
+  allSent,
+  readText,
+  type ReadTextOptions,
+  type TextRead,
+} from '../../src/ingest/read-text.js';
 
 const MB = 1024 * 1024;
 
@@ -144,4 +149,41 @@ describe('readText', () => {
       expect(read).toMatchObject({ status: 400 });
     },
   );
+
+  // S86. A part of it is read, and then somebody waits for the rest before they answer.
+  it.each([
+    ['ends it', false],
+    ['leaves', true],
+  ])('is over for `allSent` when whoever sends %s', async (_name, leaves) => {
+    let over = false;
+    let seen: () => void;
+    const begun = new Promise<void>((resolve) => (seen = resolve));
+    const listening = createServer((req: IncomingMessage, res) => {
+      req.once('data', () => {
+        req.resume();
+        seen();
+        void allSent(req).then(async () => {
+          over = true;
+          // Once more, when there is nothing left to wait for.
+          await allSent(req);
+          res.end();
+        });
+      });
+    });
+    server = listening;
+    await new Promise<void>((resolve) => listening.listen(0, '127.0.0.1', resolve));
+    const { port } = listening.address() as AddressInfo;
+    const client = request({ host: '127.0.0.1', port, method: 'POST' });
+    const answer = new Promise<number | undefined>((resolve) => {
+      client.on('response', (res) => resolve(res.resume().statusCode));
+      client.on('error', () => resolve(undefined));
+    });
+    client.write('uno');
+    await begun;
+    expect(over).toBe(false);
+    if (leaves) client.destroy(new Error('left'));
+    else client.end('dos');
+    expect(await answer).toBe(leaves ? undefined : 200);
+    while (!over) await new Promise((resolve) => setTimeout(resolve, 5));
+  });
 });
