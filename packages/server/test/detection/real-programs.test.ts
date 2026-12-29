@@ -16,7 +16,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Alert, NormalizedEvent, SourceType } from '@centinela/shared';
+import type { Alert, IndicatorKind, NormalizedEvent, SourceType } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createDetector, engineOf, loadRuleSet } from '../../src/detection/index.js';
 import { readRegressionSamples } from '../../src/detection/regression.js';
@@ -133,13 +133,32 @@ function matchesOf(rule: string, file: string, source: SourceType): number {
   return eventsOf(file, source).flatMap((event) => engine.process(event)).length;
 }
 
+/** What a list of threats has of what those programs wrote, for each rule about one. */
+const LISTED: Record<string, { kind: IndicatorKind; value: string }> = {
+  // The address that got in after twelve wrong passwords.
+  'centinela-threat-indicator-sign-in': { kind: 'address', value: '203.0.113.1' },
+  // Where a script that wscript.exe ran took a file from.
+  'centinela-threat-indicator-connection': { kind: 'address', value: '185.199.111.133' },
+  // The name above the one that AnyDesk asked for, boot.net.anydesk.com.
+  'centinela-threat-indicator-domain': { kind: 'domain', value: 'anydesk.com' },
+  // A copy of NetExec, which tries passwords and runs commands on other machines.
+  'centinela-threat-indicator-file': {
+    kind: 'file',
+    value: 'b42cb4f7c7f085403e2e4fa58df1f5e781807bc13021ea982ba0ecea3e97352f',
+  },
+};
+
 /**
  * The lines of a file that raise each rule about a list of threats, when a list has one
- * address: the events say what they have of the list before the rules look at them (S27).
+ * thing: the events say what they have of the list before the rules look at them (S27).
  */
-async function listed(file: string, source: SourceType, address: string) {
+async function listed(
+  file: string,
+  source: SourceType,
+  what: { kind: IndicatorKind; value: string },
+) {
   const events = eventsOf(file, source);
-  const entry = { kind: 'address', value: address, list: 'Bots' } as const;
+  const entry = { ...what, list: 'Bots' };
   const matcher = createIndicatorMatcher({
     read: () => Promise.resolve([entry]),
     count: () => Promise.resolve(),
@@ -170,8 +189,9 @@ describe('the rules of Ámbar that a real program has made fire', () => {
   );
 
   it.each(SEEN)('%s, with the lines of %s', async (rule, file, source) => {
-    if (rule === 'centinela-threat-indicator-sign-in') {
-      expect((await listed(file, source, '203.0.113.1')).get(rule)?.length).toBeGreaterThan(0);
+    const what = LISTED[rule];
+    if (what !== undefined) {
+      expect((await listed(file, source, what)).get(rule)?.length).toBeGreaterThan(0);
     } else if (types.get(rule) === 'correlation') {
       expect((await raisedBy(file, source)).of(rule).length).toBeGreaterThan(0);
     } else {
@@ -554,14 +574,27 @@ describe.each([
   });
 });
 
-describe('an address of a list of threats, in what OpenSSH wrote', () => {
+describe('what a list of threats has, in what a program wrote', () => {
   // DETECTION.md, "Lists of threats": whoever gets in from an address of a list is an alert,
   // and one that only tries passwords is not, because a server on the Internet has hundreds.
   it('raises an alert for the sign-in that worked, and none for the twelve that failed', async () => {
-    const lines = await listed(AUTH, 'linux_auth', '203.0.113.1');
+    const lines = await listed(AUTH, 'linux_auth', { kind: 'address', value: '203.0.113.1' });
     expect([...lines.keys()]).toEqual(['centinela-threat-indicator-sign-in']);
     expect(lines.get('centinela-threat-indicator-sign-in')).toEqual([
       expect.stringContaining('Accepted password for user13 from 203.0.113.1 port 58099 ssh2'),
     ]);
+  });
+
+  // S88. Of the 457 events that SigmaHQ recorded from a Windows, the one that has it and no other.
+  it.each([
+    ['centinela-threat-indicator-connection', 'wscript.exe'],
+    ['centinela-threat-indicator-domain', 'boot.net.anydesk.com'],
+    ['centinela-threat-indicator-file', 'nxc.exe'],
+  ])('raises %s with one event of Sysmon', async (rule, said) => {
+    const what = LISTED[rule];
+    if (what === undefined) throw new Error(rule);
+    const lines = await listed(SIGMAHQ_SAMPLES, 'windows_event', what);
+    expect([...lines.keys()]).toEqual([rule]);
+    expect(lines.get(rule)).toEqual([expect.stringContaining(said)]);
   });
 });

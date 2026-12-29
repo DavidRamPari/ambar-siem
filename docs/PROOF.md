@@ -125,7 +125,7 @@ These are said in the documents as what they are. A sentence comes back to the t
 - **How many events of Sysmon a second Fluent Bit reads on a Windows.** “some 700” is worked out from its limit, which is in bytes. [SECURITY](SECURITY.md#hosts-and-their-fluent-bit-configuration) and the README say that nobody has measured it.
 - **An organization.** “none uses it yet”, says the README, and “nobody from outside has reviewed its security”.
 - **Safari itself**, which the README says too.
-- **34 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
+- **31 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
 
 ## The rules of Ámbar, and who has seen them fire
 
@@ -168,6 +168,9 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-win-password-spraying` | high | yes | the same, with one password for 51 names |
 | `centinela-win-local-admin-group-member-added` | medium | yes | a server of that domain |
 | `centinela-win-logon-failure-remote` | low | yes | another one, whose Remote Desktop let nobody in |
+| `centinela-threat-indicator-connection` | high | yes | the events that SigmaHQ recorded from a Windows, with a list that has the address where a script went (S88) |
+| `centinela-threat-indicator-domain` | high | yes | the same, with the name above the one that AnyDesk asked for |
+| `centinela-threat-indicator-file` | critical | yes | the same, with the hash of a copy of NetExec |
 | `centinela-m365-password-failure` | low | yes | tenants of Microsoft 365 that Splunk's team attacked between 2020 and 2024, and recorded (S88) |
 | `centinela-m365-bruteforce` | high | yes | the same, with 17 passwords for one account |
 | `centinela-m365-bruteforce-success` | high | yes | the same, whose next one was right |
@@ -178,9 +181,6 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-fortigate-vpn-login-failure` | low | yes | a FortiGate whose VPN was tried, from the tests of CrowdSec (S88) |
 | `centinela-vpn-password-spraying` | high | yes | the same, with nine names in fourteen seconds |
 | `centinela-mikrotik-admin-login-failure` | low | yes | a MikroTik, from the same place |
-| `centinela-threat-indicator-connection` | high | no | the recorded connections of Sysmon for Linux are all to the machine itself |
-| `centinela-threat-indicator-domain` | high | no | |
-| `centinela-threat-indicator-file` | critical | no | |
 | `centinela-win-lolbin-network-connection` | medium | no | it fires with five logs of [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES), which are not in the tests (S85) |
 | `centinela-win-bruteforce` | high | no | it fires with the passwords guessed by SMB that [DeepBlueCLI](https://github.com/sans-blue-team/DeepBlueCLI) recorded, which are not in the tests (S85) |
 | `centinela-win-bruteforce-success` | critical | no | nobody recorded it, that we know |
