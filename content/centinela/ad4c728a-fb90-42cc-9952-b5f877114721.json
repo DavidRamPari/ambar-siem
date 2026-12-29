@@ -14,13 +14,13 @@
   },
   "playbook": {
     "es": {
-      "summary": "En una sola máquina fallaron al menos cinco cuentas distintas de Windows en cinco minutos, y los eventos no dicen desde qué dirección. Si la máquina es un controlador de dominio, alguien prueba cuentas en algún equipo de la red. Si es cualquier otra, casi siempre lo hace un programa que corre en ella.",
+      "summary": "En una sola máquina fallaron al menos cinco cuentas distintas de Windows en cinco minutos, y los eventos no dicen desde qué dirección. Si la máquina es un controlador de dominio, alguien prueba cuentas en algún equipo de la red. Si es cualquier otra, lo hace un programa que corre en ella, o alguien que prueba por SSH desde otra.",
       "what_it_detects": "Correlación value_count sobre centinela-win-ntlm-failure (evento 4776) y centinela-win-logon-failure-local (evento 4625 sin IpAddress o con la del propio equipo), agrupada por host.name: 5 o más valores distintos de user.name en 5 minutos. Un mismo ataque puede dar dos alertas, una en el equipo desde el que se hace y otra en el controlador. No ve a quien prueba menos de cinco cuentas en cinco minutos.",
       "why_it_matters": "Probar una o dos contraseñas en todas las cuentas no bloquea ninguna y casi nunca se nota (MITRE ATT&CK T1110.003). Hacerlo desde un equipo de dentro es lo que sigue a haber entrado en él, y lo que se busca es una cuenta con más permisos.",
       "triage_steps": [
         "Mire qué máquina es host.name. Si es un controlador de dominio, siga con el paso 2. Si no, vaya al 3.",
         "En el controlador, lea Workstation en los eventos 4776: es el nombre que dio el equipo desde el que se prueba. Puede estar vacío o ser inventado. Busque eventos 4625 de las mismas cuentas y la misma hora en los demás equipos, que sí tienen la source.ip.",
-        "En cualquier otra máquina, lea ProcessName y SubjectUserName en los eventos 4625: dicen qué programa probó las cuentas y quién lo abrió. Busque de dónde salió ese programa (Sysmon ID 1 y 11).",
+        "En cualquier otra máquina, lea ProcessName y SubjectUserName en los eventos 4625: dicen qué programa probó las cuentas y quién lo abrió. Si es sshd.exe, alguien las prueba por SSH, y su dirección está en el registro OpenSSH/Operational de ese equipo. Si es otro, busque de dónde salió (Sysmon ID 1 y 11).",
         "Vea si los nombres existen en la organización. Si casi todos existen, quien lo hace ya tiene la lista de cuentas.",
         "Busque inicios de sesión correctos de esas cuentas durante los intentos y en las horas siguientes: 4624, y 4776 o 4768 con Status 0x0.",
         "Si Workstation es un servidor de correo, una VPN o un proxy, el que prueba suele estar fuera: busque su dirección en el registro de ese servidor."
@@ -40,13 +40,13 @@
       "severity_rationale": "Nivel alto: cinco cuentas distintas en cinco minutos pocas veces son cinco errores. No es crítico porque todavía nadie entró."
     },
     "en": {
-      "summary": "At least five different Windows accounts failed on a single machine within five minutes, and the events do not say from which address. If the machine is a domain controller, somebody tries accounts on some machine of the network. If it is any other, it is nearly always a program that runs on it.",
+      "summary": "At least five different Windows accounts failed on a single machine within five minutes, and the events do not say from which address. If the machine is a domain controller, somebody tries accounts on some machine of the network. If it is any other, it is a program that runs on it, or somebody who tries by SSH from another one.",
       "what_it_detects": "A value_count correlation over centinela-win-ntlm-failure (event 4776) and centinela-win-logon-failure-local (event 4625 without an IpAddress or with the one of the machine itself), grouped by host.name: 5 or more distinct values of user.name within 5 minutes. One attack can raise two alerts, one on the machine it is made from and one on the controller. It does not see whoever tries fewer than five accounts in five minutes.",
       "why_it_matters": "Trying one or two passwords in every account locks none out and is hardly ever noticed (MITRE ATT&CK T1110.003). Doing it from a machine inside is what comes after getting into it, and what they look for is an account with more permissions.",
       "triage_steps": [
         "See which machine host.name is. If it is a domain controller, go on with step 2. If not, go to step 3.",
         "On the controller, read Workstation in the events 4776: it is the name that the machine they are tried from gave. It can be empty or made up. Look for events 4625 of the same accounts and the same time on the other machines, which do have the source.ip.",
-        "On any other machine, read ProcessName and SubjectUserName in the events 4625: they say which program tried the accounts and who opened it. Look for where that program came from (Sysmon ID 1 and 11).",
+        "On any other machine, read ProcessName and SubjectUserName in the events 4625: they say which program tried the accounts and who opened it. If it is sshd.exe, somebody tries them by SSH, and their address is in the OpenSSH/Operational log of that machine. If it is another, look for where it came from (Sysmon ID 1 and 11).",
         "See whether the names exist in the organization. If nearly all of them do, whoever does this already has the list of accounts.",
         "Look for successful sign-ins of those accounts during the attempts and in the hours after: 4624, and 4776 or 4768 with Status 0x0.",
         "If Workstation is a mail server, a VPN or a proxy, whoever tries is usually outside: look for their address in the log of that server."

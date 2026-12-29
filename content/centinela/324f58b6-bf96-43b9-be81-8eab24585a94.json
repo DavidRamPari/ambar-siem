@@ -1,0 +1,140 @@
+{
+  "rule": {
+    "id": "324f58b6-bf96-43b9-be81-8eab24585a94",
+    "title": "Windows sign-in failure by SSH",
+    "level": "low",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "centinela/windows/win_logon_failure_ssh.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "Falló una contraseña que alguien dio por SSH a un Windows. Es un bloque base para contar cuántas se prueban ahí, y no genera alertas por sí solo.",
+      "what_it_detects": "Eventos 4625 del registro Security cuyo ProcessName es sshd.exe o sshd-session.exe, los programas de OpenSSH que comprueban la contraseña. En Ámbar tienen event.action = windows_logon y event.outcome = failure. Windows no escribe en ellos la dirección de quien se conectaba y, si la cuenta no existe, tampoco el nombre que se probó: pone NOUSER.",
+      "why_it_matters": "OpenSSH viene con Windows desde Windows 10 y Windows Server 2019. Quien acierta una contraseña por SSH queda con una consola en el equipo (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Lea user.name. NOUSER quiere decir que la cuenta no existe en ese equipo.",
+        "Busque la misma hora en el registro OpenSSH/Operational de ese host (action:ssh_login): dice el nombre que se probó y la dirección. Si Ámbar no lo recibe, ábralo en el equipo con el Visor de eventos: Registros de aplicaciones y servicios, OpenSSH, Operational.",
+        "Cuente cuántos hay en ese host en los cinco minutos anteriores y posteriores.",
+        "Lea el SubStatus: 0xc0000064 es que la cuenta no existe y 0xc000006a que la contraseña no era esa."
+      ],
+      "false_positives": [
+        "Alguien que escribe mal su contraseña.",
+        "Una copia o una tarea automática que sigue con una contraseña vencida."
+      ],
+      "response_steps": [
+        "Si fue una persona que se equivocó, no hay nada que hacer.",
+        "Si nadie tiene que entrar por SSH a ese equipo, detenga el servicio sshd y cierre su puerto 22 en el firewall."
+      ],
+      "severity_rationale": "Nivel bajo: un fallo suelto es lo normal. Lo que importa es cuántos son, y eso lo mira la correlación."
+    },
+    "en": {
+      "summary": "A password that somebody gave to a Windows by SSH failed. It is a building block to count how many are tried there, and it does not alert on its own.",
+      "what_it_detects": "Events 4625 of the Security log whose ProcessName is sshd.exe or sshd-session.exe, the programs of OpenSSH that check the password. In Ámbar they have event.action = windows_logon and event.outcome = failure. Windows does not write in them the address of whoever was connecting and, when the account does not exist, not the name that was tried either: it says NOUSER.",
+      "why_it_matters": "OpenSSH comes with Windows since Windows 10 and Windows Server 2019. Whoever guesses a password by SSH has a console on the machine (MITRE ATT&CK T1110).",
+      "triage_steps": [
+        "Read user.name. NOUSER means that the account does not exist on that machine.",
+        "Look for the same time in the OpenSSH/Operational log of that host (action:ssh_login): it says the name that was tried and the address. If Ámbar does not get it, open it on the machine with Event Viewer: Applications and Services Logs, OpenSSH, Operational.",
+        "Count how many there are on that host in the five minutes before and after.",
+        "Read the SubStatus: 0xc0000064 is that the account does not exist, and 0xc000006a that the password was not that one."
+      ],
+      "false_positives": [
+        "Somebody who mistypes their password.",
+        "A backup or a scheduled task that goes on with an expired password."
+      ],
+      "response_steps": [
+        "If it was a person who made a mistake, there is nothing to do.",
+        "If nobody has to come into that machine by SSH, stop the sshd service and close its port 22 in the firewall."
+      ],
+      "severity_rationale": "Low level: a single failure is normal. What matters is how many there are, and the correlation looks at that."
+    }
+  },
+  "fixtures": {
+    "positive": [
+      {
+        "description": "A password for an account that does not exist, as OpenSSH 8 asks (4625, logon type 8)",
+        "event": {
+          "@timestamp": "2026-12-29T07:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "8",
+          "ProcessName": "C:\\Windows\\System32\\OpenSSH\\sshd.exe",
+          "SubStatus": "0xc0000064",
+          "user.name": "NOUSER",
+          "host.name": "SRV-0007.andes.example"
+        }
+      },
+      {
+        "description": "A wrong password for one that does, as OpenSSH 9.8 asks, with a program for each session",
+        "event": {
+          "@timestamp": "2026-12-29T07:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "8",
+          "ProcessName": "C:\\Program Files\\OpenSSH\\sshd-session.exe",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "SRV-0007.andes.example"
+        }
+      }
+    ],
+    "negative": [
+      {
+        "description": "The same failure in a shared folder, which no program asked for",
+        "event": {
+          "@timestamp": "2026-12-29T07:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "3",
+          "ProcessName": "-",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "SRV-0007.andes.example",
+          "source.ip": "10.20.10.87"
+        }
+      },
+      {
+        "description": "Another program that tries an account",
+        "event": {
+          "@timestamp": "2026-12-29T07:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "failure",
+          "event.code": "4625",
+          "LogonType": "8",
+          "ProcessName": "C:\\Windows\\System32\\inetsrv\\w3wp.exe",
+          "SubStatus": "0xc000006a",
+          "user.name": "ana.torres",
+          "host.name": "SRV-0007.andes.example"
+        }
+      },
+      {
+        "description": "Somebody who comes in by SSH (4624)",
+        "event": {
+          "@timestamp": "2026-12-29T07:07:02Z",
+          "event.action": "windows_logon",
+          "event.outcome": "success",
+          "event.code": "4624",
+          "LogonType": "8",
+          "ProcessName": "C:\\Windows\\System32\\OpenSSH\\sshd.exe",
+          "user.name": "ana.torres",
+          "host.name": "SRV-0007.andes.example"
+        }
+      }
+    ]
+  },
+  "generated": {
+    "tool": "session S83",
+    "model": "AI assistant",
+    "at": "2026-12-29T07:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it. Fixtures are validated by Centinela's engine."
+  }
+}

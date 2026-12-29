@@ -77,7 +77,7 @@ The promises here are of the kinds that matter most to whoever is about to trust
 
 | It says | Where | What holds it to that |
 | --- | --- | --- |
-| “it evaluates **68,787 events/s** on a Linux/web mix and **17,382 events/s** on Windows process creation” | [README](../README.md) | measured 2026-12-28: `npm run bench -- --events 200000`, the median of three runs, 2 vCPU Intel Xeon @ 2.10 GHz, Node.js 22.24.0 ([DETECTION](DETECTION.md#benchmark))<br>test: `server/test/proof.test.ts`, “the speed of the README is the one that docs/DETECTION.md measured, with the rules of today” |
+| “it evaluates **71,357 events/s** on a Linux/web mix and **18,095 events/s** on Windows process creation” | [README](../README.md) | measured 2026-12-29: `npm run bench -- --events 200000`, the median of three runs, 2 vCPU Intel Xeon @ 2.10 GHz, Node.js 22.24.0 ([DETECTION](DETECTION.md#benchmark))<br>test: `server/test/proof.test.ts`, “the speed of the README is the one that docs/DETECTION.md measured, with the rules of today” |
 | “about 6,300 events/s through PostgreSQL” | [README](../README.md) | measured 2026-12-28: `npm run demo` three times on the same machine: 6,144, 6,273 and 6,334 |
 | “more than 6,000 tests in more than 300 files” | [README](../README.md) | measured 2026-12-28: `npm test` in a new clone with two cores: more than 7,500 tests in more than 370 files, in 17 to 18 minutes |
 | “A million events take 0.95 GB with their indexes.” | [README](../README.md) | measured 2026-12-25: thirty days of seven hosts, 2,074,697 events ([CAPACITY](CAPACITY.md#days-counted-once-s53)) |
@@ -125,19 +125,19 @@ These are said in the documents as what they are. A sentence comes back to the t
 - **How many events of Sysmon a second Fluent Bit reads on a Windows.** “some 700” is worked out from its limit, which is in bytes. [SECURITY](SECURITY.md#hosts-and-their-fluent-bit-configuration) and the README say that nobody has measured it.
 - **An organization.** “none uses it yet”, says the README, and “nobody from outside has reviewed its security”.
 - **Safari itself**, which the README says too.
-- **53 of the 75 rules of Ámbar with what their program or device writes.** The table below says which.
+- **50 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
 
 ## The rules of Ámbar, and who has seen them fire
 
-Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 75: has it fired with a line that the program itself wrote?
+Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 77: has it fired with a line that the program itself wrote?
 
-**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, and those of a Windows Server 2025 while an administrator came in by SSH twice (S82). **no** has only been tried with lines that we wrote.
+**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, those of a Windows Server 2025 while an administrator came in by SSH twice (S82), and those that somebody else recorded of a Windows that was given wrong passwords by SSH (S83). **no** has only been tried with lines that we wrote.
 
 | Rule | Level | Seen | With |
 | --- | --- | --- | --- |
-| `centinela-ssh-auth-failure` | low | yes | OpenSSH 9.6p1 |
+| `centinela-ssh-auth-failure` | low | yes | OpenSSH 9.6p1, and the one of a Windows |
 | `centinela-ssh-auth-success` | informational | yes | OpenSSH 9.6p1 |
-| `centinela-ssh-unknown-user` | low | yes | OpenSSH 9.6p1 |
+| `centinela-ssh-unknown-user` | low | yes | OpenSSH 9.6p1, and the one of a Windows |
 | `centinela-ssh-bruteforce` | high | yes | OpenSSH 9.6p1, also with the lines that rsyslog 8.2312 folds into one |
 | `centinela-ssh-bruteforce-success` | critical | yes | OpenSSH 9.6p1 |
 | `centinela-ssh-password-spraying` | high | yes | OpenSSH 9.6p1 |
@@ -157,6 +157,11 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-m365-signin-failure` | low | yes | a tenant of Microsoft 365, December 2026 |
 | `centinela-win-lolbin-file-drop` | medium | yes | Sysmon on a Windows, in two samples of SigmaHQ |
 | `centinela-win-logon-success` | informational | yes | Windows Server 2025, whose OpenSSH let an administrator in |
+| `centinela-win-logon-failure` | low | yes | wrong passwords given by SSH to a Windows, recorded by somebody else (S83) |
+| `centinela-win-logon-failure-local` | low | yes | the same, which have no address |
+| `centinela-win-logon-failure-ssh` | low | yes | the same |
+| `centinela-win-ntlm-failure` | low | yes | the same, for an account that is not there |
+| `centinela-win-audit-log-cleared` | high | yes | the same Windows, whose log was cleared before |
 | `centinela-threat-indicator-connection` | high | no | the recorded connections of Sysmon for Linux are all to the machine itself |
 | `centinela-threat-indicator-domain` | high | no | |
 | `centinela-threat-indicator-file` | critical | no | |
@@ -167,13 +172,9 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-m365-bruteforce` | high | no | |
 | `centinela-m365-bruteforce-success` | high | no | |
 | `centinela-m365-password-spraying` | high | no | |
-| `centinela-win-logon-failure` | low | no | the lab had a Windows Server 2025 for seven days, and which rules it raised was not written down (S63); the events of it that are here have no wrong password (S82) |
-| `centinela-win-logon-failure-local` | low | no | |
-| `centinela-win-logon-failure-remote` | low | no | |
+| `centinela-win-logon-failure-remote` | low | no | the lab had a Windows Server 2025 for seven days, and which rules it raised was not written down (S63); the events of it that are here have no wrong password (S82) |
 | `centinela-win-kerberos-failure` | low | no | no domain controller of our own (S63) |
 | `centinela-win-kerberos-success` | informational | no | |
-| `centinela-win-ntlm-failure` | low | no | |
-| `centinela-win-audit-log-cleared` | high | no | |
 | `centinela-win-local-admin-group-member-added` | medium | no | |
 | `centinela-win-lolbin-network-connection` | medium | no | |
 | `centinela-win-bruteforce` | high | no | |
@@ -182,6 +183,7 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-win-password-spraying-no-address` | high | no | |
 | `centinela-win-kerberos-bruteforce` | high | no | |
 | `centinela-win-kerberos-bruteforce-success` | critical | no | |
+| `centinela-win-ssh-bruteforce-no-address` | high | no | the recorded passwords by SSH are five at a time, and it takes ten |
 | `centinela-fortigate-admin-login-failure` | low | no | no FortiGate was tried: the form of its manual (S64) |
 | `centinela-fortigate-admin-login-success` | informational | no | |
 | `centinela-fortigate-admin-login-from-internet` | high | no | |

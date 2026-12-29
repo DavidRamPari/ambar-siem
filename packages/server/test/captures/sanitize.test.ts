@@ -186,6 +186,11 @@ describe('capture sanitizer', () => {
     expect(jea).toContain('WinRM Virtual Users');
   });
 
+  it('keeps what OpenSSH calls an account that a Windows does not have (S83)', () => {
+    const line = JSON.stringify({ EventData: { TargetUserName: 'NOUSER', Status: '0xc000006d' } });
+    expect(sanitizeLines([line]).lines).toEqual([line]);
+  });
+
   it('keeps the kind of every address: private stays private, public goes to a documentation range', () => {
     const { lines } = sanitize(RAW);
     expect(lines[4]).toBe(

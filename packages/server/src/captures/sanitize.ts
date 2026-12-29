@@ -94,6 +94,8 @@ const KEPT_NAMES: ReadonlySet<string> = new Set([
   'nginx',
   'apache',
   'sshd',
+  // What OpenSSH calls an account that is not there.
+  'nouser',
   'unknown',
   'n/a',
   'null',

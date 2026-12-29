@@ -90,6 +90,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S80 | The logs that one already has, beside the live ones | S12, S72, S73 | done (PR #135) |
 | S81 | What takes the square of its length | S27, S73, S74 | done (PR #136) |
 | S82 | An account for each connection | S28, S55 | done (PR #137) |
+| S83 | Who comes in by SSH on a Windows | S13, S63 | done (PR #139) |
 | S84 | The log where a Windows gathers the events of others | S73 | done (PR #138) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
@@ -2273,6 +2274,27 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - After as many connections as a delivery can bring, a new account is still noted.
 
 **Not in S82.** The rule of SigmaHQ that most of that noise comes from.
+
+## S83 — Who comes in by SSH on a Windows
+
+**Depends on.** S13, which reads the logs of Windows, and S63, which looks at who fails without an address ([decisions/S83.md](decisions/S83.md)).
+
+**Owns.** `packages/server/src/parsers/windows/openssh.ts`, `rules/centinela/windows/win_logon_failure_ssh.yml`, `rules/correlation/win_ssh_bruteforce_no_address.yml`, `packages/server/test/parsers/recorded/windows-openssh-tried*.ndjson`, and `docs/decisions/S83.md`.
+
+**Goal.** Whoever guesses a password by SSH on a Windows is seen as on a Linux.
+
+**Build.**
+
+1. The log of the OpenSSH of a Windows is read as an auth.log is, and the rules for SSH are for it too.
+2. Hosts → Add a host asks a Windows for it.
+3. A rule for whoever only sends the Security log, which does not say from which address.
+
+**Acceptance.**
+
+- Ten wrong passwords for one account raise an alert with either log, and nine do not. With the log of OpenSSH it has the address, and a critical one says when whoever tried got in.
+- Two connections with wrong passwords that a Windows wrote are read, in its two logs.
+
+**Not in S83.** A program of the machine itself that guesses the password of one account.
 
 ## S84 — The log where a Windows gathers the events of others
 
