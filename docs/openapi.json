@@ -15159,7 +15159,7 @@
       }
      },
      "channels": {
-      "maxItems": 5,
+      "maxItems": 6,
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/WindowsChannel",
@@ -22116,6 +22116,7 @@
      "system",
      "powershell",
      "defender",
+     "openssh",
      "sysmon"
     ]
    },
