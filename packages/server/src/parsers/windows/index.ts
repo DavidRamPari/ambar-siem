@@ -81,8 +81,8 @@ const AUDIT_SUCCESS = 0x0020000000000000n;
 const AUDIT_FAILURE = 0x0010000000000000n;
 
 /** The audit result of a keyword mask such as `0x8010000000000000`. */
-export function auditOfMask(mask: string | undefined): Outcome | undefined {
-  if (mask === undefined || !/^0x[0-9a-f]{1,16}$/i.test(mask.trim())) return undefined;
+export function auditOfMask(mask: string | null | undefined): Outcome | undefined {
+  if (typeof mask !== 'string' || !/^0x[0-9a-f]{1,16}$/i.test(mask.trim())) return undefined;
   const bits = BigInt(mask.trim());
   if ((bits & AUDIT_FAILURE) !== 0n) return 'failure';
   if ((bits & AUDIT_SUCCESS) !== 0n) return 'success';
@@ -90,7 +90,7 @@ export function auditOfMask(mask: string | undefined): Outcome | undefined {
 }
 
 /** The audit result of Winlogbeat's keyword names (`["Audit Failure"]`). */
-export function auditOfNames(names: readonly string[] | undefined): Outcome | undefined {
+export function auditOfNames(names: readonly string[] | null | undefined): Outcome | undefined {
   const lower = (names ?? []).map((name) => name.trim().toLowerCase());
   if (lower.includes('audit failure')) return 'failure';
   if (lower.includes('audit success')) return 'success';
@@ -112,8 +112,8 @@ const LEVELS: ReadonlyMap<string, number> = new Map([
   ['verbose', 5],
 ]);
 
-function present(times: Array<string | undefined>): string[] {
-  return times.filter((t): t is string => t !== undefined);
+function present(times: Array<string | null | undefined>): string[] {
+  return times.filter((t): t is string => typeof t === 'string');
 }
 
 function readNested(value: Record<string, unknown>, label: string): WindowsRecord | string {
@@ -129,7 +129,7 @@ function readNested(value: Record<string, unknown>, label: string): WindowsRecor
     channel: stringOf(System.Channel),
     computer: stringOf(System.Computer),
     times: present([textOf(fields, 'UtcTime'), System.TimeCreated?.['#attributes']?.SystemTime]),
-    audit: auditOfMask(System.Keywords ?? undefined),
+    audit: auditOfMask(System.Keywords),
     level: System.Level,
     keywords: stringOf(System.Keywords),
     fields,

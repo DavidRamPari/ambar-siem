@@ -1099,6 +1099,31 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
     expect(event.host).toBe('ws-0187');
   });
 
+  it('reads the same in the other shapes, when whoever sent it wrote `null` for what is not there', () => {
+    const data = { TargetUserName: 'administrador' };
+    const flat = { EventID: 4625, TimeCreated: '2026-10-22 02:14:07 +0000', ...data };
+    const ofWinlogbeat = JSON.parse(winlogbeat(4625, data)) as { winlog: object };
+    const lines = [
+      ...['Computer', 'ProviderName', 'Channel', 'Keywords'].map((empty) =>
+        JSON.stringify({ ...flat, [empty]: null }),
+      ),
+      ...['Computer', 'ProviderName', 'Channel', 'Keywords'].map((empty) =>
+        JSON.stringify({
+          EventID: 4625,
+          TimeCreated: flat.TimeCreated,
+          EventData: data,
+          [empty]: null,
+        }),
+      ),
+      ...['channel', 'provider_name', 'computer_name', 'keywords', 'time_created'].map((empty) =>
+        JSON.stringify({ ...ofWinlogbeat, winlog: { ...ofWinlogbeat.winlog, [empty]: null } }),
+      ),
+    ];
+    for (const line of lines) {
+      expect(parse(line).fields, line).toMatchObject({ EventID: 4625, ...data });
+    }
+  });
+
   it('never folds characters other than A to Z when it reads channel names', () => {
     const kelvin = parse(
       nested(1, data, { provider: null, channel: 'Microsoft-Windows-\u212Aernel-EventTracing' }),

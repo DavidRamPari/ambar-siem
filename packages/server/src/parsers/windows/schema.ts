@@ -87,12 +87,12 @@ export type NestedEvent = z.infer<typeof nestedEventSchema>;
 /** The flat shape's envelope; every key of the object (these included) is event data. */
 export const flatEnvelopeSchema = z.object({
   EventID: eventIdSchema,
-  Computer: z.string().optional(),
-  TimeCreated: z.string().optional(),
-  ProviderName: z.string().optional(),
-  Channel: z.string().optional(),
+  Computer: text,
+  TimeCreated: text,
+  ProviderName: text,
+  Channel: text,
   Level: levelSchema,
-  Keywords: z.string().optional(),
+  Keywords: text,
 });
 export type FlatEnvelope = z.infer<typeof flatEnvelopeSchema>;
 
@@ -109,11 +109,11 @@ export const winlogbeatEventSchema = z.object({
     .catch(undefined),
   winlog: z.object({
     event_id: eventIdSchema,
-    channel: z.string().optional(),
-    provider_name: z.string().optional(),
-    computer_name: z.string().optional(),
-    keywords: z.array(z.string()).optional(),
-    time_created: z.string().optional(),
+    channel: text,
+    provider_name: text,
+    computer_name: text,
+    keywords: z.array(z.string()).nullish(),
+    time_created: text,
     event_data: dataSchema.nullish(),
     user_data: dataSchema.nullish(),
   }),
@@ -127,7 +127,7 @@ export type WinlogbeatEvent = z.infer<typeof winlogbeatEventSchema>;
  */
 export const fluentBitEventSchema = flatEnvelopeSchema.extend({
   /** `0x` text, or the integer 0 that `pack.c` writes when the event has no keywords. */
-  Keywords: z.union([z.string(), z.literal(0).transform(() => undefined)]).optional(),
+  Keywords: z.union([z.string(), z.literal(0).transform(() => undefined)]).nullish(),
   EventData: dataSchema.nullish(),
   StringInserts: z.array(z.unknown()).nullish(),
 });
