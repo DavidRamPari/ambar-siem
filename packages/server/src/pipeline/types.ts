@@ -235,6 +235,11 @@ export interface AlertCandidate {
    * what comes of it: nobody else is sent a notice (S80, ARCHITECTURE §7.4).
    */
   untold?: true;
+  /**
+   * It was found in what is stored, which is looked at from today to the past (S27, §5.13): it goes
+   * to the open alert of the same thing, however much later that one began.
+   */
+  lookedBack?: true;
 }
 
 export interface Detector {

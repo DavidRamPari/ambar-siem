@@ -105,7 +105,9 @@ export async function lookBack(
       mark(event, chosen.candidate, chosen.names);
       return [{ event, names: chosen.names }];
     });
-    const alerts = marked.flatMap(({ event }) => detector.process(event));
+    const alerts = marked
+      .flatMap(({ event }) => detector.process(event))
+      .map((alert) => ({ ...alert, lookedBack: true as const }));
     const written = await sink.upsert(alerts, detector.takeLeftOut());
     // The alert first: an event that says that it was found is not looked at again.
     await markStoredEvents(

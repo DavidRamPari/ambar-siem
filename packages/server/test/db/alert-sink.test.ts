@@ -196,6 +196,15 @@ describe('PostgreSQL alert sink', () => {
     // Between two that are near enough, it goes with the one that was seen last.
     const between = await sink.upsert([match('2026-09-14T02:50:00Z')]);
     expect(said(between.updated)).toEqual([['2026-09-14T02:50:00', '2026-09-14T03:00:00', 2]]);
+
+    // What is looked for backwards in what is stored goes with what came after it, however much
+    // later that began, and it never makes one longer (S27).
+    const back = (time: string) => ({ ...match(time), lookedBack: true as const });
+    const looked = await sink.upsert([back('2026-09-01T00:00:00Z'), back('2026-08-01T00:00:00Z')]);
+    expect(looked.created).toEqual([]);
+    expect(said(looked.updated)).toEqual([['2026-08-01T00:00:00', '2026-10-21T03:05:00', 4]]);
+    const { created: next } = await sink.upsert([back('2026-10-21T04:00:00Z')]);
+    expect(said(next)).toEqual([['2026-10-21T04:00:00', '2026-10-21T04:00:00', 1]]);
   });
 
   it('never folds into a closed alert, even inside the window', async () => {

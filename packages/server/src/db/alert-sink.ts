@@ -104,17 +104,19 @@ async function loadOpenAlerts(
   candidates: readonly AlertCandidate[],
 ): Promise<Map<string, Working[]>> {
   const from = candidates.map(({ firstSeen }) => firstSeen).reduce(earliest);
-  const to = candidates.map(({ lastSeen }) => lastSeen).reduce(latest);
+  const to = candidates.some(({ lookedBack }) => lookedBack)
+    ? null
+    : candidates.map(({ lastSeen }) => lastSeen).reduce(latest);
   const near = (time: string, by: number) => new Date(Date.parse(time) + by).toISOString();
   const { rows } = await client.query<AlertRow>(
     `SELECT ${ALERT_COLUMNS} FROM alerts a
       WHERE a.dedup_key = ANY($1::text[]) AND a.status <> 'closed'
-        AND a.last_seen >= $2 AND a.first_seen <= $3
+        AND a.last_seen >= $2 AND ($3::timestamptz IS NULL OR a.first_seen <= $3)
       ORDER BY a.id FOR NO KEY UPDATE`,
     [
       [...new Set(candidates.map(({ dedupKey }) => dedupKey))],
       near(from, -ALERT_SUPPRESSION_WINDOW_MS),
-      near(to, ALERT_SUPPRESSION_WINDOW_MS),
+      to === null ? null : near(to, ALERT_SUPPRESSION_WINDOW_MS),
     ],
   );
   const open = new Map<string, Working[]>();
