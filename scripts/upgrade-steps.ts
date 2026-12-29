@@ -274,6 +274,43 @@ const writtenAnotherWay = (day: string): Delivery[] => [
   },
 ];
 
+/**
+ * What 0.4.4 began to read: what the OpenSSH of a Windows says of who tries to come in, in a log
+ * of its own.
+ */
+const sshOfWindows = (day: string): Delivery[] => [
+  {
+    host: 'ws-0142',
+    source: 'windows_event',
+    lines: ['admin', 'backup'].map((name, n) =>
+      JSON.stringify({
+        ProviderName: 'OpenSSH',
+        EventID: 4,
+        Version: 0,
+        Level: 4,
+        TimeCreated: `${day} 21:10:0${n}.1234567 +0000`,
+        Channel: 'OpenSSH/Operational',
+        Computer: 'ws-0142.corp.example',
+        EventData: {
+          process: 'sshd-session.exe',
+          payload: `Failed password for ${name} from 203.0.113.132 port ${40_100 + n} ssh2`,
+        },
+      }),
+    ),
+  },
+];
+
+/** A log of before that somebody brings by hand (0.4.4): nobody is told of what it raises. */
+const broughtByHand = (day: string): Delivery => ({
+  host: 'bastion-01',
+  source: 'linux_auth',
+  lines: Array.from(
+    { length: 12 },
+    (_, n) =>
+      `${day}T21:00:${String(n).padStart(2, '0')}.000000+00:00 bastion-01 sshd[${4200 + n}]: Failed password for root from 203.0.113.131 port ${40_000 + n} ssh2`,
+  ),
+});
+
 const OWN_RULE = '6f1a2c3d-5b7e-4f80-9a1b-2c3d4e5f6071';
 /** A rule as somebody writes one in the dashboard. */
 const ownRule = (level: string) => `title: Somebody used sudo in the temporary folder
@@ -397,9 +434,17 @@ export async function fill(api: Api, version: string): Promise<Omit<Answers, 'se
     ...(since('0.4.1') ? newerMachines(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
     ...(since('0.4.2') ? longerTexts(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
     ...(since('0.4.3') ? writtenAnotherWay(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
+    ...(since('0.4.4') ? sshOfWindows(iso(today - 3 * DAY_MS).slice(0, 10)) : []),
     ...deliveries(cut.slice(0, CUT_LINES)),
   ]) {
     await api.deliver(token, delivery);
+  }
+  if (since('0.4.4')) {
+    // The same file twice: its lines are there once.
+    const { source, host, lines } = broughtByHand(iso(today - 4 * DAY_MS).slice(0, 10));
+    const upload = `/ingest/upload?source=${source}&host=${host}`;
+    await api.ask('POST', upload, lines.join('\n'));
+    await api.ask('POST', upload, lines.join('\n'));
   }
 
   // ---- what people do --------------------------------------------------------------------
