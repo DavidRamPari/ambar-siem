@@ -92,6 +92,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S82 | An account for each connection | S28, S55 | done (PR #137) |
 | S83 | Who comes in by SSH on a Windows | S13, S63 | done (PR #139) |
 | S84 | The log where a Windows gathers the events of others | S73 | done (PR #138) |
+| S87 | Where a Windows keeps the key with which it sends | S54, S78 | done (PR #142) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2313,3 +2314,23 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - The eleven events of eleven machines that a Windows gathered are read, and say what another program reads there.
 
 **Not in S84.** Reading that log live.
+
+## S87 — Where a Windows keeps the key with which it sends
+
+**Depends on.** S54, which gives the steps to add a machine, and S78, which gave them a service of their own ([decisions/S87.md](decisions/S87.md)).
+
+**Owns.** The folder of Windows and its commands in `packages/shared/src/hosts.ts`, with their tests, and `docs/decisions/S87.md`.
+
+**Goal.** Nobody but an administrator of a Windows can have made the folder where Ámbar leaves the key of the machine and what its service does.
+
+**Build.**
+
+1. The folder is in `C:\Program Files`, where no normal account can make one.
+2. A machine that is added again takes its place in each log there, and leaves nothing in the one of before.
+
+**Acceptance.**
+
+- No step for Windows writes in a folder that any account can have made.
+- Over an installation of 0.4.3 the steps keep the place in each log and what waited to be sent, and delete the rest. What another program had there stays.
+
+**Not in S87.** Running the steps on a Windows, which comes before a version has them.
