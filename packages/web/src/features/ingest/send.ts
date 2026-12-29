@@ -1,6 +1,7 @@
 /** Sends a file piece by piece, and adds up what the server says of each one (S72). */
 import type { UploadQuery, UploadSummary } from '@centinela/shared';
 import { ApiError, api } from '../../api/client';
+import { logIsClosed } from '../../lib/error-text';
 import { piecesOf, type Piece } from './pieces';
 
 /** As many as the server tells of one request. */
@@ -123,7 +124,8 @@ export const isOtherLog = ({ accepted, repeated, rejected }: UploadSummary) =>
   accepted + repeated === 0 && rejected > 0;
 
 /** The server took nothing: it says why, and it is not that something failed in it. */
-const wasRefused = (error: unknown) => error instanceof ApiError && error.status < 500;
+const wasRefused = (error: unknown) =>
+  error instanceof ApiError && (error.status < 500 || logIsClosed(error));
 
 /**
  * Ends before the end of the file when its first piece has no line of that log.

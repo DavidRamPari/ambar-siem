@@ -57,6 +57,28 @@ describe('a query', () => {
     expect(queriesOf(query)).toContain(WANTED);
   });
 
+  // Each of these got its row from MariaDB 10.11 or from PostgreSQL 16, and had no reading with the
+  // words together: a quote, or words after a `#`, can be of a text of SQL too (S90).
+  it.each([
+    'id=1+UNION%23two+words%0aSELECT+1',
+    'id=1+UNION%23%22%0aSELECT+1',
+    "id=1+UNION--+'%0aSELECT+1",
+    "id=1+UNION--'%0aSELECT+1",
+    // PostgreSQL ends the line at the `\r`, and MariaDB goes on to the `\n`.
+    "id=1+UNION--'%0dSELECT+1",
+    "id=1+UNION--+'%0dand+more%0aSELECT+1",
+    "id=1+UNION%23'%0dand+more%0aSELECT+1",
+  ])('has one more reading, where each comment of a line is one: %s', (query) => {
+    expect(queriesOf(query)).toContain(WANTED);
+  });
+
+  it('has that reading in the path, and in each parameter', () => {
+    expect(pathsOf('/p/1%09UNION%23two%20words%0aSELECT%091')).toContain('/p/1 UNION SELECT 1');
+    expect(queriesOf("x='&id=1%09UNION--%20'%0aSELECT%091&y='%0a")).toContain(
+      "x='&id=1 UNION SELECT 1&y=' ",
+    );
+  });
+
   it('reads each parameter by itself, and the whole too', () => {
     // A comment that opens in one does not take the next one with it.
     expect(queriesOf('x=/*&id=1%09UNION%09SELECT%091')).toContain(`x=/*&${WANTED}`);
@@ -90,6 +112,7 @@ describe('a query', () => {
       'id=1+UNION--+x%0djunk%0aSELECT+1',
       'id=1--x+y%09UNION%09SELECT%091%0a',
       "id=1%09AND%09'--'='--'%09UNION%09SELECT%091%0a",
+      "id=1%09AND%09'%23'='%23'%09UNION%09SELECT%091%0a",
     ]) {
       expect(queriesOf(query).join('\n'), query).toContain('UNION SELECT 1');
     }
@@ -190,6 +213,10 @@ describe('an address made to take long', () => {
     ['comments of a line and a quote at the end', (size) => `${fill('--%20a%20', size)}'`],
     ['comments of a line with no new line', (size) => fill('--%20a', size)],
     ['words after a #', (size) => fill('%23a', size)],
+    // As each comment of a line is one, whatever it has in it (S90).
+    ['a sign after each #, and one line that ends', (size) => `${fill('%23(', size)}%0a`],
+    ['a quote in each comment of a line', (size) => fill("--%20'%0a", size)],
+    ['a quote after each two dashes, and a return at the end', (size) => `${fill("--'", size)}%0d`],
     ['one long word after each of many #', (size) => fill('%23', size / 2) + fill('a', size / 2)],
     // As PostgreSQL reads a comment of a line (version 0.4.4 review, R10).
     ['dashes and a blank, and a return at the end', (size) => `${fill('--%0ba', size)}%0d`],

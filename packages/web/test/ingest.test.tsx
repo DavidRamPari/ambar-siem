@@ -398,6 +398,35 @@ describe('ingest page', () => {
     expect(kept).toHaveLength(1);
   });
 
+  it('says when nothing of that log is read for a while, and goes on afterwards (S90)', async () => {
+    const until = '2026-12-29T13:00:00.000Z';
+    const sent = takeUploads(() =>
+      HttpResponse.json(
+        {
+          type: 'about:blank',
+          title: 'Service Unavailable',
+          status: 503,
+          detail: `nothing of it is read until ${until}`,
+          errors: [{ path: 'log-closed', message: until }],
+        },
+        { status: 503, headers: { 'Retry-After': '300' } },
+      ),
+    );
+    renderApp({ path: '/ingest', language: 'en' });
+    await choose(new File([AUTH_LOG], 'auth.log'));
+    await screen.findByRole('button', { name: 'Upload one file' });
+    await press('Upload one file');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Ámbar is not reading this log now');
+    expect(alert).toHaveTextContent('Upload it again then');
+    // The page does not wait for an hour by itself.
+    expect(sent).toHaveLength(1);
+
+    await press(/^(Upload one file|Go on uploading|Try again)$/);
+    await waitFor(() => expect(rowOf('auth.log')).toHaveTextContent('2 lines'));
+    expect(sent).toHaveLength(2);
+  });
+
   it('does not send the rest of a file that is of another log (S72)', async () => {
     const line = '2026-12-20T06:25:01Z web-01 sshd[1]: Connection closed\n';
     const big = line.repeat(Math.ceil((1.5 * MAX_PIECE) / line.length));

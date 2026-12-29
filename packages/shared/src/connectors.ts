@@ -180,6 +180,8 @@ export const CONNECTOR_ERROR_CODES = [
   'credentials_unreadable',
   'missing_key',
   'storage',
+  /** Nothing of its log is read now, because lines of it left the server stuck (S90). */
+  'log_closed',
   'internal',
 ] as const;
 export const connectorErrorCodeSchema = z.enum(CONNECTOR_ERROR_CODES);

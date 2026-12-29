@@ -4,9 +4,22 @@ import type {
   AlertPublisher,
   Detector,
   EventStore,
+  Guard,
   IngestContext,
   Parser,
 } from '../../src/pipeline/types.js';
+
+/** Somebody who watches and knows of nothing, but for the logs that it says are closed (S74). */
+export const guardOf = (closedUntil: Guard['closedUntil']): Guard => ({
+  closedUntil,
+  from: () => undefined,
+  line: () => undefined,
+  event: () => undefined,
+  nothing: () => undefined,
+  isLineAside: () => false,
+  isEventAside: () => false,
+  isEventAgain: () => false,
+});
 
 /** Test parser: `<ISO timestamp> <user> <action>`; anything else is rejected. */
 export function fakeParser(source: SourceType = 'linux_auth'): Parser {

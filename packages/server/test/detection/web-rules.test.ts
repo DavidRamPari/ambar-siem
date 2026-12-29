@@ -320,6 +320,11 @@ describe('an attack that is asked for in another way', () => {
     '/p?id=1+UNION--+x%0dSELECT+secret+FROM+users',
     '/p?id=1+UNION--(0)%0aSELECT+secret+FROM+users',
     '/p?id=1+UNION--x+y%0aSELECT+secret+FROM+users',
+    // S90. MariaDB ran the first two, both databases the third one and PostgreSQL the last one.
+    '/p?id=1%09UNION%23two%20words%0aSELECT%091',
+    '/p?id=1%09UNION%23%22%0aSELECT%091',
+    "/p?id=1%09UNION--%20'%0aSELECT%091",
+    "/p?id=1%09UNION--'%0dSELECT%091",
     // In the path, for an application that takes it from there.
     '/p/1%09UNION%09SELECT%091',
     '/p/1/**/UNION/**/SELECT/**/1',
@@ -335,19 +340,15 @@ describe('an attack that is asked for in another way', () => {
 
   const PROBE = 'SQL injection probe in a web request';
 
-  // What the same databases answered and the rule of SigmaHQ does not see (R04). The first is a
-  // text of SQL that opens a comment before a comment that has another opening in it, and the
-  // next is a comment of a line with more than a word, for MySQL alone. The rest is not another
-  // way of writing a space but other words, which Ámbar's own rule looks for (S79). It sees the
-  // first one too, for what it compares. Nothing sees the second one, the two after it nor the
+  // What the same databases answered and the rule of SigmaHQ does not see (R04). The first two are
+  // a text of SQL that opens a comment before a comment that has another opening in it, or before
+  // one of a line that only its own reading takes for one: there the text hides what follows it.
+  // The rest is not another way of writing a space but other words, which Ámbar's own rule looks
+  // for (S79). It sees the first one too, for what it compares. Nothing sees the second one nor the
   // last three, which are what somebody can look for or choose in a page too, so that it is known.
   it.each([
     ["/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091", [PROBE]],
-    ['/p?id=1%09UNION%23two%20words%0aSELECT%091', []],
-    // The same with one sign after the `#`, and a comment of a line with a quote in it, which
-    // PostgreSQL ran too (version 0.4.4 review).
-    ['/p?id=1%09UNION%23%22%0aSELECT%091', []],
-    ["/p?id=1%09UNION--%20'%0aSELECT%091", []],
+    ["/p?id=1%09AND%09name<>'%23x'%09UNION%23two%20words%0aSELECT%091", []],
     ['/p?id=1%20UNION(SELECT%201)', [PROBE]],
     ['/p?id=1%20UNION%20DISTINCT%20SELECT%201', [PROBE]],
     ['/p?id=1%20UNION%20ALL(SELECT%201)', [PROBE]],

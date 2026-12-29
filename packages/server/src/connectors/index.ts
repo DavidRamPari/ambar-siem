@@ -31,7 +31,7 @@ import type { EventDays } from '../db/event-days.js';
 import { insertEventsInTransaction } from '../db/events-write.js';
 import { withTransaction } from '../db/sql.js';
 import type { Pipeline } from '../pipeline/orchestrator.js';
-import type { EventStore } from '../pipeline/types.js';
+import { LogClosedError, type EventStore } from '../pipeline/types.js';
 import { SourceError, type Fetch } from './http.js';
 import { createM365Client } from './m365/client.js';
 import { envelopeLine } from './m365/envelope.js';
@@ -99,6 +99,8 @@ export interface Failure {
   code: ConnectorErrorCode;
   message: string;
   retryAfterMs?: number | undefined;
+  /** The next run is not before this. */
+  until?: Date;
 }
 
 /** The SQLSTATE of an error PostgreSQL answered with. */
@@ -123,6 +125,9 @@ export function describeFailure(err: unknown): Failure {
       code: 'credentials_unreadable',
       message: 'the stored secret cannot be read with this CONNECTOR_SECRET_KEY; enter it again',
     };
+  }
+  if (err instanceof LogClosedError) {
+    return { code: 'log_closed', message: err.message, until: err.until };
   }
   if (err instanceof ConnectorUnreadableError) {
     return {
@@ -425,7 +430,10 @@ export function createConnectors(options: ConnectorsOptions): Connectors {
       const failure = describeFailure(err);
       const failures = connector.failures + 1;
       const failed = now();
-      const waitMs = failure.retryAfterMs ?? backoffMs(failures);
+      const waitMs =
+        failure.until === undefined
+          ? (failure.retryAfterMs ?? backoffMs(failures))
+          : Math.max(0, failure.until.getTime() - failed.getTime());
       await recordFailure(pool, connector.id, {
         at: failed,
         code: failure.code,

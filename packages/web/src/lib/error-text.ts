@@ -11,6 +11,7 @@ export type ErrorKind =
   | 'offline'
   | 'server'
   | 'database'
+  | 'logClosed'
   | 'rateLimited'
   | 'notAllowed'
   | 'notFound'
@@ -37,6 +38,15 @@ export function databaseIsAway(error: unknown): boolean {
   );
 }
 
+/** Nothing of that log is read for a while: lines of it left the server stuck (S90). */
+export function logIsClosed(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 503 &&
+    error.problem?.errors?.some(({ path }) => path === 'log-closed') === true
+  );
+}
+
 /** What kind of failure an error is, to say what to do about it. */
 export function errorKind(error: unknown): ErrorKind {
   if (error instanceof ApiError) {
@@ -46,6 +56,7 @@ export function errorKind(error: unknown): ErrorKind {
     if (searchTookTooLong(error)) return 'tooSlow';
     if (error.status === 400 || error.status === 422) return 'rejected';
     if (databaseIsAway(error)) return 'database';
+    if (logIsClosed(error)) return 'logClosed';
     if (error.status >= 500) return 'server';
     return 'other';
   }

@@ -7,6 +7,7 @@ import { tokensEqual } from '../../src/ingest/auth.js';
 import { createTestApp } from '../helpers/app.js';
 import { TEST_USERNAME, productionTestEnv, signIn } from '../helpers/auth.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/db.js';
+import { guardOf } from '../pipeline/fakes.js';
 
 const AUTH = `Bearer ${DEV_INGEST_TOKEN}`;
 
@@ -452,6 +453,65 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       } finally {
         await db.pool.query(`DELETE FROM ingest_streams WHERE host LIKE 'filler-%'`);
       }
+    });
+  });
+
+  describe('a log of which nothing is read for a while (S90)', () => {
+    const LINE = 'Oct 25 14:03:12 closed-host sshd[1]: Invalid user x from 192.0.2.1 port 1\n';
+    const closedFor = (ms: number) => {
+      const until = new Date(Date.now() + ms);
+      const guard = guardOf((source, host) =>
+        source === 'linux_auth' && host === 'closed-host' ? until : undefined,
+      );
+      const { app: closing, deps } = createTestApp({ pool: db.pool, pipeline: { guard } });
+      const send = (host: string) =>
+        request(closing)
+          .post(`/api/ingest?source=linux_auth&host=${host}&ack=stored`)
+          .set('Authorization', AUTH)
+          .type('text/plain')
+          .send(LINE.replace('closed-host', host));
+      return { until, closing, deps, send };
+    };
+
+    it('tells whoever sends it to keep it, and takes the others', async () => {
+      const { until, deps, send } = closedFor(3_600_000);
+      const toldToWait = vi.spyOn(deps.health, 'toldToWait');
+      const refused = await send('closed-host');
+      expect(expectProblem(refused, 503).errors).toEqual([
+        { path: 'log-closed', message: until.toISOString() },
+      ]);
+      // A new version opens it before the hour ends, so nobody is told to wait for all of it.
+      expect(refused.headers['retry-after']).toBe('300');
+      expect(await countEvents('closed-host')).toBe(0);
+      const { rows } = await db.pool.query(
+        `SELECT 1 FROM ingest_streams WHERE host = 'closed-host'`,
+      );
+      expect(rows).toEqual([]);
+      // The server is not behind: it is of that log alone.
+      expect(toldToWait).not.toHaveBeenCalled();
+      expect(ingestSummarySchema.parse((await send('open-host').expect(200)).body).accepted).toBe(
+        1,
+      );
+    });
+
+    it('says when it is to come back, once it is soon', async () => {
+      const res = await closedFor(90_000).send('closed-host');
+      expectProblem(res, 503);
+      const wait = Number(res.headers['retry-after']);
+      expect(wait).toBeGreaterThan(0);
+      expect(wait).toBeLessThanOrEqual(90);
+    });
+
+    it('is told to whoever uploads it too', async () => {
+      const { until, closing } = closedFor(3_600_000);
+      const res = await request(closing)
+        .post('/api/ingest/upload?source=linux_auth&host=closed-host')
+        .type('text/plain')
+        .send(LINE);
+      expect(expectProblem(res, 503).errors).toEqual([
+        { path: 'log-closed', message: until.toISOString() },
+      ]);
+      expect(await countEvents('closed-host')).toBe(0);
     });
   });
 

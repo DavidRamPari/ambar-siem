@@ -48,8 +48,10 @@ interface Working {
   names: AlertNames;
   /** Created in this call (inserted at the end) rather than loaded. */
   isNew: boolean;
-  /** Somebody has to be told of a new one: any of its candidates is of now. */
-  isTold: boolean;
+  /** Nobody was told of it before this call. */
+  untold: boolean;
+  /** Somebody has to be told: any of its candidates of this call is of now (S80). */
+  tells: boolean;
   /**
    * Event ids of the candidates of this call, in order. Of those that it has no more than
    * `MAX_ALERT_EVENTS` can be among them, so twice as many are enough to choose from.
@@ -108,8 +110,8 @@ async function loadOpenAlerts(
     ? null
     : candidates.map(({ lastSeen }) => lastSeen).reduce(latest);
   const near = (time: string, by: number) => new Date(Date.parse(time) + by).toISOString();
-  const { rows } = await client.query<AlertRow>(
-    `SELECT ${ALERT_COLUMNS} FROM alerts a
+  const { rows } = await client.query<AlertRow & { untold: boolean }>(
+    `SELECT ${ALERT_COLUMNS}, a.untold FROM alerts a
       WHERE a.dedup_key = ANY($1::text[]) AND a.status <> 'closed'
         AND a.last_seen >= $2 AND ($3::timestamptz IS NULL OR a.first_seen <= $3)
       ORDER BY a.id FOR NO KEY UPDATE`,
@@ -126,7 +128,8 @@ async function loadOpenAlerts(
       alert,
       names: namesOf(alert.entities),
       isNew: false,
-      isTold: false,
+      untold: row.untold,
+      tells: false,
       offered: new Set<string>(),
     };
     addTo(open, row.dedup_key, working);
@@ -144,27 +147,28 @@ const INSERT_ALERTS = `
 INSERT INTO alerts (
   id, rule_id, rule_title, rule_type, level, status, resolution, note, dedup_key, group_key,
   host, techniques, tactics, entities, first_seen, last_seen, matched_at, count, author,
-  rule_url, license, created_at, updated_at
+  rule_url, license, created_at, updated_at, untold
 )
 SELECT
   id, rule_id, rule_title, rule_type, level, status, resolution, note, dedup_key, group_key,
   host, techniques, tactics, entities, first_seen, last_seen, matched_at, count, author,
-  rule_url, license, created_at, updated_at
+  rule_url, license, created_at, updated_at, untold
 FROM jsonb_to_recordset($1::jsonb) AS r(
   id uuid, rule_id text, rule_title text, rule_type text, level text, status text,
   resolution text, note text, dedup_key text, group_key text, host text, techniques text[],
   tactics text[], entities jsonb, first_seen timestamptz, last_seen timestamptz,
   matched_at timestamptz, count integer, author text, rule_url text, license text,
-  created_at timestamptz, updated_at timestamptz
+  created_at timestamptz, updated_at timestamptz, untold boolean
 )`;
 
 const UPDATE_ALERTS = `
 UPDATE alerts AS a
    SET count = r.count, first_seen = r.first_seen, last_seen = r.last_seen,
-       matched_at = r.matched_at, entities = r.entities, updated_at = r.updated_at
+       matched_at = r.matched_at, entities = r.entities, updated_at = r.updated_at,
+       untold = r.untold
   FROM jsonb_to_recordset($1::jsonb) AS r(
     id uuid, count integer, first_seen timestamptz, last_seen timestamptz,
-    matched_at timestamptz, entities jsonb, updated_at timestamptz
+    matched_at timestamptz, entities jsonb, updated_at timestamptz, untold boolean
   )
  WHERE a.id = r.id`;
 
@@ -208,7 +212,8 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       },
       names: namesOf(candidate.entities),
       isNew: true,
-      isTold: candidate.untold !== true,
+      untold: true,
+      tells: candidate.untold !== true,
       offered: new Set(),
     };
     offer(working, candidate.eventIds);
@@ -226,16 +231,18 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       matchedAt: matchedAt(lastSeen, timestamp),
       updatedAt: timestamp,
     };
-    if (candidate.untold !== true) working.isTold = true;
+    if (candidate.untold !== true) working.tells = true;
     addNames(working.names, candidate.entities);
     offer(working, candidate.eventIds);
   }
 
   async function write(client: PoolClient, touched: readonly Working[]): Promise<void> {
-    const inserted = touched.filter((w) => w.isNew).map((w) => alertToRecord(w.alert));
+    const inserted = touched
+      .filter((w) => w.isNew)
+      .map((w) => ({ ...alertToRecord(w.alert), untold: !w.tells }));
     const updated = touched
       .filter((w) => !w.isNew)
-      .map(({ alert }) => ({
+      .map(({ alert, untold, tells }) => ({
         id: alert.id,
         count: alert.count,
         first_seen: alert.firstSeen,
@@ -243,14 +250,13 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         matched_at: alert.matchedAt,
         entities: alert.entities,
         updated_at: alert.updatedAt,
+        untold: untold && !tells,
       }));
-    if (inserted.length > 0) {
-      await client.query(INSERT_ALERTS, [JSON.stringify(inserted)]);
-      const alerts = touched.filter((w) => w.isNew && w.isTold).map((w) => w.alert);
-      // In the same transaction: whoever has to know of an alert is never forgotten.
-      await queueAlerts(client, alerts, now());
-    }
+    if (inserted.length > 0) await client.query(INSERT_ALERTS, [JSON.stringify(inserted)]);
     if (updated.length > 0) await client.query(UPDATE_ALERTS, [JSON.stringify(updated)]);
+    // In the same transaction: whoever has to know of an alert is never forgotten.
+    const news = touched.filter((w) => w.untold && w.tells).map((w) => w.alert);
+    await queueAlerts(client, news, now());
     const { alertIds, eventIds } = await linksOf(client, touched);
     if (alertIds.length > 0) await client.query(INSERT_LINKS, [alertIds, eventIds]);
   }

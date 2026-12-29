@@ -432,7 +432,7 @@ It is one of these:
 
 | Field | What it is | |
 | --- | --- | --- |
-| `code` | `auth_failed`, `forbidden`, `throttled`, `unavailable`, `invalid_response`, `subscription`, `credentials_unreadable`, `missing_key`, `storage` or `internal` |  |
+| `code` | `auth_failed`, `forbidden`, `throttled`, `unavailable`, `invalid_response`, `subscription`, `credentials_unreadable`, `missing_key`, `storage`, `log_closed` or `internal` |  |
 | `message` | text (500 characters at most) |  |
 | `at` | time |  |
 

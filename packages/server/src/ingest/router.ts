@@ -19,7 +19,8 @@
  * the token brought today (429) → requests in progress (503) → body → pipeline. Everything
  * before the body answers without reading it. Budgets come from the configuration
  * (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`, `INGEST_MAX_PENDING_PER_TOKEN`,
- * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`).
+ * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`). The pipeline can still say that nothing of that
+ * log is read now (503, S90).
  */
 import {
   ingestQuerySchema,
@@ -47,6 +48,7 @@ import { HttpError, problem, sendProblem } from '../http/problem.js';
 import { validate } from '../http/validate.js';
 import { createParserRegistry, parserInputOf } from '../parsers/index.js';
 import {
+  LogClosedError,
   StreamLimitError,
   type Guard,
   type IngestSummary,
@@ -104,6 +106,8 @@ const TOKEN_SPENT =
 export const BUSY_RETRY_AFTER_SECONDS = 5;
 /** Room takes somebody, or the next days that are removed. */
 export const FULL_RETRY_AFTER_SECONDS = 60;
+/** A log can be closed for an hour, and a new version of Ámbar opens it before that. */
+export const CLOSED_RETRY_AFTER_SECONDS = 300;
 const ENCODINGS = new Set(['identity', 'gzip']);
 
 interface IngestLocals {
@@ -324,6 +328,20 @@ function recognize(guard: Guard | undefined): RequestHandler[] {
   ];
 }
 
+/**
+ * Nothing of that log is read now (S74). Its lines are not refused: some of them can say what was
+ * done just before the ones that left the server stuck, so whoever sends keeps them all (S90).
+ */
+function closedAnswer({ until }: LogClosedError): HttpError {
+  const left = Math.max(1, Math.ceil((until.getTime() - Date.now()) / 1000));
+  return new HttpError(
+    503,
+    `Lines of this log left the server stuck, and nothing of it is read until ${until.toISOString()}; retry after the time in Retry-After`,
+    [{ path: 'log-closed', message: until.toISOString() }],
+    { 'Retry-After': String(Math.min(left, CLOSED_RETRY_AFTER_SECONDS)) },
+  );
+}
+
 /** What is done before any of the `lines` is stored. */
 type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void>;
 
@@ -363,6 +381,7 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       summary = await (place === undefined ? work : place.hold(work));
     } catch (err) {
       if (err instanceof StreamLimitError) throw new HttpError(403, err.message);
+      if (err instanceof LogClosedError) throw closedAnswer(err);
       throw err;
     }
     if (kind === 'token') deps.room.add(budgetKey(req, res.locals), bytes);
