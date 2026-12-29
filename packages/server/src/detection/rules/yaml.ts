@@ -72,10 +72,25 @@ export function repeatedKeys<D extends Document.Parsed>(document: D): D {
       }
     },
   });
-  // Among the other errors by where they are, as they would have been, for whoever takes the first.
-  for (const error of found.sort((one, other) => one.pos[0] - other.pos[0])) {
-    const after = document.errors.findIndex(({ pos }) => pos[0] >= error.pos[0]);
-    document.errors.splice(after === -1 ? document.errors.length : after, 0, error);
+  if (found.length === 0) return document;
+  // Among the other errors by where they are, as they would have been, for whoever takes the
+  // first: each one before the first of the others that is at its place or after it. In one pass
+  // over both, since a text can have thousands of them.
+  found.sort((one, other) => one.pos[0] - other.pos[0]);
+  const others = [...document.errors];
+  document.errors.length = 0;
+  let next = 0;
+  for (const error of others) {
+    for (; next < found.length; next += 1) {
+      const repeated = found[next];
+      if (repeated === undefined || repeated.pos[0] > error.pos[0]) break;
+      document.errors.push(repeated);
+    }
+    document.errors.push(error);
+  }
+  for (; next < found.length; next += 1) {
+    const repeated = found[next];
+    if (repeated !== undefined) document.errors.push(repeated);
   }
   return document;
 }
