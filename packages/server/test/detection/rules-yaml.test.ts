@@ -145,4 +145,18 @@ describe('the keys that a map has twice', () => {
     expect(performance.now() - began).toBeLessThan(15_000);
     expect(found).toEqual([`${text.length - 3} DUPLICATE_KEY`]);
   });
+
+  it('are put among the other errors in one pass, when all of 200,000 keys are the same', () => {
+    // Each of them put in its place by looking at all the errors before it took the square too.
+    const text = `{${'a,'.repeat(200_000)}b: [`;
+    const began = performance.now();
+    const [document] = readRuleYaml(text);
+    expect(performance.now() - began).toBeLessThan(15_000);
+    const codes = document?.errors.map(({ code }) => code) ?? [];
+    expect(codes.filter((code) => code === 'DUPLICATE_KEY')).toHaveLength(199_999);
+    expect(codes.length).toBeGreaterThan(199_999);
+    // The first of them is the first error, and the one of what is not closed is after them.
+    expect(codes[0]).toBe('DUPLICATE_KEY');
+    expect(document?.errors.at(-1)?.code).not.toBe('DUPLICATE_KEY');
+  });
 });
