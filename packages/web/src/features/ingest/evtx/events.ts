@@ -32,6 +32,17 @@ const MAX_BYTES = 4 * 1024 * 1024;
  * chunk that said the most in 278 real logs said 153,000 (before-next review, R07).
  */
 const MAX_CHUNK_TEXT = 4 * 1024 * 1024;
+/**
+ * How much the events of one chunk can ask to be read together: nodes, and the bytes of their
+ * values by the sixty-fourth. An event can say nothing and still ask for a lot, where the same
+ * value goes many times, or goes where nobody reads it, and a chunk has room for a thousand of
+ * those: a log of 70 kB with forty of them kept a tab busy for a minute and a half, in one step.
+ * The chunk that asked for the most in 1,549 real logs, 2.9 million events, asked for 19,500, and
+ * the event that asked for the most for 2,100 (review of 0.4.4, R05).
+ */
+const MAX_CHUNK_WORK = 2_000_000;
+/** A byte of a value is read some sixty times faster than a node is, and counts for that much. */
+const BYTES_UNIT = 64;
 /** As many events as fit in a chunk, each with a byte after what is before its XML. */
 const MAX_EVENTS = Math.floor((CHUNK_SIZE - CHUNK_HEAD) / (EVENT_HEAD + 1));
 
@@ -73,9 +84,16 @@ class EventReader {
     this.#xml = new BinaryXml(view);
   }
 
+  /** What the last event asked to be read, whether it was given or not. */
+  get work(): number {
+    return this.#nodes + (MAX_NODES - this.#xml.left) + this.#bytes / BYTES_UNIT;
+  }
+
   lineAt(at: number): string {
     this.#nodes = 0;
     this.#bytes = 0;
+    // What it asks for before anything is a node counts as nodes do.
+    this.#xml.left = MAX_NODES;
     try {
       const [event] = this.#contentOf(this.#xml.fragmentAt(at, false), 0).elements;
       return event === undefined ? UNREADABLE : JSON.stringify({ [event.name]: event.json });
@@ -168,12 +186,15 @@ function* linesOf(chunk: Uint8Array): Generator<string> {
   const end = free > CHUNK_HEAD && free < view.byteLength ? free : view.byteLength;
   let given = 0;
   let text = 0;
+  let work = 0;
   let at = CHUNK_HEAD;
   while (at + EVENT_HEAD < end && view.getUint32(at, true) === EVENT_MARK) {
     const size = view.getUint32(at + 4, true);
     if (size <= EVENT_HEAD || at + size > end) break;
-    // With all that a chunk can say said, the rest of its events are not read.
-    const line = text > MAX_CHUNK_TEXT ? UNREADABLE : events.lineAt(at + EVENT_HEAD);
+    // With all that a chunk can say said, or asked for, the rest of its events are not read.
+    const spent = text > MAX_CHUNK_TEXT || work > MAX_CHUNK_WORK;
+    const line = spent ? UNREADABLE : events.lineAt(at + EVENT_HEAD);
+    if (!spent) work += events.work;
     text += line.length;
     yield text > MAX_CHUNK_TEXT ? UNREADABLE : line;
     given += 1;
