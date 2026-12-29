@@ -172,7 +172,7 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-m365-bruteforce` | high | yes | the same, with 17 passwords for one account |
 | `centinela-m365-bruteforce-success` | high | yes | the same, whose next one was right |
 | `centinela-m365-password-spraying` | high | yes | the same, with one password for 28 accounts |
-| `centinela-m365-mfa-removed` | high | yes | the same |
+| `centinela-m365-mfa-removed` | high | yes | the same, when an administrator turns it off. How Microsoft writes that somebody deletes a method has not been seen |
 | `centinela-m365-admin-role-granted` | high | yes | the same |
 | `centinela-m365-mail-forwarding-external` | high | yes | the same, with rules of the mailbox |
 | `centinela-fortigate-vpn-login-failure` | low | yes | a FortiGate whose VPN was tried, from the tests of CrowdSec (S88) |
