@@ -11,6 +11,20 @@ A capture is what a shipper really sent, kept as a test sample, so the parsers a
 
 The captures of Linux are recorded (`"recorded": true`): Fluent Bit 5.2.2 on Ubuntu 24.04 with OpenSSH 9.6, sudo 1.9.15, Sysmon for Linux 1.6.0, nginx 1.24 and Apache 2.4, on a virtual machine with nobody's data ([S15b](../../docs/decisions/S15b.md)). The capture of the journal has 68 of the 739 entries that it wrote, chosen so that each kind is there. After the sanitizer the words that were in Spanish were put into English. Lines of the same machine that did not come through Fluent Bit are in `packages/server/test/parsers/recorded/`, and the test checks them the same way.
 
+The lines of 28 December 2026 are recorded too, and did not come through Fluent Bit: what OpenSSH 9.6p1, sudo 1.9.15p5, useradd, usermod and gpasswd 4.13, cron 3.0pl1 and rsyslog 8.2312 wrote on an Ubuntu 24.04 with its settings as they come, and what nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote in front of a site, on a machine with nobody's data. They are in `packages/server/test/parsers/recorded/`, and `packages/server/test/detection/real-programs.test.ts` reads them:
+
+| File | What was done to the machine |
+| --- | --- |
+| `ubuntu-24.04-rehearsal-auth.log` | What the rules of Ámbar for Linux look for: the ten names of the guide and the rehearsal of the pilot, wrong passwords one by one and six in a connection, one password for twelve names, sudo by who may not use it and with a wrong password, and five ways of putting somebody in a group |
+| `ubuntu-24.04-office-auth.log` | An ordinary day: passwords and a user name with a typo, an administrator who works with sudo, su and passwd, the copy of each night with cron and rsync, and nmap run by the organization itself |
+| `ubuntu-24.04-packages-auth.log` | `apt-get install` of OpenSSH, Caddy and logcheck: the accounts that their packages make |
+| `<server>-attacks.log` | Sixty pages that are not there, an address of 40,000 characters, and what a scanner of the Internet asks for |
+| `<server>-visits.log` | People, a search engine and a monitor that visit the site |
+| `<server>-scanner.log` | nmap 7.94 with its default scripts |
+| `<server>-forms.log` | Forms and searches that anybody sends, and that a rule of SigmaHQ takes for an injection of SQL |
+
+Three things about them. The accounts of that machine were called `user01` to `user04`, which is what the sanitizer calls the ones that it replaces, so two accounts came out with one name; they were given other names before it. `pam_limits` and `syslogin_perform_logout` wrote 55 lines that only that virtual machine writes, and they are left out. And the file of the packages did not go through the sanitizer, which would have called `caddy`, `sshd`, `postfix` and `logcheck` users of somebody: they are the same in every Ubuntu, and they are what the file is about. In the others a browser is `Chrome/203.0.113.4`, because its version has four parts (below).
+
 The capture of Windows is built from Fluent Bit's source (`"recorded": false`): the record its `winevtlog` input writes (`plugins/in_winevtlog/pack.c`). Replace it with a recorded one.
 
 ## Record a capture with Fluent Bit
