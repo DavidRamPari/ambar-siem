@@ -97,7 +97,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S87 | Where a Windows keeps the key with which it sends | S54, S78 | done (PR #142) |
 | S88 | What others recorded of a tenant, a firewall and a router | S17, S64, S66, S85 | done (PR #143) |
 | S89 | What others recorded and Ámbar read otherwise | S17, S64, S88 | done (PR #144) |
-| S90 | What the review of 0.4.4 left to decide | S74, S75, S79 | in progress |
+| S90 | What the review of 0.4.4 left to decide | S74, S75, S79 | done (PR #147) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
