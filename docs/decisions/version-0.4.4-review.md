@@ -52,7 +52,7 @@ Fixed in `fcae747d`. Severity: low. A file with the mark of an event log and few
 
 ## VERSION-R07 — A `\x2F\x2A` that a client sent hid an injection behind Caddy and Traefik (2026-12-29, review)
 
-Fixed in `e8388a13`. Severity: medium. S79-04 reads an address without what nginx and Apache write for a quote or a `\`. It did so for every server, and instead of the address as it came. Caddy and Traefik write a `\` as it came, so a client that sends the six characters `\x2F\x2A` to one of them had them read as `/*`: the opening of a comment that nobody sent and that no database saw. What followed it was taken out of the reading that has no comments, which is the only one where a vertical tab is the space that MariaDB takes it for.
+Fixed in `e8388a13`. Severity: medium. S79-04 reads an address without what nginx and Apache write for a quote or a `\`. It did so for every server, and instead of the address as it came. Caddy and Traefik write a `\` as it came, so a client that sends the eight characters `\x2F\x2A` to one of them had them read as `/*`: the opening of a comment that nobody sent and that no database saw. What followed it was taken out of the reading that has no comments, which is the only one where a vertical tab is the space that MariaDB takes it for.
 
 Through Caddy 2.6.2, a careless page of PHP with MariaDB 10.11 gave every row that `/producto.php?id=1+AND+%27\x2F\x2A%27+UNION%0bSELECT+secret+FROM+users--+*/` asks for, and nothing was raised. The same request through nginx 1.24, which writes `\x5Cx2F`, was seen. S79-04 said that such a client "only gets one more way of being read"; it got one fewer.
 
