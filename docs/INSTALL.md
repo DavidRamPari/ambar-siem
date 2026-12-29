@@ -12,6 +12,7 @@ To look at it first, [the demo](https://davidrampari.github.io/ambar-siem/) runs
 - **Disk for the events.** Thirty-five machines write about 10 GB each month, so 90 days of them are 30 GB ([CAPACITY.md](CAPACITY.md)).
 - **Somewhere else for the copies:** another disk or a folder of the network, with a tenth of that ([Copies](#copies)).
 - **Docker Engine with its compose plugin,** from [its official page](https://docs.docker.com/engine/install/), and `git`.
+- **A way out to GitHub, Docker Hub and npm** on the day that you install it, and on each day that you bring a new version. On the others it asks them for nothing ([Where it goes](#where-it-goes)).
 - **The ports 443 and 80,** which the computers that open the dashboard and the machines that send their logs have to reach. Nothing else is open, but for 514 when you ask it to [take what a firewall sends](#the-firewall-and-what-can-have-nothing-installed).
 - **A name for it,** such as `siem.company.lan`, in the DNS of the network. An address works too, but on the day that it changes every machine has to be told the new one.
 - **The right time.** What Ámbar says of when something happened is as good as its clock, so the machine has to use NTP, and so do those that send logs.

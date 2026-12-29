@@ -97,6 +97,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S87 | Where a Windows keeps the key with which it sends | S54, S78 | done (PR #142) |
 | S88 | What others recorded of a tenant, a firewall and a router | S17, S64, S66, S85 | done (PR #143) |
 | S89 | What others recorded and Ámbar read otherwise | S17, S64, S88 | done (PR #144) |
+| S90 | What the review of 0.4.4 left to decide | S74, S75, S79 | in progress |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2415,3 +2416,26 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - No name and no `ID` of a certificate that a client makes up puts another address in the event.
 
 **Not in S89.** A rule for one key that is tried with many accounts.
+
+## S90 — What the review of 0.4.4 left to decide
+
+**Depends on.** S74, S75 and S79, and the review of the version ([decisions/version-0.4.4-review.md](decisions/version-0.4.4-review.md), [decisions/S90.md](decisions/S90.md)).
+
+**Owns.** The lines that it changes in `packages/server/src/{watch,pipeline,ingest,connectors}/`, `packages/server/src/db/alert-sink.ts`, `packages/server/src/parsers/web/address.ts`, `packages/shared/src/hosts.ts` and `packages/web/src/features/ingest/`, migration 043, and `docs/decisions/S90.md`.
+
+**Goal.** What the review would do with what it left open is done.
+
+**Build.**
+
+1. While a log is closed, whoever sends it is told to wait and keeps it.
+2. Two readings more of an address, where each comment of a line is one whatever it has in it.
+3. An alert of what is old that goes on now is told once.
+4. The steps that add a Windows again do not delete its service and make it again.
+
+**Acceptance.**
+
+- A delivery with something that was done and three lines that never end is stored an hour later, without those three.
+- `UNION-- '` and a new line raises the alert of an injection of SQL, and what a text of SQL has after a `-- ` is still read.
+- Passwords that somebody has guessed for an hour and a half, uploaded in two files, are one message, and they are none when all of it is old.
+
+**Not in S90.** A reading that knows where a text of SQL begins and ends.

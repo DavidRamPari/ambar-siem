@@ -12,6 +12,7 @@ Para verlo antes, [la demo](https://davidrampari.github.io/ambar-siem/) corre en
 - **Disco para los eventos.** Treinta y cinco máquinas escriben unos 10 GB al mes, así que 90 días de ellas son 30 GB ([CAPACITY.md](CAPACITY.md)).
 - **Otro lugar para las copias:** otro disco o una carpeta de la red, con la décima parte de eso ([Copias](#copias)).
 - **Docker Engine con su complemento compose,** de [su página oficial](https://docs.docker.com/engine/install/), y `git`.
+- **Salida a GitHub, Docker Hub y npm** el día que lo instalas, y cada día que traes una versión nueva. Los demás días no les pide nada ([A dónde sale](#a-dónde-sale)).
 - **Los puertos 443 y 80,** a los que tienen que llegar los equipos que abren el panel y las máquinas que envían sus logs. No se abre nada más, salvo el 514 si pides [recibir lo de un firewall](#el-firewall-y-lo-que-no-puede-tener-nada-instalado).
 - **Un nombre,** como `siem.empresa.lan`, en el DNS de la red. Una dirección también sirve, pero el día que cambie hay que decirle la nueva a cada máquina.
 - **La hora correcta.** Lo que Ámbar dice de cuándo pasó algo vale lo que vale su reloj, así que la máquina tiene que usar NTP, y también las que envían logs.
