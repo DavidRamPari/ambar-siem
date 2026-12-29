@@ -230,7 +230,14 @@ export function sameEventsMessage(pair: readonly [SourceType, SourceType]): stri
 }
 
 /** Windows channels Fluent Bit reads into `windows_event`, in the order the form offers them. */
-export const WINDOWS_CHANNELS = ['security', 'system', 'powershell', 'defender', 'sysmon'] as const;
+export const WINDOWS_CHANNELS = [
+  'security',
+  'system',
+  'powershell',
+  'defender',
+  'openssh',
+  'sysmon',
+] as const;
 export const windowsChannelSchema = z.enum(WINDOWS_CHANNELS);
 export type WindowsChannel = z.infer<typeof windowsChannelSchema>;
 
@@ -244,6 +251,7 @@ export const WINDOWS_CHANNEL_NAMES: Readonly<Record<WindowsChannel, string>> = {
   system: 'System',
   powershell: 'Microsoft-Windows-PowerShell/Operational',
   defender: 'Microsoft-Windows-Windows Defender/Operational',
+  openssh: 'OpenSSH/Operational',
   sysmon: 'Microsoft-Windows-Sysmon/Operational',
 };
 
@@ -257,6 +265,7 @@ export const BUILT_IN_WINDOWS_CHANNELS: readonly WindowsChannel[] = [
   'system',
   'powershell',
   'defender',
+  'openssh',
 ];
 
 export const hostCreateBodySchema = z
@@ -321,10 +330,15 @@ export type HostCreateBody = z.infer<typeof hostCreateBodySchema>;
 export const FLUENT_BIT_INSTALL_URL =
   'https://docs.fluentbit.io/manual/installation/getting-started-with-fluent-bit';
 
-/** Where Fluent Bit keeps its place in each log and its buffer, per system. */
+/**
+ * Where Fluent Bit keeps its place in each log and its buffer, per system. Only an administrator
+ * can make a folder in either place. Until S87 the one of Windows was in `C:\ProgramData`, where any
+ * account can: whoever had made it before was its owner, and an owner can always take back what the
+ * commands below take away. The service reads its configuration there and runs as SYSTEM.
+ */
 export const FLUENT_BIT_STATE_DIR: Readonly<Record<ShipperSystem, string>> = {
   linux: '/var/lib/fluent-bit/ambar',
-  windows: 'C:\\ProgramData\\fluent-bit\\ambar',
+  windows: 'C:\\Program Files\\fluent-bit\\ambar',
 };
 
 /** The name of the file with what a host sends, as it is downloaded and as it stays. */
@@ -362,15 +376,30 @@ export const AUTHORITY_FILE = 'ambar-ca.crt';
  * What takes out what the steps of before 0.5 left: the service of the package, which read
  * Ámbar's file. Two that read the same logs would send everything twice, and a rule that counts
  * would reach its number with half of it. It does nothing in a machine where they were not run.
+ *
+ * `goesOn`: the machine is added again, and its place in each log and what waited to be sent go to
+ * the folder of now, so that nothing is missed in between. On Linux they are in it already.
  */
-const TAKE_OUT_THE_ONE_OF_BEFORE: Readonly<Record<ShipperSystem, string>> = (() => {
-  const unit = '/etc/systemd/system/fluent-bit.service.d/ambar.conf';
-  const file = 'C:\\ProgramData\\fluent-bit\\fluent-bit.yaml';
-  return {
-    linux: `if [ -e ${unit} ]; then sudo systemctl disable --now fluent-bit; sudo rm ${unit} /etc/fluent-bit/fluent-bit.yaml; fi`,
-    windows: `if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*${file}*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Remove-Item "${file}" }`,
-  };
-})();
+function takeOutTheOneOfBefore(system: ShipperSystem, goesOn: boolean): string {
+  if (system === 'linux') {
+    const unit = '/etc/systemd/system/fluent-bit.service.d/ambar.conf';
+    return `if [ -e ${unit} ]; then sudo systemctl disable --now fluent-bit; sudo rm ${unit} /etc/fluent-bit/fluent-bit.yaml; fi`;
+  }
+  const folder = 'C:\\ProgramData\\fluent-bit';
+  const file = `${folder}\\fluent-bit.yaml`;
+  const steps = [
+    'Stop-Service fluent-bit',
+    'sc.exe delete fluent-bit',
+    // The authority of now is there already, and the one of before may be another.
+    ...(goesOn
+      ? [
+          `Move-Item "${folder}\\ambar\\*" "${FLUENT_BIT_STATE_DIR.windows}" -Exclude ${AUTHORITY_FILE}`,
+        ]
+      : []),
+    `Remove-Item -Recurse -Force "${file}", "${folder}\\ambar"`,
+  ];
+  return `if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*${file}*') { ${steps.join('; ')} }`;
+}
 
 export interface FluentBitCommands {
   /** The file goes to its place, and only administrators read it and what waits to be sent. */
@@ -416,7 +445,7 @@ export function fluentBitCommands(
       authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/`,
       check: `sudo ${FLUENT_BIT_LINUX_PROGRAM} --dry-run -c ${file}`,
       service: [
-        TAKE_OUT_THE_ONE_OF_BEFORE.linux,
+        takeOutTheOneOfBefore(system, true),
         `printf '${unit}' | sudo tee ${FLUENT_BIT_LINUX_UNIT}`,
         'sudo systemctl daemon-reload',
         `sudo systemctl enable ${service}`,
@@ -446,7 +475,7 @@ export function fluentBitCommands(
       `& "${FLUENT_BIT_WINDOWS_PROGRAM}" --dry-run -c "${file}"`,
     ].join('\n'),
     service: [
-      TAKE_OUT_THE_ONE_OF_BEFORE.windows,
+      takeOutTheOneOfBefore(system, true),
       // It is there already when a host is added again.
       `if (Get-Service ${service} -ErrorAction Ignore) { Stop-Service ${service}; sc.exe delete ${service} }`,
       `New-Service ${service} -StartupType Automatic -BinaryPathName '"${FLUENT_BIT_WINDOWS_PROGRAM}" -c "${file}"'`,
@@ -465,13 +494,13 @@ export function fluentBitRemoval(system: ShipperSystem): string {
   const service = FLUENT_BIT_SERVICE;
   return system === 'linux'
     ? [
-        TAKE_OUT_THE_ONE_OF_BEFORE.linux,
+        takeOutTheOneOfBefore(system, false),
         `sudo systemctl disable --now ${service}`,
         `sudo rm -rf ${FLUENT_BIT_LINUX_UNIT} ${FLUENT_BIT_FILE.linux} ${FLUENT_BIT_STATE_DIR.linux}`,
         'sudo systemctl daemon-reload',
       ].join('\n')
     : [
-        TAKE_OUT_THE_ONE_OF_BEFORE.windows,
+        takeOutTheOneOfBefore(system, false),
         `if (Get-Service ${service} -ErrorAction Ignore) { Stop-Service ${service}; sc.exe delete ${service} }`,
         `Remove-Item -Recurse -Force "${FLUENT_BIT_STATE_DIR.windows}"`,
       ].join('\n');

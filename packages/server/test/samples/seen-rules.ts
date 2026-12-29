@@ -14,9 +14,38 @@ export const TENANT = 'm365-recorded.ndjson';
 
 /**
  * The events that SigmaHQ recorded from a Windows with Sysmon for the samples of its own rules
- * (`rules/sigma/regression/`). They are the only events in this repository that a Windows wrote.
+ * (`rules/sigma/regression/`).
  */
 export const SIGMAHQ_SAMPLES = 'rules/sigma/regression';
+
+/** What a Windows Server 2025 wrote while an administrator came in by SSH twice (S82). */
+export const WINDOWS_SSH = 'scripts/captures/fluent-bit/windows-openssh.ndjson';
+
+/**
+ * What a Windows wrote in its Security log and in the one of OpenSSH while somebody gave it wrong
+ * passwords by SSH, which somebody else recorded in 2021 and published (S83).
+ */
+export const WINDOWS_TRIED = 'windows-openssh-tried-security.ndjson';
+export const WINDOWS_TRIED_SSH = 'windows-openssh-tried.ndjson';
+
+/**
+ * What the domain controller and two servers of a laboratory wrote, from the same collection (S85):
+ * two attacks on the passwords of the domain by Kerberos, an account that somebody put in three
+ * local groups, and a Remote Desktop that let nobody in.
+ */
+export const KERBEROS_ONE = 'windows-kerberos-one-account.ndjson';
+export const KERBEROS_MANY = 'windows-kerberos-many-accounts.ndjson';
+export const LOCAL_GROUPS = 'windows-local-groups.ndjson';
+export const REMOTE_DESKTOP = 'windows-remote-desktop-refused.ndjson';
+
+/**
+ * What tenants of Microsoft 365 wrote while Splunk's team attacked them for the tests of its own
+ * rules, and lines of a FortiGate and of two MikroTik that CrowdSec has in the tests of its own
+ * (S88). `NOTICE` says whose they are and what was changed in them.
+ */
+export const TENANTS_ATTACKED = 'm365-attacks.ndjson';
+export const FORTIGATE_VPN = 'fortigate-vpn-refused.log';
+export const MIKROTIK = 'mikrotik-refused.log';
 
 export const WEB_SERVERS = [
   ['nginx-1.24', 'nginx_access'],
@@ -56,4 +85,32 @@ export const SEEN = [
   ['centinela-m365-signin-failure', TENANT, 'm365_audit'],
   // Two programs of Windows that write a script and a program where they should not.
   ['centinela-win-lolbin-file-drop', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-threat-indicator-connection', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-threat-indicator-domain', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-threat-indicator-file', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-win-logon-success', WINDOWS_SSH, 'windows_event'],
+  // Five wrong passwords for an account that is not there, and five for one that is.
+  ['centinela-win-logon-failure', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-logon-failure-local', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-logon-failure-ssh', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-ntlm-failure', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-audit-log-cleared', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-ssh-auth-failure', WINDOWS_TRIED_SSH, 'windows_event'],
+  ['centinela-ssh-unknown-user', WINDOWS_TRIED_SSH, 'windows_event'],
+  ['centinela-win-kerberos-failure', KERBEROS_ONE, 'windows_event'],
+  ['centinela-win-kerberos-bruteforce', KERBEROS_ONE, 'windows_event'],
+  ['centinela-win-kerberos-success', KERBEROS_MANY, 'windows_event'],
+  ['centinela-win-password-spraying', KERBEROS_MANY, 'windows_event'],
+  ['centinela-win-local-admin-group-member-added', LOCAL_GROUPS, 'windows_event'],
+  ['centinela-win-logon-failure-remote', REMOTE_DESKTOP, 'windows_event'],
+  ['centinela-m365-password-failure', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-bruteforce', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-bruteforce-success', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-password-spraying', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-mfa-removed', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-admin-role-granted', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-mail-forwarding-external', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-fortigate-vpn-login-failure', FORTIGATE_VPN, 'fortigate'],
+  ['centinela-vpn-password-spraying', FORTIGATE_VPN, 'fortigate'],
+  ['centinela-mikrotik-admin-login-failure', MIKROTIK, 'mikrotik'],
 ] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;

@@ -3,17 +3,17 @@
 service:
   flush: 5
   log_level: info
-  storage.path: "C:\\ProgramData\\fluent-bit\\ambar"
+  storage.path: "C:\\Program Files\\fluent-bit\\ambar"
 pipeline:
   inputs:
     - name: winevtlog
       tag: "ambar.windows_event"
-      channels: "Microsoft-Windows-Windows Defender/Operational,Microsoft-Windows-PowerShell/Operational,Security,Microsoft-Windows-Sysmon/Operational,System"
+      channels: "OpenSSH/Operational"
       ignore_missing_channels: on
       interval_sec: 0
       interval_nsec: 250000000
       read_limit_per_cycle: 1843200
-      db: "C:\\ProgramData\\fluent-bit\\ambar\\winevtlog.sqlite"
+      db: "C:\\Program Files\\fluent-bit\\ambar\\winevtlog.sqlite"
       event_data_as_map: on
       string_inserts: off
       read_existing_events: off

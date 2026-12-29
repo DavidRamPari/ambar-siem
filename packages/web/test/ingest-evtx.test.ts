@@ -128,6 +128,39 @@ describe('an .evtx that Windows wrote', () => {
     expect(JSON.stringify(start)).not.toContain('xmlns');
   });
 
+  // S84. Whoever gathers the events of several machines in one has them in Forwarded Events, and of
+  // that log not one was read: each event is there whole, and not as the values of a template.
+  it('reads the events that a Windows gathered from eleven others', async () => {
+    const events = await eventsIn(read('forwarded'));
+    expect(events).toHaveLength(11);
+    expect(new Set(events.map(({ System }) => System.Computer)).size).toBe(11);
+    // What another program reads in that file of the first one. A value has no type there.
+    expect(events[0]).toEqual({
+      System: {
+        Provider: {
+          '#attributes': {
+            Name: 'Microsoft-Windows-TerminalServices-RemoteConnectionManager',
+            Guid: '{C76BAA63-AE81-421C-B425-340B4B24157F}',
+          },
+        },
+        EventID: '1149',
+        Version: '0',
+        Level: '4',
+        Task: '0',
+        Opcode: '0',
+        Keywords: '0x1000000000000000',
+        TimeCreated: { '#attributes': { SystemTime: '2021-12-16T10:25:32.351835800Z' } },
+        EventRecordID: '6433',
+        Correlation: { '#attributes': { ActivityID: '{F4208CEC-4DF9-4D54-882A-4C115ABC0000}' } },
+        Execution: { '#attributes': { ProcessID: '952', ThreadID: '5672' } },
+        Channel: 'Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational',
+        Computer: 'rootdc1.offsec.lan',
+        Security: { '#attributes': { UserID: 'S-1-5-20' } },
+      },
+      UserData: { EventXML: { Param1: 'admmig', Param2: null, Param3: '10.23.123.11' } },
+    });
+  });
+
   it('is known by its first bytes', async () => {
     expect(await isEvtx(new Blob([read('wmi')]))).toBe(true);
     expect(await isEvtx(new Blob(['ElfFile is what they begin with']))).toBe(false);
@@ -202,9 +235,14 @@ class Writer {
     this.at += 4;
     return this;
   }
-  /** `<name>` with nothing before its content. The name is right there. */
-  open(name: string): this {
-    this.u8(0x01).u16(0).u32(0);
+  /**
+   * `<name>` with nothing before its content. The name is right there. Only an element of a template
+   * says what it depends on.
+   */
+  open(name: string, { inTemplate } = { inTemplate: true }): this {
+    this.u8(0x01);
+    if (inTemplate) this.u16(0);
+    this.u32(0);
     this.u32(this.place + 4)
       .u32(0)
       .u16(0)
@@ -217,13 +255,15 @@ class Writer {
 /** Where the first event says what it is, and where the test puts its template. */
 const EVENT = 512 + 24;
 const TEMPLATE = 40_000;
+/** An event that is there whole. */
+const WHOLE = { inTemplate: false };
 
 describe('an .evtx that nobody should trust', () => {
   it('reads what the test itself writes', async () => {
     const file = chunkWith((at) => {
       at(EVENT)
         .u8(0x0f, 1, 1, 0)
-        .open('Event')
+        .open('Event', WHOLE)
         .u8(0x05, 0x01)
         .u16(2)
         .u16(0x68)
@@ -254,7 +294,7 @@ describe('an .evtx that nobody should trust', () => {
   });
 
   it.each([
-    ['a name that is outside', (w: Writer) => w.u8(0x01).u16(0).u32(0).u32(0xffff_fff0)],
+    ['a name that is outside', (w: Writer) => w.u8(0x01).u32(0).u32(0xffff_fff0)],
     [
       'more values than there is room for',
       (w: Writer) => w.u8(0x0c, 1).u32(1).u32(TEMPLATE).u32(0xffff_ffff),
@@ -268,7 +308,7 @@ describe('an .evtx that nobody should trust', () => {
           .u32(EVENT - 24)
           .u32(0),
     ],
-    ['an element without an end', (w: Writer) => w.open('Event').u8(0x3f)],
+    ['an element without an end', (w: Writer) => w.open('Event', WHOLE).u8(0x3f)],
     ['nothing', (w: Writer) => w.u8(0)],
   ])('goes on after %s', async (_, write) => {
     expect(await linesOf(chunkWith((at) => write(at(EVENT))))).toEqual(['null']);
@@ -277,7 +317,7 @@ describe('an .evtx that nobody should trust', () => {
   it('ends where the elements go deeper than anything goes', async () => {
     const file = chunkWith((at) => {
       const event = at(EVENT);
-      for (let n = 0; n < 1_000; n += 1) event.open('a');
+      for (let n = 0; n < 1_000; n += 1) event.open('a', WHOLE);
     });
     expect(await linesOf(file)).toEqual(['null']);
   });

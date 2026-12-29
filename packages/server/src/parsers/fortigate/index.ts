@@ -295,7 +295,10 @@ export function parseFortigate(raw: string, ctx: IngestContext): ParseResult {
   if (host === undefined) return reject(HOST_NOT_ALLOWED_FOR_SENDER_REASON);
   const kind = classifyFortigate(pairs);
   const type = lower(pairs.get('type'));
-  const vpn = kind.action.startsWith('vpn_');
+  // Every message about a VPN has who is at the other end in `remip` and the person apart, the
+  // ones that no action of ours names too: the statistics of a tunnel, a phase of IPsec (S89).
+  const vpn =
+    kind.action.startsWith('vpn_') || (type === 'event' && lower(pairs.get('subtype')) === 'vpn');
   const srcRaw = present(pairs.get(vpn ? 'remip' : 'srcip')) ?? present(pairs.get('srcip'));
   const uiAddress = UI_ADDRESS.exec(pairs.get('ui') ?? '')?.[1];
   const srcIp =

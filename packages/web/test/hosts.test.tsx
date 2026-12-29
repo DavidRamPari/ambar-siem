@@ -384,11 +384,17 @@ describe('hosts page', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'Firewall or other' })).toHaveFocus();
     // What to collect comes next (S14b-R03): the logs every Windows has are ticked, and
-    // Sysmon, installed separately, is not (S14c-02). Untick Defender, then tick Sysmon.
+    // Sysmon, installed separately, is not (S14c-02). Untick OpenSSH, then tick Sysmon.
     expect(screen.getByRole('group', { name: 'Windows logs' })).toHaveAccessibleDescription(
       /^Tick Sysmon only where it is installed\./,
     );
-    for (const label of ['Security log', 'System log', 'PowerShell', 'Microsoft Defender']) {
+    for (const label of [
+      'Security log',
+      'System log',
+      'PowerShell',
+      'Microsoft Defender',
+      'OpenSSH (who comes in by SSH)',
+    ]) {
       await user.tab();
       const box = screen.getByRole('checkbox', { name: label });
       expect(box).toHaveFocus();
@@ -419,12 +425,12 @@ describe('hosts page', () => {
       name: 'ws-0190.corp.example',
       system: 'windows',
       sources: ['windows_event'],
-      channels: ['security', 'system', 'powershell', 'sysmon'],
+      channels: ['security', 'system', 'powershell', 'defender', 'sysmon'],
     });
     expect(screen.getByText(/compare what Get-FileHash prints/)).toBeInTheDocument();
     // One that this Windows does not have is named before Fluent Bit is left on (S78).
     expect(screen.getByText(/^\$logs = wevtutil el/)).toHaveTextContent(
-      '"Security", "System", "Microsoft-Windows-PowerShell/Operational", "Microsoft-Windows-Sysmon/Operational" | Where-Object',
+      '"Security", "System", "Microsoft-Windows-PowerShell/Operational", "Microsoft-Windows-Windows Defender/Operational", "Microsoft-Windows-Sysmon/Operational" | Where-Object',
     );
     // What to ask Windows for goes by the logs that were chosen (S63).
     expect(screen.getByText(/go in PowerShell, opened as an administrator/)).toBeInTheDocument();

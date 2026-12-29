@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import {
   ALERT_RULE_TYPES,
   BUILT_IN_WINDOWS_CHANNELS,
+  FLUENT_BIT_FILE,
+  FLUENT_BIT_STATE_DIR,
   RULE_TYPES,
   SHIPPER_SOURCES,
   WINDOWS_CHANNELS,
@@ -88,7 +90,7 @@ describe('host schemas', () => {
         channels: [...WINDOWS_CHANNELS],
         serverUrl: 'https://siem.example.org',
       }).channels,
-    ).toEqual(['security', 'system', 'powershell', 'defender', 'sysmon']);
+    ).toEqual(['security', 'system', 'powershell', 'defender', 'openssh', 'sysmon']);
   });
 
   it('know which channels a Windows has without installing anything: all but Sysmon', () => {
@@ -212,17 +214,17 @@ describe('Fluent Bit setup commands', () => {
   it('use well-known SIDs on Windows, where the names of the groups change with the language', () => {
     expect(fluentBitCommands('windows')).toEqual({
       place: [
-        String.raw`New-Item -ItemType Directory -Force "C:\ProgramData\fluent-bit\ambar"`,
-        String.raw`icacls "C:\ProgramData\fluent-bit\ambar" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`,
-        String.raw`Move-Item -Force ambar.yaml "C:\ProgramData\fluent-bit\ambar\ambar.yaml"`,
-        String.raw`icacls "C:\ProgramData\fluent-bit\ambar\ambar.yaml" /reset`,
+        String.raw`New-Item -ItemType Directory -Force "C:\Program Files\fluent-bit\ambar"`,
+        String.raw`icacls "C:\Program Files\fluent-bit\ambar" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"`,
+        String.raw`Move-Item -Force ambar.yaml "C:\Program Files\fluent-bit\ambar\ambar.yaml"`,
+        String.raw`icacls "C:\Program Files\fluent-bit\ambar\ambar.yaml" /reset`,
       ].join('\n'),
-      authority: String.raw`Copy-Item ambar-ca.crt "C:\ProgramData\fluent-bit\ambar"`,
-      check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\ProgramData\fluent-bit\ambar\ambar.yaml"`,
+      authority: String.raw`Copy-Item ambar-ca.crt "C:\Program Files\fluent-bit\ambar"`,
+      check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\Program Files\fluent-bit\ambar\ambar.yaml"`,
       service: [
-        String.raw`if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*C:\ProgramData\fluent-bit\fluent-bit.yaml*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Remove-Item "C:\ProgramData\fluent-bit\fluent-bit.yaml" }`,
+        String.raw`if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*C:\ProgramData\fluent-bit\fluent-bit.yaml*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Move-Item "C:\ProgramData\fluent-bit\ambar\*" "C:\Program Files\fluent-bit\ambar" -Exclude ambar-ca.crt; Remove-Item -Recurse -Force "C:\ProgramData\fluent-bit\fluent-bit.yaml", "C:\ProgramData\fluent-bit\ambar" }`,
         'if (Get-Service ambar-fluent-bit -ErrorAction Ignore) { Stop-Service ambar-fluent-bit; sc.exe delete ambar-fluent-bit }',
-        String.raw`New-Service ambar-fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\ProgramData\fluent-bit\ambar\ambar.yaml"'`,
+        String.raw`New-Service ambar-fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\Program Files\fluent-bit\ambar\ambar.yaml"'`,
         'Start-Service ambar-fluent-bit',
       ].join('\n'),
     });
@@ -243,12 +245,36 @@ describe('Fluent Bit setup commands', () => {
   it.each(['linux', 'windows'] as const)('touch nothing of another Fluent Bit on %s', (system) => {
     const { place, authority, check, service } = fluentBitCommands(system);
     const all = [place, authority, check, service, fluentBitRemoval(system)].join('\n').split('\n');
-    // These look first whether that service reads the file of an Ámbar of before.
+    // These two look first whether that service reads the file of an Ámbar of before: one of the
+    // steps, and one of what takes it out.
     const guarded = all.filter((line) => /^if [([].*(ambar\.conf|fluent-bit\.yaml)/.test(line));
-    expect(new Set(guarded).size).toBe(1);
+    expect(guarded).toHaveLength(2);
     const rest = all.filter((line) => !guarded.includes(line)).join('\n');
     expect(rest).not.toMatch(/fluent-bit\.(yaml|conf|service\.d)/);
     expect(rest).not.toMatch(/(systemctl [a-z -]+|Service|delete) fluent-bit\b/);
+  });
+
+  // Any account of a Windows can make a folder in C:\ProgramData. Whoever makes it is its owner, and
+  // an owner takes back whatever icacls takes away: they read the key, and write what the service
+  // does as SYSTEM (S87).
+  it('leave nothing on Windows where any account can have made the folder before', () => {
+    const { place, authority, check, service } = fluentBitCommands('windows', WINDOWS_CHANNELS);
+    const lines = [place, authority, check, service].join('\n').split('\n');
+    const ofBefore = lines.filter((line) => line.includes('ProgramData'));
+    // The only one looks for what an Ámbar of before left there, and leaves nothing.
+    expect(ofBefore).toEqual([
+      expect.stringMatching(/^if .*fluent-bit\.yaml.*Remove-Item [^;]*}$/),
+    ]);
+    for (const path of [FLUENT_BIT_STATE_DIR.windows, FLUENT_BIT_FILE.windows])
+      expect(path.startsWith('C:\\Program Files\\')).toBe(true);
+  });
+
+  it('take its place in each log to the folder of now, only when it goes on sending', () => {
+    const moved = String.raw`Move-Item "C:\ProgramData\fluent-bit\ambar\*" "${FLUENT_BIT_STATE_DIR.windows}" -Exclude ambar-ca.crt; `;
+    const [again] = fluentBitCommands('windows').service.split('\n');
+    const [out] = fluentBitRemoval('windows').split('\n');
+    expect(again).toContain(`sc.exe delete fluent-bit; ${moved}Remove-Item`);
+    expect(out).toBe(again?.replace(moved, ''));
   });
 });
 
@@ -285,7 +311,7 @@ describe('what a Windows is asked to write down', () => {
   });
 
   it('is nothing for the channels that Windows writes by itself', () => {
-    expect(windowsAuditCommands(['system', 'defender', 'sysmon'])).toBeNull();
+    expect(windowsAuditCommands(['system', 'defender', 'openssh', 'sysmon'])).toBeNull();
     expect(windowsAuditCommands([])).toBeNull();
   });
 });

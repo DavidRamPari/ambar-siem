@@ -5,10 +5,10 @@
  * `schema.ts`.
  *
  * The provider and the event ID say what the event is (`classify.ts`): Sysmon
- * (`sysmon.ts`), the Security log (`security.ts`), PowerShell's script blocks, or any
- * other channel by its Sigma service. `sysmon` is the same parser restricted to Sysmon:
- * another provider's event keeps its data but becomes `other` with `{product: windows}`,
- * so another provider's event 1 is never read as a process start.
+ * (`sysmon.ts`), the Security log (`security.ts`), PowerShell's script blocks, what OpenSSH
+ * says (`openssh.ts`), or any other channel by its Sigma service. `sysmon` is the same parser
+ * restricted to Sysmon: another provider's event keeps its data but becomes `other` with
+ * `{product: windows}`, so another provider's event 1 is never read as a process start.
  *
  * Event data keys become fields as Windows names them, without spaces (`New Value` →
  * `NewValue`); `UserData` children are added as data. From the envelope, `EventID`,
@@ -32,6 +32,7 @@ import { wholeJson } from '../json-line.js';
 import { parseRfc3339Time } from '../time.js';
 import { classify, envelopeFromFields, type Envelope, type WindowsSource } from './classify.js';
 import { dataFields, splitAccount, textOf, wholeData } from './fields.js';
+import { opensshMessage } from './openssh.js';
 import {
   dataSchema,
   flatEnvelopeSchema,
@@ -257,8 +258,12 @@ export function parseWindowsEvent(
     provider: record.provider,
     channel: record.channel,
     eventType: eventTypeOf(record.fields),
+    program: textOf(record.fields, 'process'),
   };
-  const { family, kind, security, logsources } = classify(source, envelope);
+  const classified = classify(source, envelope);
+  const { family, security, logsources } = classified;
+  const said = family === 'openssh' ? opensshMessage(record.fields) : undefined;
+  const kind = said ?? classified.kind;
   const outcome =
     family === 'security'
       ? (record.audit ?? outcomeByStatus(security, record.fields) ?? kind.outcome)
@@ -291,6 +296,11 @@ export function parseWindowsEvent(
     user = parts.user;
     srcIp = parts.srcIp;
     srcPort = parts.srcPort;
+  } else if (family === 'openssh') {
+    Object.assign(fields, { 'process.name': envelope.program }, said?.fields);
+    user = said?.user;
+    srcIp = said?.srcIp;
+    srcPort = said?.srcPort;
   }
 
   // The rules for the Application log look for a text anywhere in the data, which they call `Data`

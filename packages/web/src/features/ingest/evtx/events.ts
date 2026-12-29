@@ -95,7 +95,7 @@ class EventReader {
     // What it asks for before anything is a node counts as nodes do.
     this.#xml.left = MAX_NODES;
     try {
-      const [event] = this.#contentOf(this.#xml.fragmentAt(at, false), 0).elements;
+      const [event] = this.#contentOf(this.#xml.fragmentAt(at), 0).elements;
       return event === undefined ? UNREADABLE : JSON.stringify({ [event.name]: event.json });
     } catch {
       return UNREADABLE;
@@ -118,7 +118,7 @@ class EventReader {
         if (this.#bytes > MAX_BYTES) throw new RangeError('too much');
         if (value.type === TYPE_XML) {
           if (value.size === 0) continue;
-          const inside = this.#contentOf(this.#xml.fragmentAt(value.at, true), depth + 1);
+          const inside = this.#contentOf(this.#xml.fragmentAt(value.at), depth + 1);
           content.elements.push(...inside.elements);
           content.texts.push(...inside.texts);
         } else {

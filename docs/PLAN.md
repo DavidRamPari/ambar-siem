@@ -89,6 +89,14 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S79 | What the two reviews left to decide | S74, S75, S77 | done (PR #134) |
 | S80 | The logs that one already has, beside the live ones | S12, S72, S73 | done (PR #135) |
 | S81 | What takes the square of its length | S27, S73, S74 | done (PR #136) |
+| S82 | An account for each connection | S28, S55 | done (PR #137) |
+| S83 | Who comes in by SSH on a Windows | S13, S63 | done (PR #139) |
+| S84 | The log where a Windows gathers the events of others | S73 | done (PR #138) |
+| S85 | What a Windows wrote, for the rules about Windows | S63, S83 | done (PR #141) |
+| S86 | The answer to a delivery that is not read to its end | S69 | done (PR #140) |
+| S87 | Where a Windows keeps the key with which it sends | S54, S78 | done (PR #142) |
+| S88 | What others recorded of a tenant, a firewall and a router | S17, S64, S66, S85 | done (PR #143) |
+| S89 | What others recorded and Ámbar read otherwise | S17, S64, S88 | done (PR #144) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2249,3 +2257,161 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - The search finds the reading of an address as it was before it was repaired, and nothing in what there is.
 
 **Not in S81.** Anything new.
+
+## S82 — An account for each connection
+
+**Depends on.** S28 and S55, which go by the name of the user ([decisions/S82.md](decisions/S82.md)).
+
+**Owns.** `sessionAccount` in `packages/shared/src/entities.ts`, `packages/server/src/context/seen.ts`, migration 042, `scripts/captures/fluent-bit/windows-openssh.ndjson`, and `docs/decisions/S82.md`.
+
+**Goal.** An account that Windows makes for one session is not somebody else each time.
+
+**Build.**
+
+1. The alerts of a rule about such an account add to the one that is open, whatever the number in its name.
+2. The inventory does not note them, and the ones that it had leave it. One that somebody made with such a name is noted.
+3. An exception for one asks for the part of the name that stays.
+4. Two connections to the OpenSSH of a Windows, recorded.
+
+**Acceptance.**
+
+- The recorded connections raise the alerts of one account and bring one user to the inventory, whoever came in.
+- After as many connections as a delivery can bring, a new account is still noted.
+
+**Not in S82.** The rule of SigmaHQ that most of that noise comes from.
+
+## S83 — Who comes in by SSH on a Windows
+
+**Depends on.** S13, which reads the logs of Windows, and S63, which looks at who fails without an address ([decisions/S83.md](decisions/S83.md)).
+
+**Owns.** `packages/server/src/parsers/windows/openssh.ts`, `rules/centinela/windows/win_logon_failure_ssh.yml`, `rules/correlation/win_ssh_bruteforce_no_address.yml`, `packages/server/test/parsers/recorded/windows-openssh-tried*.ndjson`, and `docs/decisions/S83.md`.
+
+**Goal.** Whoever guesses a password by SSH on a Windows is seen as on a Linux.
+
+**Build.**
+
+1. The log of the OpenSSH of a Windows is read as an auth.log is, and the rules for SSH are for it too.
+2. Hosts → Add a host asks a Windows for it.
+3. A rule for whoever only sends the Security log, which does not say from which address.
+
+**Acceptance.**
+
+- Ten wrong passwords for one account raise an alert with either log, and nine do not. With the log of OpenSSH it has the address, and a critical one says when whoever tried got in.
+- Two connections with wrong passwords that a Windows wrote are read, in its two logs.
+
+**Not in S83.** A program of the machine itself that guesses the password of one account.
+
+## S84 — The log where a Windows gathers the events of others
+
+**Depends on.** S73, which reads the event logs of Windows ([decisions/S84.md](decisions/S84.md)).
+
+**Owns.** `packages/web/src/features/ingest/evtx/`, `packages/web/test/evtx/`, and `docs/decisions/S84.md`.
+
+**Goal.** Whoever drops the log of their event collector in Ingest has its events read.
+
+**Build.**
+
+1. An event that is in the file whole, and not as a template with its values, is read.
+
+**Acceptance.**
+
+- The eleven events of eleven machines that a Windows gathered are read, and say what another program reads there.
+
+**Not in S84.** Reading that log live.
+
+## S85 — What a Windows wrote, for the rules about Windows
+
+**Depends on.** S63, which has the rules for a domain, and S83 ([decisions/S85.md](decisions/S85.md)).
+
+**Owns.** `packages/server/test/parsers/recorded/windows-{kerberos,local,remote}*.ndjson`, and `docs/decisions/S85.md`.
+
+**Goal.** The rules about a domain have been given what a domain controller writes, and not only what we wrote.
+
+**Build.**
+
+1. Four recordings of a laboratory with a domain, that somebody published, go through every rule in a test.
+
+**Acceptance.**
+
+- A brute force and a spraying by Kerberos, as a domain controller wrote them, raise one alert each.
+
+**Not in S85.** New rules for what else is in that collection.
+
+## S86 — The answer to a delivery that is not read to its end
+
+**Depends on.** S69, which reads a long delivery as far as it can ([decisions/S86.md](decisions/S86.md)).
+
+**Owns.** `allSent` in `packages/server/src/ingest/read-text.ts`, and `docs/decisions/S86.md`.
+
+**Goal.** Whoever sends a delivery that is too long has their answer, and does not send it again.
+
+**Build.**
+
+1. The answer goes once all of the request has come.
+
+**Acceptance.**
+
+- With the line of a delivery stored and the rest of it still to come, there is no answer yet, and when it has come there is one.
+
+**Not in S86.** The answers that refuse a request before it is read.
+
+## S87 — Where a Windows keeps the key with which it sends
+
+**Depends on.** S54, which gives the steps to add a machine, and S78, which gave them a service of their own ([decisions/S87.md](decisions/S87.md)).
+
+**Owns.** The folder of Windows and its commands in `packages/shared/src/hosts.ts`, with their tests, and `docs/decisions/S87.md`.
+
+**Goal.** Nobody but an administrator of a Windows can have made the folder where Ámbar leaves the key of the machine and what its service does.
+
+**Build.**
+
+1. The folder is in `C:\Program Files`, where no normal account can make one.
+2. A machine that is added again takes its place in each log there, and leaves nothing in the one of before.
+
+**Acceptance.**
+
+- No step for Windows writes in a folder that any account can have made.
+- Over an installation of 0.4.3 the steps keep the place in each log and what waited to be sent, and delete the rest. What another program had there stays.
+
+**Not in S87.** Running the steps on a Windows, which comes before a version has them.
+
+## S88 — What others recorded of a tenant, a firewall and a router
+
+**Depends on.** S17, S64 and S66, which have the rules, and S85 ([decisions/S88.md](decisions/S88.md)).
+
+**Owns.** `packages/server/test/connectors/m365-attacks*`, `packages/server/test/parsers/recorded/{fortigate,mikrotik}*.log`, and `docs/decisions/S88.md`.
+
+**Goal.** The rules about Microsoft 365, FortiGate and MikroTik have been given what those write, and not only what we wrote.
+
+**Build.**
+
+1. Records and lines that other projects published, with a licence that allows it, go through every rule in a test.
+2. A test that fails if one of them has the name, the address or the id of somebody.
+
+**Acceptance.**
+
+- Each of the nine rules about Microsoft 365 has fired with a record that Microsoft sent.
+- Whoever tries nine names in the VPN of a FortiGate raises one alert.
+
+**Not in S88.** New rules for what else is in those records.
+
+## S89 — What others recorded and Ámbar read otherwise
+
+**Depends on.** S88, which gave Ámbar what other projects publish ([decisions/S89.md](decisions/S89.md)).
+
+**Owns.** The lines that it changes in `packages/server/src/parsers/{linux-auth-messages,fortigate/index}.ts` and `packages/server/src/parsers/m365/`, `rules/centinela/linux/ssh_auth_failure.yml`, and `docs/decisions/S89.md`.
+
+**Goal.** Each of those lines says what happened, who did it and from where.
+
+**Build.**
+
+1. A key that an SSH server refuses is read, and is not counted as a password that somebody guesses.
+2. Whoever signs out of Microsoft 365 is not a sign-in that failed.
+3. Every message about a VPN of a FortiGate has the address of the other end, and no office is a person.
+
+**Acceptance.**
+
+- An administrator with five keys who comes in three times in a minute raises no alert, and each key that was refused says whose account it was for and from where.
+- No name and no `ID` of a certificate that a client makes up puts another address in the event.
+
+**Not in S89.** A rule for one key that is tried with many accounts.

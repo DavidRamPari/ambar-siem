@@ -3147,6 +3147,7 @@
         "system": "System log",
         "powershell": "PowerShell",
         "defender": "Microsoft Defender",
+        "openssh": "OpenSSH (who comes in by SSH)",
         "sysmon": "Sysmon (installed separately)"
       },
       "channelsHint": "Tick Sysmon only where it is installed. PowerShell records every script only with script block logging turned on; without it, only the ones it finds suspicious.",

@@ -6,6 +6,7 @@
 import {
   MAX_EXCEPTION_VALUE_LENGTH,
   exceptionValueProblem,
+  sessionAccount,
   type AlertDetailResponse,
   type ExceptionCondition,
   type ExceptionKind,
@@ -157,10 +158,27 @@ export interface Draft {
 /** How much of a value that is too long to be asked for whole is asked for. */
 const BEGINNING = 200;
 
-export const draftOf = ({ field, value }: Choice): Draft =>
-  value.length > MAX_EXCEPTION_VALUE_LENGTH
-    ? { field, kind: 'starts', value: value.slice(0, BEGINNING) }
-    : { field, kind: 'is', value };
+/**
+ * An account that Windows makes for one session has another number in the next one, so it is asked
+ * for by the part that stays (S82), with the domain before it when the field has both.
+ */
+function ofAnySession({ field, value }: Choice): Draft | undefined {
+  const cut = value.lastIndexOf('\\') + 1;
+  const session = sessionAccount(value.slice(cut));
+  if (session === undefined) return undefined;
+  return session.after === ''
+    ? { field, kind: 'starts', value: value.slice(0, cut) + session.before }
+    : { field, kind: 'ends', value: session.after };
+}
+
+export const draftOf = (choice: Choice): Draft => {
+  const { field, value } = choice;
+  if (value.length > MAX_EXCEPTION_VALUE_LENGTH) {
+    return { field, kind: 'starts', value: value.slice(0, BEGINNING) };
+  }
+  const ofSessions = choice.known === 'user' ? ofAnySession(choice) : undefined;
+  return ofSessions ?? { field, kind: 'is', value };
+};
 
 export const conditionOf = ({ field, kind, value }: Draft): ExceptionCondition => ({
   field: field.trim(),

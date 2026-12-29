@@ -164,6 +164,45 @@ describe('ingest v2', () => {
       return { write: (chunk) => req.write(chunk), end: () => req.end(), response };
     }
 
+    // S86. The server reads 256 MB of a delivery and no more. It answered then, and whoever does
+    // not keep the connection was still sending: it was closed for them, and to have no answer is
+    // to send it all again.
+    it('answers a delivery that it does not read to its end once all of it has come', async () => {
+      const zeros = gzipSync(Buffer.alloc(1024 * 1024));
+      const first = open(port, '/api/ingest?source=linux_auth&host=long-01', {
+        'content-encoding': 'gzip',
+        connection: 'close',
+      });
+      let answered = false;
+      void first.response.then(() => (answered = true));
+      first.write(
+        Buffer.concat([
+          gzipSync(`${authLine('long-01')}\n`),
+          ...Array.from({ length: 300 }, () => zeros),
+        ]),
+      );
+      let stored = 0;
+      for (let tries = 0; stored === 0 && tries < 500; tries += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const { rows } = await db.pool.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM events WHERE host = 'long-01'",
+        );
+        stored = rows[0]?.n ?? 0;
+      }
+      expect(stored).toBe(1);
+      // Its line is stored, and another delivery comes and is answered in the meantime.
+      const other = open(port, '/api/ingest?source=linux_auth&host=long-02', {});
+      other.write(authLine('long-02'));
+      other.end();
+      expect((await other.response).status).toBe(200);
+      expect(answered).toBe(false);
+      first.write(zeros);
+      first.end();
+      const { status, body } = await first.response;
+      expect(status).toBe(200);
+      expect(ingestSummarySchema.parse(body)).toMatchObject({ accepted: 1, rejected: 2 });
+    });
+
     it('answers 503 with Retry-After once INGEST_MAX_PENDING requests are in progress', async () => {
       const first = open(limitedPort, '/api/ingest?source=linux_auth&host=busy-01', {});
       first.write(`${authLine('busy-01', 1)}\n`);

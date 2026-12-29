@@ -1,0 +1,7 @@
+2023-03-18T20:35:05.734637+01:00 10.10.0.2 firewall,info drop-in input: in:ether1-WAN out:(unknown 0), connection-state:new src-mac 00:00:5e:00:53:01, proto UDP, 203.0.113.1:44355->203.0.113.2:53, len 65
+2023-03-18T20:36:59.594792+01:00 10.10.0.2 firewall,info drop-tcp input: in:ether1-WAN out:(unknown 0), connection-state:new src-mac 00:00:5e:00:53:01, proto TCP (SYN), 203.0.113.3:59388->203.0.113.2:23, len 40
+2023-03-19T12:34:09.757188+01:00 10.10.0.2 system,error,critical login failure for user admin from 10.10.0.3 via winbox
+2026-05-31T00:04:27.696749+02:00 gw firewall,info input: in:WAN out:(unknown 0), connection-state:new src-mac 00:00:5e:00:53:02, proto TCP (SYN), [2001:db8:1234::1]:40384->[2001:db8:1234::2]:20461, len 24
+2026-05-31T00:00:18.676257+02:00 gw firewall,info forward: in:WAN out:LAN, connection-state:new src-mac 00:00:5e:00:53:02, proto UDP, [2001:db8:1234::1]:17850->[2001:db8:1234::2]:51413, len 112
+2026-05-31T11:53:54.575688+02:00 gw firewall,info input: in:WAN out:(unknown 0), connection-state:new proto TCP (SYN), 192.0.2.1:56282->192.0.2.2:36228, len 52
+2026-05-31T11:53:53.645784+02:00 gw firewall,info input: in:WAN out:(unknown 0), connection-state:new src-mac 00:00:5e:00:53:02, proto UDP, 192.0.2.1:42105->192.0.2.2:42105, len 48

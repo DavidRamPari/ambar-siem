@@ -1608,3 +1608,43 @@ describe('migration 040: the words of a long text (S69)', () => {
     expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['040_long-words']);
   });
 });
+
+describe('migration 042: the accounts of one session (S82)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('forgets the ones that were noted, and nobody else', async () => {
+    await downPast(db, '042_session-accounts');
+    const note = (kind: string, name: string, stated = false) =>
+      db.pool.query(
+        `INSERT INTO entities (tenant_id, kind, key, name, known_since, last_seen, seen_by,
+                               stated_by, stated_at)
+         SELECT t.id, $1, lower($2), $2, now(), now(), 'win-01',
+                CASE WHEN $3 THEN 'ana' END, CASE WHEN $3 THEN now() END
+           FROM tenants t`,
+        [kind, name, stated],
+      );
+    await note('user', 'sshd_4148');
+    await note('user', 'SSHD_12');
+    await note('user', 'WinRM VA_3_ANDES_maria');
+    await note('user', 'sshd_4264', true);
+    await note('user', 'sshd');
+    await note('user', 'sshd_admin');
+    await note('user', 'maria');
+    await note('host', 'sshd_4148');
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['042_session-accounts']);
+    const { rows } = await db.pool.query<{ said: string }>(
+      `SELECT kind || ' ' || name AS said FROM entities`,
+    );
+    expect(rows.map(({ said }) => said).sort()).toEqual([
+      'host sshd_4148',
+      'user maria',
+      'user sshd',
+      'user sshd_4264',
+      'user sshd_admin',
+    ]);
+  });
+});

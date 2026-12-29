@@ -531,6 +531,7 @@ describe('hosts API', () => {
         'System',
         'Microsoft-Windows-PowerShell/Operational',
         'Microsoft-Windows-Windows Defender/Operational',
+        'OpenSSH/Operational',
         'Microsoft-Windows-Sysmon/Operational',
       ]) {
         expect(text).toContain(channel);

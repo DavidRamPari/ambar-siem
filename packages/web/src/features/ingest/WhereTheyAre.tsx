@@ -24,6 +24,7 @@ const EVENT_LOGS = [
   ['Application', 'Application'],
   ['Microsoft-Windows-PowerShell/Operational', 'PowerShell'],
   ['"Microsoft-Windows-Windows Defender/Operational"', 'Defender'],
+  ['OpenSSH/Operational', 'OpenSSH'],
   ['Microsoft-Windows-Sysmon/Operational', 'Sysmon'],
 ] as const;
 const EXPORT_EVENT_LOGS = [

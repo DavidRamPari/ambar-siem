@@ -116,6 +116,39 @@ describe('m365_audit parser', () => {
     expect(parse(JSON.stringify({ ...ok, Operation: 'UserLoginFailed' })).outcome).toBe('failure');
   });
 
+  // Microsoft writes `UserLoggedIn` for whoever signs out too, with an error called `None`, no
+  // account and no key. It was read as a failed sign-in of an account called `unknown` (S89).
+  it('reads whoever signs out as that, and of nobody when nobody is named', () => {
+    const out = {
+      ...signin({ at: AT, user: 'Unknown', ip: '198.51.100.7', failed: false }),
+      UserKey: 'Not Available',
+      LogonError: 'None',
+      ExtendedProperties: [
+        { Name: 'RequestType', Value: 'OAuth2:Logout' },
+        { Name: 'ResultStatusDetail', Value: 'Success' },
+      ],
+    };
+    const event = parse(JSON.stringify(out));
+    expect(event).toMatchObject({
+      action: 'm365_signout',
+      category: 'session',
+      outcome: 'success',
+      srcIp: '198.51.100.7',
+    });
+    expect(event.user).toBeUndefined();
+    // A failure is a failure whatever was asked for, and `None` is no reason in any other record.
+    expect(parse(JSON.stringify({ ...out, Operation: 'UserLoginFailed' }))).toMatchObject({
+      action: 'm365_signin',
+      outcome: 'failure',
+    });
+    const signedIn = signin({ at: AT, user: 'ana@example.org', ip: '198.51.100.7', failed: false });
+    expect(parse(JSON.stringify({ ...signedIn, LogonError: 'None' }))).toMatchObject({
+      action: 'm365_signin',
+      outcome: 'success',
+      user: 'ana@example.org',
+    });
+  });
+
   it('folds the account name so one account is one group however it was typed', () => {
     const lines = ['ANA@EXAMPLE.ORG', 'ana@example.org', 'Ana@Example.Org'].map((user) =>
       envelope(signin({ at: AT, user, ip: '203.0.113.45', failed: true })),

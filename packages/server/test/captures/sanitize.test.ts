@@ -172,6 +172,34 @@ describe('capture sanitizer', () => {
     expect(sanitize(RAW).lines[7]).toContain('"SubjectUserSid":"S-1-5-18"');
   });
 
+  it('keeps the account that Windows makes for a session, but not of whom it is (S82)', () => {
+    const line = (user: string, domain: string) =>
+      JSON.stringify({ EventData: { TargetUserName: user, TargetDomainName: domain } });
+    const kept = [
+      line('sshd_4148', 'VIRTUAL USERS'),
+      line('DWM-1', 'Window Manager'),
+      line('UMFD-0', 'Font Driver Host'),
+    ];
+    expect(sanitizeLines(kept).lines).toEqual(kept);
+    const [jea] = sanitizeLines([line('WinRM VA_3_ANDES_maria', 'WinRM Virtual Users')]).lines;
+    expect(jea).not.toMatch(/maria|ANDES/);
+    expect(jea).toContain('WinRM Virtual Users');
+  });
+
+  it('does not take the S of a SID for a user who is called so (S85)', () => {
+    const line = JSON.stringify({
+      EventData: { TargetUserName: 's', TargetSid: 'S-1-0-0', SubjectUserSid: 'S-1-5-18' },
+    });
+    expect(sanitizeLines([line]).lines).toEqual([
+      '{"EventData":{"TargetUserName":"user01","TargetSid":"S-1-0-0","SubjectUserSid":"S-1-5-18"}}',
+    ]);
+  });
+
+  it('keeps what OpenSSH calls an account that a Windows does not have (S83)', () => {
+    const line = JSON.stringify({ EventData: { TargetUserName: 'NOUSER', Status: '0xc000006d' } });
+    expect(sanitizeLines([line]).lines).toEqual([line]);
+  });
+
   it('keeps the kind of every address: private stays private, public goes to a documentation range', () => {
     const { lines } = sanitize(RAW);
     expect(lines[4]).toBe(

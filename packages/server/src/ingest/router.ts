@@ -64,7 +64,7 @@ import {
   type BodyFormat,
   type DecodedBody,
 } from './body.js';
-import { readText } from './read-text.js';
+import { allSent, readText } from './read-text.js';
 import { recognizeLog } from './recognize.js';
 import { allowsHost, allowsSource } from './scope.js';
 
@@ -332,9 +332,11 @@ type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void
  * a shipper may ask for `ack=stored`.
  */
 function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): RequestHandler {
-  return async (req, res) => {
+  // Apart, so that the lines are let go before the rest of a long delivery is waited for.
+  const store = async (req: Request, res: Response): Promise<IngestSummary> => {
     const { query } = res.locals.ingest as IngestLocals;
     const { body: decoded, bytes } = res.locals.brought as Brought;
+    res.locals.brought = undefined;
     const credential = credentialOf(res.locals);
     // A line that could not be decoded is an empty one here.
     const written = decoded.lines.filter((line) => line.trim() !== '').length;
@@ -364,7 +366,12 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       throw err;
     }
     if (kind === 'token') deps.room.add(budgetKey(req, res.locals), bytes);
-    res.json(mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES));
+    return mergeRejections(summary, decoded.rejections, MAX_REJECTION_SAMPLES);
+  };
+  return async (req, res) => {
+    const summary = await store(req, res);
+    await allSent(req);
+    res.json(summary);
   };
 }
 

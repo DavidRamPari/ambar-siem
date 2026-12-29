@@ -6,8 +6,8 @@
  * the same on every row. The gist is the part that tells one event from the next: the text
  * after a syslog line's program (what `sudo` ran, not from which terminal), the request of a
  * web server, the command line of a process, the file, the address or the names a Windows
- * event is about. The event itself, whole and
- * as it was received, is one click away.
+ * event is about, and of OpenSSH what it said there. The event itself, whole and as it was
+ * received, is one click away.
  *
  * Log content is attacker-controlled: this only picks and cuts text, with no regular
  * expression over it, and React renders the result as text.
@@ -76,6 +76,12 @@ function processActivity(event: GistEvent): string | undefined {
   return text(event, 'process.command_line');
 }
 
+/** `Failed password for maria from 203.0.113.45 port 50122 ssh2`, in the log of a Windows (S83). */
+const saidBySsh = (event: GistEvent): string | undefined =>
+  text(event, 'winlog.channel')?.startsWith('OpenSSH/') === true
+    ? text(event, 'payload')
+    : undefined;
+
 /** A Windows event without any of the above: its number and the names it is about. */
 function eventData(event: GistEvent): string | undefined {
   const code = text(event, 'event.code');
@@ -125,7 +131,7 @@ export function eventExcerpt(event: GistEvent): string {
 export const wholeGist = (event: GistEvent): string =>
   request(event) ??
   (isDocument(event.message)
-    ? (processActivity(event) ?? eventData(event))
+    ? (processActivity(event) ?? saidBySsh(event) ?? eventData(event))
     : afterProgram(event)) ??
   event.message.trim();
 

@@ -305,7 +305,7 @@ describe('what is taken out of a machine', () => {
     expect(removal).toContain('systemctl disable --now ambar-fluent-bit');
 
     // The folder with the name of the program can have things of others.
-    const folder = 'C:\\ProgramData\\fluent-bit\\ambar';
+    const folder = 'C:\\Program Files\\fluent-bit\\ambar';
     expect(FLUENT_BIT_STATE_DIR.windows).toBe(folder);
     expect(FLUENT_BIT_FILE.windows.startsWith(`${folder}\\`)).toBe(true);
     expect(fluentBitRemoval('windows').split('\n').slice(1)).toEqual([

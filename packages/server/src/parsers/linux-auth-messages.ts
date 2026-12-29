@@ -194,14 +194,40 @@ export function classifySudoLine(message: string): Classified | undefined {
 const MATCHERS: readonly Matcher[] = [
   // --- sshd ---------------------------------------------------------------------------
   {
+    // A password, or a key with its kind and its fingerprint: the end of the line is sshd's own.
     programs: SSHD_PROGRAMS,
-    pattern: /^Accepted ([^ ]+) for (.*) from ([^ ]+) port (\d+)(?: ssh2(?:: .*)?)?$/s,
+    pattern:
+      /^Accepted ([^ ]+) for (.*) from ([^ ]+) port (\d+)(?: ssh2(?:: [A-Z][A-Z0-9-]* [^ ]+)?)?$/s,
+    classify: (m) => sshLogin('success', m[1], false, m[2], m[3], m[4]),
+  },
+  {
+    // Anything else after `ssh2`: the name of Kerberos, or a certificate, whose `ID` is a text that
+    // somebody wrote (S89). So the first address, and not the last. The account exists.
+    programs: SSHD_PROGRAMS,
+    pattern: /^Accepted ([^ ]+) for (.*?) from ([^ ]+) port (\d+) ssh2: .*$/s,
     classify: (m) => sshLogin('success', m[1], false, m[2], m[3], m[4]),
   },
   {
     programs: SSHD_PROGRAMS,
     pattern: /^Failed ([^ ]+) for (invalid user )?(.*) from ([^ ]+) port (\d+)(?: ssh2)?$/s,
     classify: (m) => sshLogin('failure', m[1], m[2] !== undefined, m[3], m[4], m[5]),
+  },
+  {
+    // A key that the server does not take. sshd writes it with `LogLevel VERBOSE`, a line for each
+    // key that the client offers, and puts the key after `ssh2`, so the pattern above does not see
+    // it (S89). The end of the line is sshd's own: a name that looks like another line does not
+    // put another address there.
+    programs: SSHD_PROGRAMS,
+    pattern:
+      /^Failed (publickey) for (invalid user )?(.*) from ([^ ]+) port (\d+) ssh2: [A-Z][A-Z0-9-]* [^ ]+$/s,
+    classify: (m) => sshLogin('failure', m[1], m[2] !== undefined, m[3], m[4], m[5]),
+  },
+  {
+    // The same with a certificate, whose `ID` is a text that the client chose. So the line is read
+    // from its beginning, and only for an account that exists: nobody who tries chose its name.
+    programs: SSHD_PROGRAMS,
+    pattern: /^Failed (publickey) for ([^ ]+) from ([^ ]+) port (\d+) ssh2: [A-Z0-9-]+-CERT /,
+    classify: (m) => sshLogin('failure', m[1], false, m[2], m[3], m[4]),
   },
   {
     // A password or a code that failed by keyboard-interactive, which is how PAM asks for them.
@@ -235,7 +261,7 @@ const MATCHERS: readonly Matcher[] = [
   {
     programs: SSHD_PROGRAMS,
     pattern:
-      /^Connection closed by (authenticating|invalid) user (.*) ([^ ]+) port (\d+)(?: \[preauth\])?$/s,
+      /^Connection (?:closed|reset) by (authenticating|invalid) user (.*) ([^ ]+) port (\d+)(?: \[preauth\])?$/s,
     classify: (m) =>
       sshEvent('ssh_preauth_close', 'unknown', 'session', m[2], m[3], m[4], {
         'ssh.invalid_user': m[1] === 'invalid',

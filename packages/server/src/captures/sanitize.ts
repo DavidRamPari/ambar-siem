@@ -34,6 +34,7 @@
  */
 import { isUtf8 } from 'node:buffer';
 import { isIPv4, isIPv6 } from 'node:net';
+import { sessionAccount } from '@centinela/shared';
 
 export const SANITIZED_KINDS = [
   'user',
@@ -80,6 +81,8 @@ const KEPT_NAMES: ReadonlySet<string> = new Set([
   'workgroup',
   'window manager',
   'font driver host',
+  'virtual users',
+  'winrm virtual users',
   'defaultaccount',
   'wdagutilityaccount',
   'localhost',
@@ -91,6 +94,8 @@ const KEPT_NAMES: ReadonlySet<string> = new Set([
   'nginx',
   'apache',
   'sshd',
+  // What OpenSSH calls an account that is not there.
+  'nouser',
   'unknown',
   'n/a',
   'null',
@@ -354,6 +359,8 @@ const HEX_FINGERPRINT =
 const SID = /\bS-1-5-21-(\d{1,10})-(\d{1,10})-(\d{1,10})((?:-\d{1,10})?)\b/g;
 /** An Entra ID (Azure AD) account: its four numbers are the account's object id. */
 const ENTRA_SID = /\bS-1-12-1-(\d{1,10})-(\d{1,10})-(\d{1,10})-(\d{1,10})\b/g;
+/** The others are of nobody and stay whole: their `S` is not a user who is called so (S85). */
+const KNOWN_SID = /\bS-1(?:-\d{1,10}){2,15}\b/g;
 /**
  * Four numbers, not inside a longer dotted number (a version such as `5.1.2.3.4`). A dot
  * may follow when no digit does: the end of a sentence, or a reverse lookup name
@@ -632,6 +639,7 @@ export class Sanitizer {
       (t) => this.cutSysmonMachines(t),
       (t) => this.cutSids(t),
       (t) => this.cutEntraSids(t),
+      (t) => cut(t, KNOWN_SID, ([sid]) => [fixed(sid)]),
       (t) => this.cutEmails(t),
       (t) => this.cutMacs(t),
       // IPv6 before IPv4: an address that ends in dotted numbers (`64:ff9b::192.0.2.33`)
@@ -768,6 +776,8 @@ export class Sanitizer {
   private learnUser(value: string): void {
     const name = value.trim();
     if (KEPT_NAMES.has(asciiLower(name)) || isIPv4(name) || isIPv6(name)) return;
+    // The account of a session of nobody (`sshd_4148`, `DWM-1`) says what it is, and not whose (S82).
+    if (sessionAccount(name)?.after === '') return;
     // A machine account (`PC-07$`) is its host's name.
     if (name.endsWith('$')) {
       this.learnHost(name.slice(0, -1));
