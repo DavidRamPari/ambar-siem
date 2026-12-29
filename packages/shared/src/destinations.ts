@@ -239,7 +239,7 @@ const dashboardUrlSchema = z
       url.hash === ''
     );
   }, 'https://ambar.example.org')
-  .transform((text) => new URL(text).href.replace(/\/+$/, ''));
+  .transform((text) => new URL(text).href.replace(/(?<!\/)\/+$/, ''));
 
 const common = {
   name: nameSchema,

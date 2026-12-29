@@ -163,12 +163,18 @@ describe('ingest page', () => {
     expect(await screen.findByText('7 files, 385 B.')).toBeInTheDocument();
     // What does not scroll takes no turn of the keyboard.
     expect(files()).not.toHaveAttribute('tabindex');
+    const skip = () => screen.queryByRole('link', { name: 'Skip the list of files' });
+    expect(skip()).not.toBeInTheDocument();
     await choose(new File(['a b c\n'], 'x.log', { lastModified: Date.parse('2026-12-16') }));
     await typeOf('x.log');
     expect(screen.getByText('8 files, 391 B.')).toHaveTextContent(
       'One is not recognized: it is at the beginning.',
     );
     expect(files()).toHaveAttribute('tabindex', '0');
+    // Two presses of Tab for each file are many, and the button is after all of them (S81).
+    const after = document.getElementById(skip()?.getAttribute('href')?.slice(1) ?? '');
+    expect(after).toContainElement(screen.getByLabelText('Host'));
+    expect(after).toHaveAttribute('tabindex', '-1');
     const names = () =>
       within(files())
         .getAllByRole('listitem')
@@ -246,6 +252,8 @@ describe('ingest page', () => {
       new File([new Uint8Array([0x1f, 0x8b, 8, 0, 1, 2])], 'auth.log.2.gz'),
     );
     await waitFor(() => expect(rowOf('auth.log.2.gz')).toHaveTextContent('could not be read'));
+    // A log that is in use changes between one thing and the other (S81).
+    expect(rowOf('auth.log.2.gz')).toHaveTextContent('If it changed since you chose it');
     expect(rowOf('logs.zip')).toHaveTextContent('It is not text.');
     expect(rowOf('empty.log')).toHaveTextContent('It is empty.');
     expect(within(files()).queryByRole('combobox')).not.toBeInTheDocument();

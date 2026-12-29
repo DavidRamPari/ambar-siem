@@ -4,6 +4,7 @@ import {
   LINES_AT_ONCE,
   ListReader,
   MAX_INDICATOR_NOTE,
+  MAX_LIST_LINE,
   cellsOf,
   readList,
 } from '../../src/indicators/read-list.js';
@@ -46,6 +47,13 @@ describe('one for each line', () => {
       null,
       'sample.exe',
     ]);
+  });
+
+  it('with a comment that has other ways of ending a line in it (S81)', () => {
+    const text = 'evil.example ; first\u2028second\u0085third\u2029';
+    expect(read(text).problems).toEqual([]);
+    expect(values(text)).toEqual(['domain evil.example']);
+    expect(notes(text)).toEqual(['first second\u0085third']);
   });
 
   it('as a file of hosts, which sends each name nowhere', () => {
@@ -235,6 +243,24 @@ describe('a file', () => {
     expect(entries).toBe(turns * LINES_AT_ONCE);
     expect(others).toBeGreaterThanOrEqual(turns - 1);
   });
+
+  it('is read at once also when its lines are made to be slow (S81)', async () => {
+    const half = MAX_LIST_LINE / 2 - 8;
+    // `.` does not take U+2028, and with two of them the end of the line was never reached.
+    const lines = [
+      `${'a'.repeat(2 * half)}\u2028b\u2028c`,
+      `a${' '.repeat(2 * half)}b\u2028c`,
+      `${'a'.repeat(half)}${';'.repeat(half)}b\u2028c`,
+    ];
+    const file = Array.from({ length: LINES_AT_ONCE }, (_, i) => `${lines[i % lines.length]}\n`);
+    const reader = new ListReader(NOW);
+    let entries = 0;
+    // Before its first turn it took more than two minutes, and now it takes some milliseconds.
+    for await (const _ of readList(chunksOf(...file, '81.2.69.1\n'), reader)) entries += 1;
+    expect(entries).toBe(1);
+    const refused = reader.problems().reduce((sum, { lines: count }) => sum + count, 0);
+    expect(refused).toBe(LINES_AT_ONCE);
+  }, 10_000);
 });
 
 it('divides the cells of a row', () => {

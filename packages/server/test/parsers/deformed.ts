@@ -67,7 +67,7 @@ const WRITTEN: ReadonlyArray<[SourceType, readonly string[]]> = [
 ];
 
 /** Real lines of each log that Ámbar reads. */
-function realLines(): ReadonlyMap<SourceType, readonly string[]> {
+export function realLines(): ReadonlyMap<SourceType, readonly string[]> {
   const all = new Map<SourceType, string[]>();
   const add = (source: SourceType, lines: readonly string[]) =>
     all.set(source, [...(all.get(source) ?? []), ...lines]);
@@ -98,7 +98,7 @@ export interface Deformed {
 }
 
 /** A generator of numbers that gives the same ones for the same seed. */
-function randomFrom(seed: number): () => number {
+export function randomFrom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

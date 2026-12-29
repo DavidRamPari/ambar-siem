@@ -64,7 +64,7 @@ export function readRuleSources(rulesDir: string): RuleSource[] {
   });
 }
 
-const COMMIT_LINE = /^\s*-?\s*Source commit:\s*([0-9a-f]{40})\b/im;
+const COMMIT_LINE = /^[ \t]*(?:-[ \t]*)?Source commit:[ \t]*([0-9a-f]{40})\b/im;
 
 /** The SigmaHQ commit recorded in `rules/sigma/README.md`, or null. */
 export function readSigmaCommit(rulesDir: string): string | null {

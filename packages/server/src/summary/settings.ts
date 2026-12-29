@@ -78,7 +78,7 @@ export function readSummaries(env: SummaryEnv): {
   return {
     problems,
     settings: {
-      url: url.href.replace(/\/+$/, ''),
+      url: url.href.replace(/(?<!\/)\/+$/, ''),
       model,
       key: key ?? null,
       writer: { host: url.host, model, inside },

@@ -129,6 +129,8 @@ const cut = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}â
 /** What somebody writes in front of a name so that it leads nowhere. */
 const NOWHERE = /^(?:0\.0\.0\.0|127\.0\.0\.1|::1?)\s+(\S+)/;
 const COMMENT = /^(?:#|;|\/\/|!)/;
+/** What a line is about, and what divides it from what is said of it. */
+const FIRST_WORD = /^"?([^\s,;|"]+)"?[\s,;|]*/;
 
 type Said = Record<Exclude<Column, 'value'>, string | undefined> & { values: string[] };
 
@@ -213,9 +215,9 @@ export class ListReader {
     const name = NOWHERE.exec(line)?.[1];
     if (name !== undefined)
       return { values: [name], note: undefined, link: undefined, expires: undefined };
-    const [, value = '', rest] = /^"?([^\s,;|"]+)"?[\s,;|]*(.*)$/.exec(line) ?? [];
-    const note = rest?.replace(COMMENT, '');
-    return { values: [value === '' ? line : value], note, link: undefined, expires: undefined };
+    const first = FIRST_WORD.exec(line);
+    const note = first === null ? undefined : line.slice(first[0].length).replace(COMMENT, '');
+    return { values: [first?.[1] ?? line], note, link: undefined, expires: undefined };
   }
 
   #saidByJson(line: string): Said | undefined {

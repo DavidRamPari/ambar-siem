@@ -3,7 +3,7 @@
  * column, `AuditData`, has each record as JSON. That column is what its parser reads, one in each
  * line. `Search-UnifiedAuditLog | Export-Csv` writes it too, with other columns around it.
  */
-const COLUMN = 'AuditData';
+const COLUMN = 'auditdata';
 const SEPARATORS = [',', ';', '\t'] as const;
 
 export interface Table {
@@ -14,15 +14,21 @@ export interface Table {
   before: number;
 }
 
-const unquoted = (name: string) => name.trim().replace(/^"(.*)"$/, '$1');
+/** What may be before the names of the columns: their type, for PowerShell, or `sep=;`, for Excel. */
+const BEFORE_NAMES = /^(?:#TYPE|"?sep=)/i;
+
+const nameOf = (cell: string) =>
+  cell
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .toLowerCase();
 
 /** What the first lines of a file say, if it is such a table. */
 export function tableOf(text: string): Table | undefined {
-  // PowerShell writes the type of what it exports before the names of the columns.
-  const before = text.startsWith('#TYPE') ? 2 : 1;
+  const before = BEFORE_NAMES.test(text) ? 2 : 1;
   const header = text.split('\n', before).at(-1) ?? '';
   for (const separator of SEPARATORS) {
-    const column = header.split(separator).map(unquoted).indexOf(COLUMN);
+    const column = header.split(separator).map(nameOf).indexOf(COLUMN);
     if (column !== -1) return { separator, column, before };
   }
   return undefined;
