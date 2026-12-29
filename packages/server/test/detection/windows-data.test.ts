@@ -397,3 +397,41 @@ describe('the rules that look at the data of a Windows event as one text', () =>
     for (const [, written] of waysOf(one)) expect(sees(one.rule, written)).toBe(false);
   });
 });
+
+// Review of version 0.4.4, R04. Windows writes some values as a code, `%%8448`, and shows the text
+// of that code in the language of the machine. So does Winlogbeat, in the document that it sends:
+// of the 340 events of its own tests, read here from their log and from its documents, the rules
+// said the same of all but the one with those codes. A rule of SigmaHQ asks for the code, which is
+// the same on every Windows. DETECTION.md says so among the known gaps.
+describe('a value that Windows writes as a code', () => {
+  const policy = (changes: string): Case => ({
+    rule: 'win_security_disable_event_auditing.yml',
+    ...SECURITY,
+    id: 4719,
+    named: {
+      SubcategoryGuid: '{0CCE9226-69AE-11D9-BED3-505054503030}',
+      AuditPolicyChanges: changes,
+    },
+  });
+
+  it('is seen as Windows wrote it, and not as Winlogbeat says it', () => {
+    for (const [, written] of waysOf(policy('%%8448, %%8450'))) {
+      expect(sees(policy('').rule, written)).toBe(true);
+    }
+    // What Winlogbeat 9 writes for the same event on a Windows in English.
+    const [, said] = waysOf(policy('Success removed, Failure removed')).at(-1) ?? [];
+    expect(sees(policy('').rule, said)).toBe(false);
+  });
+
+  it('is asked for by thirteen rules, as DETECTION.md says', () => {
+    // Of the Security log and of Defender's. Elsewhere `%%` is of an address or of a command.
+    const asking = ruleSet.rules.filter(
+      ({ meta, source }) =>
+        meta.origin === 'sigmahq' &&
+        meta.logsource?.product === 'windows' &&
+        meta.logsource.service !== undefined &&
+        /%%\d{3,5}/.test(source),
+    );
+    expect(asking).toHaveLength(13);
+  });
+});

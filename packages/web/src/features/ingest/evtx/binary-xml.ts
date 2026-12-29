@@ -54,15 +54,30 @@ const ENTITIES: Readonly<Record<string, string>> = {
   apos: "'",
 };
 
+/** A text is read some sixty times faster than an element is, and counts for that much. */
+const TEXT_UNIT = 64;
+
 /** Reads one chunk. Every place that the file gives is counted from the beginning of it. */
 export class BinaryXml {
   readonly #view: DataView;
   readonly #names = new Map<number, string>();
   readonly #templates = new Map<number, Node[]>();
   #at = 0;
+  /**
+   * How much more may be read before it is too much, which whoever reads an event says. The file
+   * says how many values a template has, where each name is and how long it is, and nothing of
+   * that is as long as the file: an event of forty bytes asked to read sixteen thousand values
+   * eight thousand times (review of 0.4.4, R05).
+   */
+  left = Infinity;
 
   constructor(view: DataView) {
     this.#view = view;
+  }
+
+  #spend(units: number): void {
+    this.left -= units;
+    if (this.left < 0) throw new RangeError('too much');
   }
 
   /**
@@ -95,6 +110,7 @@ export class BinaryXml {
   /** A text that says before it how many characters it has. */
   #text(): string {
     const size = 2 * this.#u16();
+    this.#spend(size / TEXT_UNIT);
     this.#at += size;
     return textAt(this.#view, this.#at - size, size);
   }
@@ -106,6 +122,7 @@ export class BinaryXml {
     const size = 2 * this.#view.getUint16(place + 6, true);
     let name = this.#names.get(place);
     if (name === undefined) {
+      this.#spend(size / TEXT_UNIT);
       name = textAt(this.#view, place + 8, size);
       this.#names.set(place, name);
     }
@@ -127,6 +144,7 @@ export class BinaryXml {
       this.#templates.set(place, nodes);
     }
     const count = this.#view.getUint32(at, true);
+    this.#spend(count);
     at += 4;
     // The size and the type of each one, and then all of them one after another.
     let valueAt = at + 4 * count;
@@ -148,6 +166,7 @@ export class BinaryXml {
 
   #element(inTemplate: boolean, depth: number): Element {
     if (depth > MAX_DEPTH) throw new RangeError('too deep');
+    this.#spend(1);
     const hasAttributes = (this.#u8() & MORE) !== 0;
     // What it depends on, and how long it is.
     this.#at += inTemplate ? 6 : 4;
@@ -182,6 +201,7 @@ export class BinaryXml {
   /** Null for what says nothing of the event, and undefined for what is no part. */
   #part(): Part | null | undefined {
     const token = this.#next();
+    this.#spend(1);
     this.#at += 1;
     switch (token) {
       case Token.Value:

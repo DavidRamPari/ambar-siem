@@ -114,7 +114,11 @@ function Reason({
       {said === null ? null : (
         <div className="min-w-0">
           <Said parts={said} />
-          {read ? <p className="mt-1 text-small text-muted">{t('alertDetail.why.read')}</p> : null}
+          {read ? (
+            <p className="mt-1 text-small text-muted">
+              {t(field === null ? 'alertDetail.why.readLine' : 'alertDetail.why.read')}
+            </p>
+          ) : null}
         </div>
       )}
     </li>

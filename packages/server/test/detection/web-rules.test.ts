@@ -313,6 +313,13 @@ describe('an attack that is asked for in another way', () => {
     '/p?id=1%09UNION/*&cat=*/SELECT%091--%20',
     '/p?id=1--%20/*%0aUNION%09SELECT%091--%20*/%0a',
     "/p?id=1%09AND%09'/*'='/*'%09UNION/*x*/SELECT%091",
+    // Review of version 0.4.4, R10. The first two got their row from MariaDB 10.11 and from
+    // PostgreSQL 16 behind nginx 1.24, and the others from PostgreSQL; nothing was raised.
+    '/p?id=1+UNION--%0bx%0aSELECT+secret+FROM+users',
+    '/p?id=1+UNION--%0c%0aSELECT+secret+FROM+users',
+    '/p?id=1+UNION--+x%0dSELECT+secret+FROM+users',
+    '/p?id=1+UNION--(0)%0aSELECT+secret+FROM+users',
+    '/p?id=1+UNION--x+y%0aSELECT+secret+FROM+users',
     // In the path, for an application that takes it from there.
     '/p/1%09UNION%09SELECT%091',
     '/p/1/**/UNION/**/SELECT/**/1',
@@ -332,11 +339,15 @@ describe('an attack that is asked for in another way', () => {
   // text of SQL that opens a comment before a comment that has another opening in it, and the
   // next is a comment of a line with more than a word, for MySQL alone. The rest is not another
   // way of writing a space but other words, which Ámbar's own rule looks for (S79). It sees the
-  // first one too, for what it compares. Nothing sees the second one nor the last three, which
-  // are what somebody can look for or choose in a page too, so that it is known.
+  // first one too, for what it compares. Nothing sees the second one, the two after it nor the
+  // last three, which are what somebody can look for or choose in a page too, so that it is known.
   it.each([
     ["/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091", [PROBE]],
     ['/p?id=1%09UNION%23two%20words%0aSELECT%091', []],
+    // The same with one sign after the `#`, and a comment of a line with a quote in it, which
+    // PostgreSQL ran too (version 0.4.4 review).
+    ['/p?id=1%09UNION%23%22%0aSELECT%091', []],
+    ["/p?id=1%09UNION--%20'%0aSELECT%091", []],
     ['/p?id=1%20UNION(SELECT%201)', [PROBE]],
     ['/p?id=1%20UNION%20DISTINCT%20SELECT%201', [PROBE]],
     ['/p?id=1%20UNION%20ALL(SELECT%201)', [PROBE]],
@@ -415,6 +426,41 @@ describe('an attack that is asked for in another way', () => {
     expect(alertsOf('GET', target, 404)).not.toContain(PROBE);
   });
 
+  // Review of version 0.4.4, R09. What somebody writes by hand in a form to sign in, with a space
+  // before the comment. Each of the first four signed in as `admin` with no password on a careless
+  // page of PHP with MariaDB 10.11 behind nginx 1.24, and so did the sixth; nothing was raised.
+  // The last two are the texts of other lists than sqlmap's, with parentheses around each.
+  it.each([
+    "/login?user=admin'+--+&pass=x",
+    "/login?user=admin'%20%23&pass=x",
+    "/login?user=admin'+%23+&pass=x",
+    "/login?user=admin'+--+-&pass=x",
+    "/login?user=admin')%20--%20&pass=x",
+    "/login?user=x'+or+('x')=('x')+--+&pass=x",
+    "/login?user=x')+or+('x')=('x&pass=x",
+    '/login?user=x%22))+or+((%22x%22))=((%22x&pass=x',
+    // And where it is the last thing that is asked.
+    "/login?pass=x&user=admin'+--",
+    '/login?pass=x&user=admin%22+%23',
+  ])('is a probe with a space before what leaves the rest out: %s', (target) => {
+    expect(alertsOf('GET', target)).toContain(PROBE);
+    expect(alertsOf('POST', target)).toContain(PROBE);
+  });
+
+  // What has the same signs and words after them, as a search has.
+  it.each([
+    '/buscar?q=%22rock%22+--+los+90',
+    "/buscar?q='70s'+--+reissues",
+    '/buscar?q=3%22+%238+wood+screws',
+    "/buscar?q=20'+%234+rebar",
+    "/buscar?q='word'+%23hashtag",
+    "/buscar?q=it's+'--verbose'+flag",
+    "/api/items?filter=(status='open')+or+('closed'=status)",
+    "/api/items?filter=(name='a')+and+(('x')=(tag))",
+  ])('is not a probe with words after it: %s', (target) => {
+    expect(alertsOf('GET', target)).toEqual([]);
+  });
+
   // curl sends a quote or a `\` as it is. nginx 1.24 writes `\x22` and `\x5C` for them and Apache
   // 2.4 `\"` and `\\`, both answer 200, and PHP gets what was sent (S79).
   it.each(WEB_LOG_SOURCES)('is seen when its quotes were not escaped: %s', (source) => {
@@ -429,6 +475,27 @@ describe('an attack that is asked for in another way', () => {
     );
     expect(raised('/buscar?q=pantalla%2014"')).toEqual([]);
   });
+
+  // Review of version 0.4.4, R07. Caddy and Traefik write a `\` as it came. Read as what nginx writes
+  // for a byte, `\x2F\x2A` was a comment that nobody sent, which took what follows out of the only
+  // reading that has a space for a tab. Through Caddy 2.6.2, MariaDB 10.11 gave the row that the
+  // first of these asks for, and nothing was raised.
+  it.each(WEB_LOG_SOURCES)(
+    'is seen behind what only looks like what a log writes: %s',
+    (source) => {
+      const raised = (target: string): string[] =>
+        matching(eventOf(source, { method: 'GET', target, status: 200, host: 'w.example' })).map(
+          ({ meta }) => meta.title,
+        );
+      const SQL = 'SQL Injection Strings In URI';
+      expect(raised("/p?id=1+AND+'\\x2F\\x2A'+UNION%0bSELECT+secret+FROM+users--+*/")).toContain(
+        SQL,
+      );
+      expect(raised("/p?id=1+AND+'\\x2f\\x2a'+UNION%09ALL%09SELECT+1--+*/")).toContain(SQL);
+      // The same in the path, for an application that takes what it is asked from there.
+      expect(raised("/p/1%20AND%20'\\x2F\\x2A'%20UNION%0bSELECT%201%20--%20*/")).toContain(SQL);
+    },
+  );
 
   it.each([
     '/lee.php?file=../../../etc/passwd',

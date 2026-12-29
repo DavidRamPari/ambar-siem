@@ -154,7 +154,13 @@ const addressAsRead = ({ source, fields }: MatchableEvent): readonly string[] =>
 
 /** What a word is looked for in, for a rule that names no field. */
 export interface LineParts {
+  /** The line as it says things (`lineAsSaid`). */
   readonly line: string;
+  /**
+   * The line as the log has it, when that is another text: one of JSON has its escapes, and an
+   * entry of the journal does not begin with its program. Null when it is the same.
+   */
+  readonly stored: string | null;
   /** What was asked for as the web server reads it. The log has it written in another way. */
   readonly read: readonly string[];
   /** What the fields say, each thing once, when only the beginning of the line is kept. */
@@ -174,14 +180,15 @@ const NOT_OF_THE_LOG: ReadonlySet<string> = new Set(['url.decoded', 'url.query_d
 function linePartsOf(event: MatchableEvent): LineParts {
   const { message, fields } = event;
   const [line, read] = [lineAsSaid(event), addressAsRead(event)];
-  if (message.length < MAX_MESSAGE_LENGTH) return { line, read, said: NOTHING };
+  const stored = line === message ? null : message;
+  if (message.length < MAX_MESSAGE_LENGTH) return { line, stored, read, said: NOTHING };
   // By name: PostgreSQL gives the fields back in an order of its own.
   const said = Object.keys(fields)
     .filter((name) => !NOT_OF_THE_LOG.has(name))
     .sort()
     .map((name) => fields[name])
     .filter((value) => typeof value === 'string');
-  return { line, read, said: [...new Set(said)] };
+  return { line, stored, read, said: [...new Set(said)] };
 }
 
 function lineOf(event: MatchableEvent): string {

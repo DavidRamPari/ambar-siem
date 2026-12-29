@@ -10,7 +10,6 @@
  * `supported: false` and a machine-readable `unsupportedReason` (ARCHITECTURE §5.5).
  */
 import type { AttackIndex, RuleMeta } from '@centinela/shared';
-import { parseAllDocuments } from 'yaml';
 import { UnsupportedRuleError } from '../errors.js';
 import { parseCorrelationSettings } from '../correlation/settings.js';
 import { createLogsourceRouter, type LogsourceRouter } from '../routing.js';
@@ -27,7 +26,7 @@ import type { RuleSource } from './loader.js';
 import { MAX_YAML_VALUES, valuesIn } from './expanded.js';
 import { alertRuleInfo, buildRuleMeta } from './meta.js';
 import { describeIssue, ruleHeaderSchema, type RuleHeader } from './schema.js';
-import { RULE_YAML } from './yaml.js';
+import { readRuleYaml } from './yaml.js';
 
 export interface RuleRecord {
   readonly meta: RuleMeta;
@@ -78,7 +77,7 @@ function firstLine(text: string): string {
 
 /** One YAML document per file, unique keys (ARCHITECTURE §5.1). */
 export function parseRuleYaml(text: string): ParsedYaml {
-  const docs = parseAllDocuments(text, RULE_YAML);
+  const docs = readRuleYaml(text);
   if (!Array.isArray(docs) || docs.length === 0) return { error: 'yaml:empty' };
   for (const doc of docs) {
     const [error] = doc.errors;

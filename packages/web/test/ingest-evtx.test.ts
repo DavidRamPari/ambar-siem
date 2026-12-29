@@ -167,6 +167,23 @@ describe('an .evtx that Windows wrote', () => {
     expect(await isEvtx(new Blob([]))).toBe(false);
   });
 
+  // Review of version 0.4.4, R01. Most of the logs of a Windows have nothing in them, and each of
+  // them said that it had one event that could not be read.
+  it('gives no line for a log that has no events', async () => {
+    const file = new Uint8Array(4096 + 65_536);
+    const view = new DataView(file.buffer);
+    file.set(new TextEncoder().encode('ElfFile\0'), 0);
+    view.setUint16(40, 4096, true);
+    file.set(new TextEncoder().encode('ElfChnk\0'), 4096);
+    // A chunk that Windows has not used, as it is in the 807 empty logs of four machines: the
+    // number of its first event, no last one, no identifier of either, and all of it free.
+    view.setBigUint64(4096 + 8, 1n, true);
+    for (const at of [16, 24, 32]) view.setBigUint64(4096 + at, 0xffff_ffff_ffff_ffffn, true);
+    view.setUint32(4096 + 40, 128, true);
+    view.setUint32(4096 + 48, 512, true);
+    expect(await linesOf(file)).toEqual([]);
+  });
+
   it('gives the oldest events first, wherever they are in the file', async () => {
     // A log that is full goes on from its beginning, over the oldest ones.
     const [newer, older] = [read('sysmon'), read('wmi')];
@@ -333,6 +350,8 @@ describe('an .evtx that nobody should trust', () => {
     // And one that somebody cut: its chunk says that it had three, and they are not there.
     expect(await linesOf(whole.slice(0, 5_000))).toEqual(['null', 'null', 'null']);
     expect(await linesOf(whole.slice(0, 100))).toEqual([]);
+    // Cut before the place that says where its chunks begin, it threw (review of 0.4.4, R06).
+    for (const size of [8, 20, 41, 42]) expect(await linesOf(whole.slice(0, size))).toEqual([]);
   });
 
   // Before-next review, R08. The length of an event is in the file, and whoever wrote it chose it.
@@ -470,5 +489,102 @@ describe('an .evtx that nobody should trust', () => {
         expect(await linesOf(file)).toHaveLength(30);
       },
     );
+  });
+
+  // Review of version 0.4.4, R05. Small events that ask for much and say nothing: a chunk has room
+  // for a thousand of them. A log of 70 kB with forty took a minute and a half, and all of it in
+  // one step of the page, which could not even be told to stop.
+  describe('events that ask for more than their chunk has', () => {
+    type Kind = 'values' | 'nothing' | 'unseen';
+    /**
+     * `events` of them with one template, `<E>`, in which their only value goes `times` times:
+     * - `values`: it is a piece of XML, another template that says that it has 16,000 values;
+     * - `nothing`: it is empty;
+     * - `unseen`: it is a long text, in an attribute that is not written, `xmlns`.
+     */
+    function asking(events: number, times: number, kind: Kind): Uint8Array<ArrayBuffer> {
+      const file = new Uint8Array(4096 + 65_536);
+      const view = new DataView(file.buffer);
+      file.set(new TextEncoder().encode('ElfFile\0'), 0);
+      view.setUint16(40, 4096, true);
+      file.set(new TextEncoder().encode('ElfChnk\0'), 4096);
+      view.setBigUint64(4096 + 24, 1n, true);
+      view.setBigUint64(4096 + 32, BigInt(events), true);
+      // The two templates go last. Before each, 24 bytes that say how long it is.
+      const empty = 65_536 - 40;
+      const outer = empty - 4 * times - 120;
+      new Writer(view, 4096 + empty + 24).u8(0x0f, 1, 1, 0, 0);
+      view.setUint32(4096 + empty + 20, 5, true);
+      const template = new Writer(view, 4096 + outer + 24).u8(0x0f, 1, 1, 0);
+      const name = (text: string) => {
+        template
+          .u32(template.place + 4)
+          .u32(0)
+          .u16(0)
+          .u16(text.length);
+        for (const letter of `${text}\0`) template.u16(letter.charCodeAt(0));
+      };
+      if (kind === 'unseen') {
+        // `<E xmlns="...">`: an element with attributes, how long they are, and one of them.
+        template.u8(0x41).u16(0).u32(0);
+        name('E');
+        template.u32(0).u8(0x06);
+        name('xmlns');
+      } else {
+        template.open('E');
+      }
+      const type = { values: 0x21, nothing: 0x00, unseen: 0x01 }[kind];
+      for (let time = 0; time < times; time += 1) template.u8(0x0d).u16(0).u8(type);
+      template.u8(kind === 'unseen' ? 0x03 : 0x04, 0);
+      view.setUint32(4096 + outer + 20, template.place - outer - 24, true);
+
+      let at = 4096 + 512;
+      for (let n = 0; n < events; n += 1) {
+        const start = at;
+        view.setUint32(at, 0x2a2a, true);
+        const event = new Writer(view, at + 24).u8(0x0f, 1, 1, 0).u8(0x0c, 1).u32(7).u32(outer);
+        // One value: how long it is and of which type, and then the value itself.
+        const after = event.place + 8;
+        const size = { values: 14, nothing: 0, unseen: Math.min(60_000, (65_536 - after) & ~1) };
+        event.u32(1).u16(size[kind]).u8(type, 0);
+        // Another template, the empty one, with as many values as there is room to say.
+        if (kind === 'values') event.u8(0x0c, 1).u32(8).u32(empty).u32(16_000);
+        at = 4096 + event.place;
+        view.setUint32(start + 4, at - start, true);
+      }
+      if (at - 4096 > outer) throw new Error('the events do not fit before the templates');
+      view.setUint32(4096 + 48, at - 4096, true);
+      return file;
+    }
+    const read = (lines: string[]) => lines.filter((line) => line !== 'null').length;
+
+    it('reads what the test itself writes', async () => {
+      for (const kind of ['values', 'nothing', 'unseen'] as const) {
+        expect(await linesOf(asking(3, 2, kind)), kind).toEqual(Array(3).fill('{"E":null}'));
+      }
+    });
+
+    it('does not read sixteen thousand values a thousand times for one event', async () => {
+      // Each took a third of a second, and a chunk has room for five hundred with 8,000 times.
+      const lines = await linesOf(asking(3, 1_000, 'values'));
+      expect(lines).toEqual(['null', 'null', 'null']);
+    });
+
+    it('does not go on with a chunk whose events asked for a hundred times what any real one does', async () => {
+      // 400 events of 46 bytes that go over 10,000 empty values each: four million in 64 kB. The
+      // chunk that asked for the most in 1,549 real logs asked for 19,500.
+      const lines = await linesOf(asking(400, 10_000, 'nothing'));
+      expect(lines).toHaveLength(400);
+      expect(read(lines)).toBeGreaterThan(150);
+      expect(read(lines)).toBeLessThan(250);
+    });
+
+    it('counts what is read and never written', async () => {
+      // 400 events that each read a text of up to 60,000 bytes 64 times, where nobody sees it.
+      const lines = await linesOf(asking(400, 64, 'unseen'));
+      expect(lines).toHaveLength(400);
+      expect(read(lines)).toBeGreaterThan(20);
+      expect(read(lines)).toBeLessThan(80);
+    });
   });
 });
