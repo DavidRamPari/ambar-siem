@@ -861,7 +861,7 @@ It is one of these:
 | `name` | text (255 characters at most) | The name of a host that is added or that sends, by the ingest endpoint's rule for `host` (`ingestQuerySchema`). It is not "." nor "..", which the address of its page cannot have. |
 | `system` | `linux` or `windows` |  |
 | `sources` | list of `linux_auth`, `nginx_access`, `apache_access`, `caddy_access`, `traefik_access`, `sysmon`, `windows_event`, `syslog`, `fortigate`, `mikrotik`, `sysmon_linux`, `journald` or `m365_audit` (6 at most) |  |
-| `channels` (optional) | list of `security`, `system`, `powershell`, `defender` or `sysmon` (5 at most) | For Windows: the channels to read. |
+| `channels` (optional) | list of `security`, `system`, `powershell`, `defender`, `openssh` or `sysmon` (6 at most) | For Windows: the channels to read. |
 | `paths` (optional) | list of text (512 characters at most) (16 at most) for each of `nginx_access`, `apache_access`, `caddy_access` or `traefik_access` | For Linux: where each web log is, when it is not in `WEB_LOG_PATHS`. |
 | `serverUrl` | text (2,048 characters at most) | Where Fluent Bit sends: Ámbar's address as the host reaches it. |
 | `again` (optional) | `true` | The keys that were made for this host before and that it never used are not valid any more. |
