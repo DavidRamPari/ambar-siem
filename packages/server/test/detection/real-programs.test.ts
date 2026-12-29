@@ -343,7 +343,8 @@ describe('a domain that somebody attacks', () => {
     expect(alert?.entities).toMatchObject({ users: ['user01'], ips: ['10.10.0.1'] });
   });
 
-  // One password for fifty-one names. It was the one of two of them, and the controller says so.
+  // One password for fifty-one names. It was good for one of them, and another account needs none:
+  // the controller gave both a ticket.
   it('one password for fifty-one names in two seconds is a spraying', async () => {
     const events = eventsOf(KERBEROS_MANY, 'windows_event').filter(
       ({ srcIp }) => srcIp === '10.10.0.1',
