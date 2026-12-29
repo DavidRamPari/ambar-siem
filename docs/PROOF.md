@@ -125,13 +125,13 @@ These are said in the documents as what they are. A sentence comes back to the t
 - **How many events of Sysmon a second Fluent Bit reads on a Windows.** “some 700” is worked out from its limit, which is in bytes. [SECURITY](SECURITY.md#hosts-and-their-fluent-bit-configuration) and the README say that nobody has measured it.
 - **An organization.** “none uses it yet”, says the README, and “nobody from outside has reviewed its security”.
 - **Safari itself**, which the README says too.
-- **44 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
+- **31 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
 
 ## The rules of Ámbar, and who has seen them fire
 
 Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 77: has it fired with a line that the program itself wrote?
 
-**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, those of a Windows Server 2025 while an administrator came in by SSH twice (S82), and those that somebody else recorded of a Windows that was given wrong passwords by SSH (S83) and of a domain that was attacked (S85). **no** has only been tried with lines that we wrote.
+**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, those of a Windows Server 2025 while an administrator came in by SSH twice (S82), and those that somebody else recorded of a Windows that was given wrong passwords by SSH (S83) of a domain that was attacked (S85) and of tenants of Microsoft 365, a FortiGate and two MikroTik (S88). **no** has only been tried with lines that we wrote.
 
 | Rule | Level | Seen | With |
 | --- | --- | --- | --- |
@@ -168,41 +168,40 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-win-password-spraying` | high | yes | the same, with one password for 51 names |
 | `centinela-win-local-admin-group-member-added` | medium | yes | a server of that domain |
 | `centinela-win-logon-failure-remote` | low | yes | another one, whose Remote Desktop let nobody in |
-| `centinela-threat-indicator-connection` | high | no | the recorded connections of Sysmon for Linux are all to the machine itself |
-| `centinela-threat-indicator-domain` | high | no | |
-| `centinela-threat-indicator-file` | critical | no | |
-| `centinela-m365-password-failure` | low | no | the 32 records of the tenant have no wrong password |
-| `centinela-m365-admin-role-granted` | high | no | Microsoft's documented schema (S17) |
-| `centinela-m365-mail-forwarding-external` | high | no | |
-| `centinela-m365-mfa-removed` | high | no | |
-| `centinela-m365-bruteforce` | high | no | |
-| `centinela-m365-bruteforce-success` | high | no | |
-| `centinela-m365-password-spraying` | high | no | |
+| `centinela-threat-indicator-connection` | high | yes | the events that SigmaHQ recorded from a Windows, with a list that has the address where a script went (S88) |
+| `centinela-threat-indicator-domain` | high | yes | the same, with the name above the one that AnyDesk asked for |
+| `centinela-threat-indicator-file` | critical | yes | the same, with the hash of a copy of NetExec |
+| `centinela-m365-password-failure` | low | yes | tenants of Microsoft 365 that Splunk's team attacked between 2020 and 2024, and recorded (S88) |
+| `centinela-m365-bruteforce` | high | yes | the same, with 17 passwords for one account |
+| `centinela-m365-bruteforce-success` | high | yes | the same, whose next one was right |
+| `centinela-m365-password-spraying` | high | yes | the same, with one password for 28 accounts |
+| `centinela-m365-mfa-removed` | high | yes | the same, when an administrator turns it off. How Microsoft writes that somebody deletes a method has not been seen |
+| `centinela-m365-admin-role-granted` | high | yes | the same |
+| `centinela-m365-mail-forwarding-external` | high | yes | the same, with rules of the mailbox |
+| `centinela-fortigate-vpn-login-failure` | low | yes | a FortiGate whose VPN was tried, from the tests of CrowdSec (S88) |
+| `centinela-vpn-password-spraying` | high | yes | the same, with nine names in fourteen seconds |
+| `centinela-mikrotik-admin-login-failure` | low | yes | a MikroTik, from the same place |
 | `centinela-win-lolbin-network-connection` | medium | no | it fires with five logs of [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES), which are not in the tests (S85) |
 | `centinela-win-bruteforce` | high | no | it fires with the passwords guessed by SMB that [DeepBlueCLI](https://github.com/sans-blue-team/DeepBlueCLI) recorded, which are not in the tests (S85) |
 | `centinela-win-bruteforce-success` | critical | no | nobody recorded it, that we know |
 | `centinela-win-password-spraying-no-address` | high | no | |
 | `centinela-win-kerberos-bruteforce-success` | critical | no | |
 | `centinela-win-ssh-bruteforce-no-address` | high | no | the recorded passwords by SSH are five at a time, and it takes ten |
-| `centinela-fortigate-admin-login-failure` | low | no | no FortiGate was tried: the form of its manual (S64) |
-| `centinela-fortigate-admin-login-success` | informational | no | |
-| `centinela-fortigate-admin-login-from-internet` | high | no | |
-| `centinela-fortigate-config-downloaded` | medium | no | |
-| `centinela-fortigate-vpn-login-failure` | low | no | |
-| `centinela-fortigate-vpn-login-success` | informational | no | |
+| `centinela-fortigate-admin-login-failure` | low | no | it fires with lines of FortiOS 6.2 to 7.4 in the tests of [Elastic](https://github.com/elastic/integrations), whose licence keeps them out of these (S88) |
+| `centinela-fortigate-admin-login-success` | informational | no | the same |
+| `centinela-fortigate-admin-login-from-internet` | high | no | the same |
+| `centinela-fortigate-vpn-login-success` | informational | no | the same |
+| `centinela-fortigate-config-downloaded` | medium | no | the form of its manual (S64) |
 | `centinela-firewall-admin-bruteforce` | high | no | |
 | `centinela-firewall-admin-bruteforce-success` | critical | no | |
 | `centinela-vpn-bruteforce` | high | no | |
 | `centinela-vpn-bruteforce-success` | high | no | |
-| `centinela-vpn-password-spraying` | high | no | |
 | `centinela-vpn-password-spraying-success` | critical | no | |
 | `centinela-vpn-password-spraying-distributed` | medium | no | |
-| `centinela-mikrotik-admin-login-failure` | low | no | no router of our own: its manual, and lines that administrators published after the attacks of 2018 and 2026 (S66) |
-| `centinela-mikrotik-admin-login-success` | informational | no | |
+| `centinela-mikrotik-admin-login-success` | informational | no | no router of our own: its manual, and lines that administrators published after the attacks of 2018 and 2026 (S66) |
 | `centinela-mikrotik-admin-login-from-internet` | high | no | |
 | `centinela-mikrotik-dns-changed` | medium | no | |
 | `centinela-mikrotik-flagged` | high | no | |
-| `centinela-mikrotik-log-changed` | medium | no | |
 | `centinela-mikrotik-script-scheduled` | medium | no | |
 | `centinela-mikrotik-ssh-bypass` | critical | no | |
 | `centinela-mikrotik-ssh-bypass-attempt` | medium | no | |
@@ -212,6 +211,7 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-mikrotik-way-in-opened` | medium | no | |
 | `centinela-mikrotik-admin-bruteforce-success` | critical | no | |
 | `centinela-mikrotik-vpn-bruteforce-success` | high | no | |
+| `centinela-mikrotik-log-changed` | medium | no | it fires with a line of RouterOS 7.5 in the tests of [fail2ban](https://github.com/fail2ban/fail2ban), whose licence keeps it out of these (S88) |
 
 An empty cell is as the one above it.
 

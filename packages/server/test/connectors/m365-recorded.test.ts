@@ -7,15 +7,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { normalizedEventSchema, type NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createDetector, loadRuleSet } from '../../src/detection/index.js';
-import { m365AuditParser } from '../../src/parsers/m365/index.js';
 import { repoRoot } from '../../src/paths.js';
 import {
   CLIENT_ID,
   TENANT_ID,
-  envelope,
+  events,
   recordedRecords,
   type AuditRecordJson,
 } from './m365-records.js';
@@ -24,28 +22,10 @@ const rulesDir = join(repoRoot, 'rules');
 const nameOf = new Map(
   loadRuleSet(rulesDir).rules.map(({ meta }) => [meta.id, meta.name ?? meta.id]),
 );
-const RECEIVED_AT = new Date('2026-12-16T12:00:00Z');
 const ACCOUNT = 'ana@example.onmicrosoft.com';
 /** The object id of that account: `UserKey` of its sign-ins and of its second-factor steps. */
 const ACCOUNT_ID = '00000000-0000-4000-8000-0000000000c1';
 const EXCHANGE = 'nt service\\msexchangeadminapinetcore (microsoft.exchange.adminapi.netcore)';
-
-function events(records: readonly AuditRecordJson[]): NormalizedEvent[] {
-  return records.map((record, i) => {
-    const parsed = m365AuditParser.parse(envelope(record), {
-      source: 'm365_audit',
-      host: 'm365-andes',
-      receivedAt: RECEIVED_AT,
-      timezone: 'America/Lima',
-    });
-    if (!parsed.ok) throw new Error(`record ${i} rejected: ${parsed.reason}`);
-    return normalizedEventSchema.parse({
-      ...parsed.event,
-      id: `01930f6e-8a4b-7c2d-9e1f-${i.toString(16).padStart(12, '0')}`,
-      ingestedAt: RECEIVED_AT.toISOString(),
-    });
-  });
-}
 
 /** Names of the rules that alert on the records, in order. */
 function alerting(records: readonly AuditRecordJson[]): string[] {
