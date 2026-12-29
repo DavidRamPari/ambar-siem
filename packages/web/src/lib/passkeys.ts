@@ -55,7 +55,7 @@ const textOf = (bytes: ArrayBuffer): string =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
-    .replace(/=+$/, '');
+    .replace(/={1,2}$/, '');
 
 async function ask(work: () => Promise<Credential | null>): Promise<PublicKeyCredential> {
   let credential: Credential | null;

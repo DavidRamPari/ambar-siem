@@ -185,7 +185,7 @@ function SearchField({
 
   function change(event: ChangeEvent<HTMLTextAreaElement>) {
     // A search is one line: a line break that is pasted is a space.
-    const line = event.target.value.replaceAll(/\s*\n\s*/g, ' ');
+    const line = event.target.value.replaceAll(/(?<!\s)\s*\n\s*/g, ' ');
     onChange(line);
     // The keyboard of some phones writes a line break and never says that Enter was pressed.
     const input = event.nativeEvent;

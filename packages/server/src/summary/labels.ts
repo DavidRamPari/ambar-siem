@@ -226,7 +226,7 @@ export function createLabels(): Labels {
         if (address !== undefined) names.add({ kind: 'IP', name: address });
       }
       for (const word of text.split(/[\s"'<>()[\]{},;=|]+/)) {
-        const bare = word.replace(/[.:!?]+$/, '');
+        const bare = word.replace(/(?<![.:!?])[.:!?]+$/, '');
         if (/^[^@]+@[^@]+$/.test(bare)) names.add({ kind: 'USER', name: bare }, false);
       }
       const places: Place[] = [];

@@ -75,7 +75,7 @@ function isDirectory(path: string): boolean {
 }
 
 const SIGMAHQ_FOLDER = /^rules(-[a-z0-9-]+)?$/;
-const VENDORED_COMMIT = /^\s*-?\s*Source commit:\s*[0-9a-f]{40}\b/im;
+const VENDORED_COMMIT = /^[ \t]*(?:-[ \t]*)?Source commit:[ \t]*[0-9a-f]{40}\b/im;
 
 /**
  * The SigmaHQ folder a Sigma rules folder belongs to: the nearest folder, itself included,

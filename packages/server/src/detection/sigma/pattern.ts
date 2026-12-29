@@ -82,7 +82,7 @@ export function parseSigmaString(raw: string): PatternToken[] {
  * doubled where it would mean something else and, as SigmaHQ does, in `\\\\server`.
  */
 export const writeLiteral = (text: string): string =>
-  text.replace(/\\+(?=[*?])|\\{2,}/g, '$&$&').replace(/[*?]/g, '\\$&');
+  text.replace(/\\(?:\\+|(?=[*?]))/g, '$&$&').replace(/[*?]/g, '\\$&');
 
 /** A pattern made only of literal text (no wildcard or dash class). */
 export function isPlain(tokens: readonly PatternToken[]): boolean {
