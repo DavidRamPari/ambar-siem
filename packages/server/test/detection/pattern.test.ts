@@ -7,6 +7,7 @@ import {
   wrapContains,
   type PatternToken,
 } from '../../src/detection/sigma/pattern.js';
+import { LINEAR_MS } from '../helpers/time.js';
 
 const text = (t: string): PatternToken => ({ kind: 'text', text: t });
 const any: PatternToken = { kind: 'any' };
@@ -171,7 +172,7 @@ describe('compilePattern', () => {
     const value = 'a'.repeat(8192);
     const started = performance.now();
     expect(glob('*a?a*a?a*a?a*b*')(value)).toBe(false);
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
   });
 });
 

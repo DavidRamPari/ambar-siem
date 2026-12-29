@@ -15,6 +15,7 @@ import {
   readSysmonXml,
   type SysmonXmlEvent,
 } from '../../src/parsers/sysmon-linux/xml.js';
+import { LINEAR_MS } from '../helpers/time.js';
 
 /** An event as Sysmon for Linux writes it (pugixml, `format_raw | format_no_declaration`). */
 function sysmonXml(
@@ -63,14 +64,6 @@ function timedRejection(text: string): { reason: string; ms: number } {
   const reason = rejection(text);
   return { reason, ms: performance.now() - started };
 }
-
-/**
- * Generous on purpose: these inputs are rejected in well under a millisecond on the
- * development machine (docs/decisions/S15.md, S15-04, has the measured numbers). The bound
- * only has to tell linear work from the exponential or quadratic kind, also when the
- * machine is busy with other test files.
- */
-const BOUND_MS = 250;
 
 describe('readSysmonXml: the schema it is written for', () => {
   it('reads the envelope and the data of a process creation event', () => {
@@ -222,14 +215,14 @@ describe('readSysmonXml: hostile input', () => {
   ])('rejects %s', (_label, text, reason) => {
     const { reason: got, ms } = timedRejection(text);
     expect(got).toContain(reason);
-    expect(ms).toBeLessThan(BOUND_MS);
+    expect(ms).toBeLessThan(LINEAR_MS);
   });
 
   it('rejects deep nesting at the fourth level, whatever follows', () => {
     const deep = `<Event><System><EventID>1</EventID><Provider>${'<a>'.repeat(20_000)}`;
     const { reason, ms } = timedRejection(deep);
     expect(reason).toBe('invalid Sysmon XML: too deeply nested');
-    expect(ms).toBeLessThan(BOUND_MS);
+    expect(ms).toBeLessThan(LINEAR_MS);
     expect(rejection(sysmonXml([['CommandLine', '<b>x</b>']]))).toBe(
       'invalid Sysmon XML: too deeply nested',
     );
@@ -244,19 +237,19 @@ describe('readSysmonXml: hostile input', () => {
     expect(megabyteOfAttributes.length).toBeGreaterThan(1_000_000);
     const tooLong = timedRejection(megabyteOfAttributes);
     expect(tooLong.reason).toBe('Sysmon XML too long');
-    expect(tooLong.ms).toBeLessThan(BOUND_MS);
+    expect(tooLong.ms).toBeLessThan(LINEAR_MS);
 
     // Within the length bound: the count and the length of attributes are bounded too.
     const many = `<Event ${Array.from({ length: 5_000 }, (_, i) => `a${i}="b"`).join(' ')}>`;
     expect(many.length).toBeLessThan(MAX_XML_LENGTH);
     const manyResult = timedRejection(many);
     expect(manyResult.reason).toBe('invalid Sysmon XML: too many attributes');
-    expect(manyResult.ms).toBeLessThan(BOUND_MS);
+    expect(manyResult.ms).toBeLessThan(LINEAR_MS);
 
     const long = `<Event a="${'x'.repeat(MAX_XML_LENGTH - 20)}">`;
     const longResult = timedRejection(long);
     expect(longResult.reason).toBe('invalid Sysmon XML: attribute too long');
-    expect(longResult.ms).toBeLessThan(BOUND_MS);
+    expect(longResult.ms).toBeLessThan(LINEAR_MS);
 
     const fewEnough = `<Event ${Array.from({ length: MAX_XML_ATTRIBUTES }, (_, i) => `a${i}="${'x'.repeat(MAX_XML_ATTRIBUTE_LENGTH)}"`).join(' ')}><System><EventID>1</EventID></System></Event>`;
     expect(read(fewEnough).eventId).toBe(1);
@@ -271,7 +264,7 @@ describe('readSysmonXml: hostile input', () => {
     ]);
     const { reason, ms } = timedRejection(sysmonXml(items));
     expect(reason).toBe('invalid Sysmon XML: too many elements');
-    expect(ms).toBeLessThan(BOUND_MS);
+    expect(ms).toBeLessThan(LINEAR_MS);
   });
 
   // Input that ends after System is read up to the cut since the review (S15-R01,
@@ -284,7 +277,7 @@ describe('readSysmonXml: hostile input', () => {
   ])('rejects input that ends before System does: %s', (_label, text) => {
     const { reason, ms } = timedRejection(text);
     expect(reason).toBe('invalid Sysmon XML: unterminated');
-    expect(ms).toBeLessThan(BOUND_MS);
+    expect(ms).toBeLessThan(LINEAR_MS);
   });
 
   it.each([
@@ -296,7 +289,7 @@ describe('readSysmonXml: hostile input', () => {
   ])('reads input that ends %s up to the cut, in bounded time', (_label, text) => {
     const started = performance.now();
     const event = read(text);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(event.cut).toBe(true);
     expect(event.eventId).toBe(1);
   });
@@ -365,7 +358,7 @@ describe('readSysmonXml: hostile input', () => {
     expect(text.length).toBeLessThanOrEqual(MAX_XML_LENGTH);
     const started = performance.now();
     const event = read(text);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(event.data[0]?.[1]).toBe('&<Ax'.repeat(4_000));
   });
 });

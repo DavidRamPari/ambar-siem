@@ -14,6 +14,7 @@ import { MAX_JSON_LINE_LENGTH } from '../../src/parsers/json-line.js';
 import { parseLinuxAuth } from '../../src/parsers/linux-auth.js';
 import { parseSysmonLinux } from '../../src/parsers/sysmon-linux/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
+import { LINEAR_MS } from '../helpers/time.js';
 import {
   FILE_CREATE,
   JAVA_THREAD_CHILD,
@@ -551,7 +552,7 @@ describe('journald: entries it refuses', () => {
     const huge = journalEntry({ MESSAGE: 'a'.repeat(MAX_JSON_LINE_LENGTH) });
     const started = performance.now();
     expect(rejection(huge)).toBe('line too long');
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
   });
 
   it('reads an entry longer than a line, its message cut like every line (S15-R01)', () => {
@@ -561,7 +562,7 @@ describe('journald: entries it refuses', () => {
     expect(long.length).toBeGreaterThan(MAX_LINE_LENGTH);
     const started = performance.now();
     const parsed = parse(long);
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(parsed.message).toHaveLength(8_192);
     expect(parsed.message.startsWith('Failed password for root from 203.0.113.45 a')).toBe(true);
   });

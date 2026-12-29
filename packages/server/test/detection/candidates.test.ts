@@ -2,6 +2,7 @@
 import type { NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { entitiesOf, eventRef, outsideOf } from '../../src/detection/candidates.js';
+import { LINEAR_MS } from '../helpers/time.js';
 
 const event = (fields: NormalizedEvent['fields'], srcIp?: string) => ({
   fields,
@@ -45,7 +46,7 @@ describe('the addresses of others that an event goes to (S54)', () => {
     expect(outsideOf(event({ CommandLine: many }))).toHaveLength(5);
     const started = performance.now();
     outsideOf(event({ CommandLine: '1.'.repeat(500_000), ScriptBlockText: '1'.repeat(500_000) }));
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
   });
 
   it('puts them before the address of the machine, once each', () => {

@@ -17,6 +17,7 @@ import {
   sysmonLinuxParts,
 } from '../../src/parsers/sysmon-linux/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
+import { LINEAR_MS } from '../helpers/time.js';
 import {
   CONFIG_CHANGE,
   EBPF_LOAD,
@@ -337,7 +338,7 @@ describe('sysmon_linux: lines it refuses', () => {
     expect(huge.length).toBeGreaterThan(MAX_LINE_LENGTH);
     const started = performance.now();
     expect(rejection(huge)).toBe('invalid Sysmon XML: too many attributes');
-    expect(performance.now() - started).toBeLessThan(250);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
   });
 
   it('reads the longest line it accepts, and cuts its message and its command', () => {
