@@ -125,12 +125,21 @@ describe('a server that is stuck', () => {
   });
 
   /** Sends deliveries to a server that starts for them, and says how it ended. */
-  async function send(version: string, ...deliveries: string[]) {
+  const send = (version: string, ...deliveries: string[]) => sendLater(0, version, ...deliveries);
+  /** The same, to one whose clock is so many minutes later. */
+  async function sendLater(minutes: number, version: string, ...deliveries: string[]) {
     const program = fileURLToPath(new URL('./stuck-server.ts', import.meta.url));
     const child = spawn(
       process.execPath,
       ['--conditions=@centinela/source', '--import', 'tsx', program, version, ...deliveries],
-      { env: { ...process.env, DATABASE_URL: db.databaseUrl, TEST_SCHEMA: db.schema } },
+      {
+        env: {
+          ...process.env,
+          DATABASE_URL: db.databaseUrl,
+          TEST_SCHEMA: db.schema,
+          LATER_MS: String(minutes * 60_000),
+        },
+      },
     );
     let out = '';
     child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()));
@@ -223,12 +232,32 @@ describe('a server that is stuck', () => {
       expect(signal, out).toBe('SIGKILL');
     }
     const log = { source: 'syslog', host: 'fw-01' };
-    expect(await setAsideSince(db.pool, new Date(0))).toMatchObject([log, log, log]);
+    const aside = await setAsideSince(db.pool, new Date(0));
+    expect(aside).toMatchObject([log, log, log]);
     const { answer, out } = await send('1.0.0', 'a line of the same log');
-    expect(answer, out).toEqual({
-      accepted: 0,
-      rejections: [{ line: 1, reason: 'set aside: it left the server stuck' }],
+    const until = new Date((aside[0]?.at.getTime() ?? 0) + 3_600_000);
+    expect(answer, out).toEqual({ closedUntil: until.toISOString() });
+  }, 120_000);
+
+  // Refused with the three, what was done just before them was seen by no rule (S90).
+  it('loses nothing of a delivery that has three of them, and takes it an hour later', async () => {
+    const delivery = 'what was done\nNEVER READ 1\nNEVER READ 2\nNEVER READ 3\nthe next thing';
+    for (const n of [1, 2, 3]) {
+      const { signal, out } = await send('1.0.0', delivery);
+      expect(signal, `${n}: ${out}`).toBe('SIGKILL');
+    }
+    // Whoever sends is told to wait, and nothing of it is stored or counted as refused.
+    const early = await sendLater(30, '1.0.0', delivery);
+    expect(early.answer, early.out).toHaveProperty('closedUntil');
+    expect(await messages()).toEqual([]);
+
+    const then = await sendLater(61, '1.0.0', delivery);
+    const reason = 'set aside: it left the server stuck';
+    expect(then.answer, then.out).toEqual({
+      accepted: 2,
+      rejections: [2, 3, 4].map((line) => ({ line, reason })),
     });
+    expect(await messages()).toEqual(['the next thing', 'what was done']);
   }, 120_000);
 
   it('is tried again by another version', async () => {

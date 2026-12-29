@@ -97,6 +97,17 @@ export class StreamLimitError extends Error {
   }
 }
 
+/**
+ * Nothing of a log is read for a while, because too many of its lines left the server stuck (S74).
+ * None of the call is stored: whoever sends it keeps it and brings it again (S90).
+ */
+export class LogClosedError extends Error {
+  constructor(readonly until: Date) {
+    super(`nothing of this log is read until ${until.toISOString()}`);
+    this.name = 'LogClosedError';
+  }
+}
+
 export interface StreamRegistry {
   /** The id of a stream, created on first use. Rejects with `StreamLimitError`. */
   resolve(key: StreamKey): Promise<string>;
@@ -289,7 +300,9 @@ export interface Guard {
   line(text: string): void;
   event(id: string): void;
   nothing(): void;
-  /** Whether it left the server stuck before. */
+  /** Until when nothing of a log is read; undefined when it is read. */
+  closedUntil(source: string, host: string): Date | undefined;
+  /** Whether it left the server stuck before, or its log is closed since the call began. */
   isLineAside(source: string, host: string, text: string): boolean;
   isEventAside(id: string): boolean;
   /**

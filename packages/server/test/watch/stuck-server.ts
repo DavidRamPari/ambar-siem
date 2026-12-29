@@ -5,13 +5,16 @@
  *
  * It takes the version and the deliveries from its arguments, each with its lines, and writes what
  * the pipeline answers to the last one. It saves its state after each, as the server does.
+ * `LATER_MS` is how much later its clock is.
  */
 import pg from 'pg';
 import type { NormalizedEvent } from '@centinela/shared';
 import { createPipeline, type Detector, type Parser } from '../../src/pipeline/index.js';
+import { LogClosedError } from '../../src/pipeline/types.js';
 import { createWatch } from '../../src/watch/index.js';
 
 const { DATABASE_URL = '', TEST_SCHEMA = '', STUCK_AFTER = '3', SLOW_MS = '500' } = process.env;
+const later = Number(process.env.LATER_MS ?? 0);
 const [version = '', ...deliveries] = process.argv.slice(2);
 const options = `-c search_path=${TEST_SCHEMA}`;
 const pool = new pg.Pool({ connectionString: DATABASE_URL, options });
@@ -61,6 +64,7 @@ const watch = createWatch({
   version,
   stuckAfterSeconds: Number(STUCK_AFTER),
   log: { error: console.error, warn: () => undefined },
+  now: () => Date.now() + later,
 });
 const pipeline = createPipeline({
   pool,
@@ -74,15 +78,20 @@ const pipeline = createPipeline({
 watch.start();
 let answer = {};
 for (const delivery of deliveries) {
-  const { accepted, rejections } = await pipeline.ingest(delivery.split('\n'), {
-    source: 'syslog',
-    host: 'fw-01',
-    timezone: 'UTC',
-    receivedAt: new Date(),
-    // Only what a machine sends is looked at again by the server that starts.
-    stream: { kind: 'token', tokenId: null },
-  });
-  answer = { accepted, rejections };
+  try {
+    const { accepted, rejections } = await pipeline.ingest(delivery.split('\n'), {
+      source: 'syslog',
+      host: 'fw-01',
+      timezone: 'UTC',
+      receivedAt: new Date(),
+      // Only what a machine sends is looked at again by the server that starts.
+      stream: { kind: 'token', tokenId: null },
+    });
+    answer = { accepted, rejections };
+  } catch (err) {
+    if (!(err instanceof LogClosedError)) throw err;
+    answer = { closedUntil: err.until.toISOString() };
+  }
   await pipeline.checkpoint();
 }
 console.log(JSON.stringify(answer));

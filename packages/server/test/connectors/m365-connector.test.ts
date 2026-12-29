@@ -18,8 +18,10 @@ import {
 import { createEventDays } from '../../src/db/event-days.js';
 import { createDetector } from '../../src/detection/index.js';
 import { createPipeline, type Detector, type Pipeline } from '../../src/pipeline/index.js';
+import type { Guard } from '../../src/pipeline/types.js';
 import { repoRoot } from '../../src/paths.js';
 import { createTestDatabase, FIELDS, type TestDatabase } from '../helpers/db.js';
+import { guardOf } from '../pipeline/fakes.js';
 import { ACCESS_TOKEN, CLIENT_SECRET, FakeM365, blobId, type Blob } from './fake-m365.js';
 import {
   CLIENT_ID,
@@ -137,12 +139,15 @@ describe('Microsoft 365 connector', () => {
   });
 
   /** A server process: its own pipeline and connector service on the same database. */
-  function process(options: { detector?: Detector; wrap?: (p: Pipeline) => Pipeline } = {}) {
+  function process(
+    options: { detector?: Detector; guard?: Guard; wrap?: (p: Pipeline) => Pipeline } = {},
+  ) {
     const eventDays = createEventDays(db.pool, { now: () => clock.getTime() });
     const pipeline = createPipeline({
       pool: db.pool,
       detector: options.detector ?? noDetection,
       eventDays,
+      ...(options.guard && { guard: options.guard }),
     });
     pipelines.push(pipeline);
     const connectors = createConnectors({
@@ -521,6 +526,29 @@ describe('Microsoft 365 connector', () => {
     clock = new Date(NOW.getTime() + 120_000);
     await connectors.runDue();
     await expectEachOnce();
+  });
+
+  it('waits while nothing of its log is read, and loses nothing (S90)', async () => {
+    const until = new Date(NOW.getTime() + 47 * 60_000);
+    const { connectors } = process({
+      guard: guardOf((source, host) =>
+        source === 'm365_audit' && host === 'm365-andes' && clock < until ? until : undefined,
+      ),
+    });
+    await addConnector(connectors);
+    await connectors.runDue();
+    const connector = await state();
+    expect(connector.lastError).toMatchObject({
+      code: 'log_closed',
+      message: 'nothing of this log is read until 2026-12-07T12:47:00.000Z',
+    });
+    expect(connector.nextRunAt).toEqual(until);
+    expect((await storedCounts()).size).toBe(0);
+
+    clock = until;
+    await connectors.runDue();
+    await expectEachOnce();
+    expect(await state()).toMatchObject({ failures: 0, lastError: null });
   });
 
   it('backs off one, two, four ... up to sixty minutes while the API keeps failing', async () => {

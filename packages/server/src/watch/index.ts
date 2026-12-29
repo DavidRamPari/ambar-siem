@@ -14,7 +14,8 @@ import type { WatcherData } from './watcher.js';
 const BEAT_MS = 1_000;
 /**
  * Whoever found one such line can write others. After this many of one log in an hour, nothing of
- * it is read until the hour ends: the rest of the machines go on.
+ * it is read until the hour ends: the rest of the machines go on, and whoever sends that log keeps
+ * it meanwhile (S90).
  */
 const MAX_IN_AN_HOUR = 3;
 const HOUR_MS = 3_600_000;
@@ -89,8 +90,16 @@ export function createWatch(options: WatchOptions): Watch {
       },
     ));
 
+  // Nearly always there is none, and this is asked for every line.
+  const closedUntil = (source: string, host: string): Date | undefined => {
+    if (known.closed.size === 0) return undefined;
+    const until = known.closed.get(keyOf(source, host)) ?? 0;
+    return until > now() ? new Date(until) : undefined;
+  };
+
   return {
     ready,
+    closedUntil,
     from: (source, host) => hands.from(source, host),
     line: (text) => hands.line(text),
     event: (id) => hands.event(id),
@@ -98,8 +107,7 @@ export function createWatch(options: WatchOptions): Watch {
 
     // Nearly always there is nothing, and this is asked for every line and every event.
     isLineAside(source, host, text) {
-      if (known.closed.size > 0 && (known.closed.get(keyOf(source, host)) ?? 0) > now())
-        return true;
+      if (closedUntil(source, host) !== undefined) return true;
       if (known.lines.size === 0) return false;
       return known.lines.get(keyOf(source, text.length))?.has(digestOfLine(text)) ?? false;
     },

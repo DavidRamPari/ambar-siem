@@ -42,6 +42,7 @@ import type {
   StreamKind,
   StreamRegistry,
 } from './types.js';
+import { LogClosedError } from './types.js';
 import { UnreadOfCall, type UnreadLines } from './unread.js';
 
 export const BATCH_SIZE = 1000;
@@ -273,7 +274,7 @@ export interface Pipeline {
   /**
    * Run lines through the pipeline. Blank lines are skipped and not counted; a trailing
    * `\r` is removed. Calls are serialized, so concurrent requests never interleave batches
-   * inside the detector.
+   * inside the detector. Rejects with `LogClosedError` when nothing of that log is read now.
    */
   ingest(
     lines: Iterable<string> | AsyncIterable<string>,
@@ -840,6 +841,8 @@ export function createOrchestrator(
   ): Promise<IngestResult> {
     await options.prepare?.();
     await restoreOnce();
+    const closedUntil = guard?.closedUntil(ctx.source, ctx.host);
+    if (closedUntil !== undefined) throw new LogClosedError(closedUntil);
     const started = performance.now();
     const summary: IngestResult = {
       ...(ctx.once !== undefined && { repeated: 0, began: null }),

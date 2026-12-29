@@ -642,7 +642,7 @@
         "title": "Algo dejó a Ámbar sin responder",
         "text_one": "{{when}} pasó mucho tiempo en una sola línea, o en un solo evento. Volvió a arrancar solo y ya no toca eso, así que ninguna regla lo ha mirado. Puede que quien escribe en ese log lo quisiera.",
         "text_other": "Pasó {{count}} veces en el último día, la última {{when}}: mucho tiempo en una sola línea, o en un solo evento. Volvió a arrancar solo y ya no toca eso, así que ninguna regla lo ha mirado. Puede que quien escribe en ese log lo quisiera.",
-        "closed": "Con tres en una hora, no se lee nada de ese log hasta que la hora termine.",
+        "closed": "Con tres en una hora, no se lee nada de ese log hasta que la hora termine. Quien lo envía lo guarda y lo trae después, así que lo que pase ahí mientras tanto se ve tarde.",
         "tell": "También es una falla de Ámbar. Avísanos en privado, porque otra persona podría usarla.",
         "action": "Avisar en privado"
       },
@@ -870,6 +870,10 @@
       "notFound": {
         "title": "No encontrado",
         "action": "Puede que se haya eliminado o que el enlace esté desactualizado. Vuelve a la lista y ábrelo desde allí."
+      },
+      "logClosed": {
+        "title": "Ámbar no lee este log por ahora",
+        "action": "Tres veces en una hora dejó a Ámbar sin responder, así que no se lee nada de él hasta una hora después de la última. Súbelo otra vez entonces: lo que ya está no se guarda dos veces."
       },
       "tooSlow": {
         "title": "La búsqueda tardó demasiado",
@@ -3405,6 +3409,7 @@
       "credentials_unreadable": "El secreto guardado no se puede leer con la CONNECTOR_SECRET_KEY de este servidor, que debe haber cambiado. Reemplaza el secreto.",
       "missing_key": "Los conectores están apagados en este servidor: CONNECTOR_SECRET_KEY no está configurada.",
       "storage": "Ámbar no pudo guardar los registros. Vuelve a intentar; el log del servidor dice por qué.",
+      "log_closed": "Registros de este conector dejaron a Ámbar sin responder tres veces en una hora, así que no lee nada más de él hasta que la hora termine. No se pierde nada: Microsoft lo guarda siete días.",
       "internal": "Algo inesperado falló. El log del servidor tiene los detalles."
     },
     "test": {

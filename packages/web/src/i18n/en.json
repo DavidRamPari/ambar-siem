@@ -642,7 +642,7 @@
         "title": "Something left Ámbar stuck",
         "text_one": "{{when}} it spent a long time on one line, or on one event. It started again by itself and does not touch that one any more, so no rule has looked at it. Whoever writes in that log may have wanted this.",
         "text_other": "It happened {{count}} times in the last day, the last one {{when}}: a long time on one line, or on one event. It started again by itself and does not touch those any more, so no rule has looked at them. Whoever writes in that log may have wanted this.",
-        "closed": "With three in an hour, nothing of that log is read until the hour ends.",
+        "closed": "With three in an hour, nothing of that log is read until the hour ends. Whoever sends it keeps it and brings it then, so what happened there meanwhile is seen late.",
         "tell": "It is also a fault of Ámbar. Tell us in private, because somebody else could use it.",
         "action": "Report it in private"
       },
@@ -870,6 +870,10 @@
       "notFound": {
         "title": "Not found",
         "action": "It may have been deleted, or the link is out of date. Go back to the list and open it from there."
+      },
+      "logClosed": {
+        "title": "Ámbar is not reading this log now",
+        "action": "Three times in an hour it left Ámbar stuck, so nothing of it is read until an hour after the last one. Upload it again then: what is there already is not stored twice."
       },
       "tooSlow": {
         "title": "The search took too long",
@@ -3405,6 +3409,7 @@
       "credentials_unreadable": "The stored secret cannot be read with this server's CONNECTOR_SECRET_KEY, which must have changed. Replace the secret.",
       "missing_key": "Connectors are off on this server: CONNECTOR_SECRET_KEY is not set.",
       "storage": "Ámbar could not store the records. It tries again; the server log says why.",
+      "log_closed": "Records of this connector left Ámbar stuck three times in an hour, so it reads nothing more of it until the hour ends. Nothing is lost: Microsoft keeps it for seven days.",
       "internal": "Something unexpected failed. The server log has the details."
     },
     "test": {

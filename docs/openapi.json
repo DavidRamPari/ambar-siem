@@ -11821,6 +11821,7 @@
      "credentials_unreadable",
      "missing_key",
      "storage",
+     "log_closed",
      "internal"
     ]
    },
