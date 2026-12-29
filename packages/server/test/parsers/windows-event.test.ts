@@ -247,6 +247,44 @@ describe('windows_event: the three shapes', () => {
     expect(fromFlat.outcome).toBe('failure');
   });
 
+  // Review of version 0.4.4, R03. NXLog writes the keywords as a number with a sign, and the envelope
+  // took only a text: every record of it was refused, with a reason that named its event ID.
+  it('reads a flat record whose keywords are a number, and says what it does lack', () => {
+    const ofNxlog = {
+      EventID: 1,
+      Channel: SYSMON.channel,
+      Hostname: 'ws-0187.andes.example',
+      SourceName: SYSMON.provider,
+      EventTime: '2026-10-21 21:14:07',
+      Keywords: -9223372036854775808,
+      SeverityValue: 2,
+      ...SYSMON_PROCESS,
+    };
+    expect(parse(JSON.stringify(ofNxlog))).toMatchObject({
+      action: 'process_start',
+      ts: '2026-10-22T02:14:07.501Z',
+    });
+    // `0x8010000000000000`, a failed audit, as NXLog writes it.
+    const checked = parse(
+      JSON.stringify({
+        EventID: 4776,
+        Channel: 'Security',
+        TimeCreated: '2026-10-22T02:14:07Z',
+        Keywords: -9218868437227405312,
+        TargetUserName: 'administrador',
+        Status: '0x0',
+      }),
+    );
+    expect(checked.outcome).toBe('failure');
+    expect(checked.fields.Keywords).toBe('0x8010000000000000');
+    // Its time has a name that is not read, and the reason says that and not something else.
+    const { UtcTime: _, ...withoutTime } = ofNxlog;
+    expect(rejection(JSON.stringify(withoutTime))).toBe('missing timestamp');
+    // Anything else in the place of a text of the envelope says nothing.
+    const odd = { ...ofNxlog, Computer: 7, ProviderName: ['x'], Keywords: { mask: 1 } };
+    expect(parse(JSON.stringify(odd)).action).toBe('process_start');
+  });
+
   it('rejects what is not a Windows event', () => {
     expect(rejection('{"winlog": {"channel": "Security"}}')).toBe(
       'not a Windows event (invalid winlog)',
