@@ -26,14 +26,14 @@ function show(why: AlertWhy, language: Language = 'en') {
   );
 }
 
-/** `from` only for a field that the log calls otherwise. */
-type Reason = Omit<MatchReason, 'from'> & { from?: string[] };
+/** `from` only for a field that the log calls otherwise, and `read` for what it has otherwise. */
+type Reason = Omit<MatchReason, 'from' | 'read'> & { from?: string[]; read?: boolean };
 
 const sigma = (...reasons: Reason[]): AlertWhy => ({
   type: 'sigma',
   eventId: EVENT,
   exceptions: false,
-  reasons: reasons.map((reason) => ({ from: [], ...reason })),
+  reasons: reasons.map((reason) => ({ from: [], read: false, ...reason })),
 });
 
 const GIT = sigma({
@@ -86,6 +86,33 @@ describe('why an alert was triggered', () => {
     unmount();
     show(post, 'es');
     expect(screen.getByRole('listitem')).toHaveTextContent('cs-method vale como GETPOST');
+  });
+
+  it('says that what it shows is a reading, and that the log has it otherwise (S79)', () => {
+    const folder = {
+      field: 'cs-uri-query',
+      from: ['url.original'],
+      kind: 'contains' as const,
+      wanted: ['../../../etc/'],
+      encoding: null,
+      said: [
+        { text: 'file=', hit: false },
+        { text: '../../../etc/', hit: true },
+        { text: 'passwd', hit: false },
+      ],
+    };
+    const { unmount } = show(sigma({ ...folder, read: true }));
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'file=../../../etc/passwdThis is how the server reads the address. The log has it written in another way.',
+    );
+    unmount();
+    const spanish = show(sigma({ ...folder, read: true }), 'es');
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'Así lee el servidor la dirección. En el registro está escrita de otra forma.',
+    );
+    spanish.unmount();
+    show(sigma(folder));
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('how the server reads');
   });
 
   it('says it in Spanish', () => {

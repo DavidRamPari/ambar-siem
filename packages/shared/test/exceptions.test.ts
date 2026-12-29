@@ -42,7 +42,11 @@ describe('a value of an exception', () => {
 
 describe('what an exception is made with', () => {
   it('has its scope, its conditions, its reason and its end', () => {
-    expect(exceptionBodySchema.parse(body)).toEqual({ ...body, closeOpen: false });
+    expect(exceptionBodySchema.parse(body)).toEqual({
+      ...body,
+      closeOpen: false,
+      closeAs: 'false_positive',
+    });
     const padded = {
       ...body,
       conditions: [{ field: ' user.name ', kind: 'is', values: [' a '] }],
@@ -82,6 +86,7 @@ describe('what an exception is made with', () => {
     ['no end', { days: undefined }, 'days'],
     ['more than a year', { days: 366 }, 'days'],
     ['more than ninety days for every rule', { ruleId: null, days: 91 }, 'days'],
+    ['closing them as an attack', { closeOpen: true, closeAs: 'true_positive' }, 'closeAs'],
     ['something else', { until: '2027-01-01' }, ''],
   ])('and not %s', (_name, change, path) => {
     expect(paths({ ...body, ...change })).toEqual([path]);

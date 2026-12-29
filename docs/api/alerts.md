@@ -342,7 +342,8 @@ Where the countries come from. Whoever shows one has to say it.
 | `conditions` | list of [ExceptionCondition](#exceptioncondition) (10 at most) | All of them have to be so. |
 | `reason` | text (500 characters at most) |  |
 | `days` | number from 1 to 365 | How long it is in force, from now. |
-| `closeOpen` | `true` or `false` | Closes the alerts that are open and it would have left out, as false alarms. `false` when it is not said. |
+| `closeOpen` | `true` or `false` | Closes the alerts that are open and it would have left out. `false` when it is not said. |
+| `closeAs` | `false_positive` or `benign` | What those are: a rule that was wrong, or something that did happen and is normal here, as the scanner of the house. `"false_positive"` when it is not said. |
 | `alertId` (optional) | UUID | The alert that it is written from, which goes with them if what is kept of it holds. |
 
 ### ExceptionCondition
@@ -424,6 +425,7 @@ A value of an event or of an alert that is in a list now.
 | `wanted` | list of text | What the rule looks for and is there: one text or several. Empty for a field that only has to be there, or not. |
 | `encoding` | `base64`, `utf16` or `null` | How `wanted` is written in the event, when it is not as such. |
 | `said` | list of [SaidPart](#saidpart) or `null` | What the event says in that field; null when it says nothing. |
+| `read` | `true` or `false` | `said` is not in the log as such. It is an address as the server that answers it reads it, and the log has it written in another way. |
 
 ### MonitorMeta
 

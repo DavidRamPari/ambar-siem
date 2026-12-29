@@ -218,6 +218,41 @@ describe('pipeline orchestrator', () => {
     expect(seen.map((e) => e.user)).toEqual(['a1', 'a2', 'b1', 'b2']);
   });
 
+  // Fifteen seconds without an answer, for 1,400 events with very long commands (S79).
+  it('leaves a turn for the rest of the server while the rules go on', async () => {
+    let turns = 0;
+    let going = true;
+    const request = (): void => {
+      turns += 1;
+      if (going) setImmediate(request);
+    };
+    const looked: Array<{ user: string | undefined; turns: number }> = [];
+    const pipeline = createPipeline({
+      parsers: new Map([['linux_auth', fakeParser()]]),
+      eventStore: recordingStore(),
+      alertSink: createMemoryAlertSink(),
+      publisher: recordingPublisher(),
+      detector: {
+        process(event) {
+          looked.push({ user: event.user, turns });
+          // However fast the machine is, each one takes this long.
+          for (const until = performance.now() + 2; performance.now() < until;);
+          return [];
+        },
+        flush: () => [],
+      },
+    });
+    const users = Array.from({ length: 200 }, (_, i) => `u${i}`);
+    setImmediate(request);
+    await pipeline.ingest(
+      users.map((user, i) => `2026-10-21T03:12:05.${String(i).padStart(3, '0')}Z ${user} login`),
+      ctx,
+    );
+    going = false;
+    expect(looked.map(({ user }) => user)).toEqual(users);
+    expect((looked.at(-1)?.turns ?? 0) - (looked[0]?.turns ?? 0)).toBeGreaterThanOrEqual(3);
+  });
+
   it('keeps working after a failed ingest', async () => {
     const pipeline = createPipeline({
       parsers: new Map([['linux_auth', fakeParser()]]),

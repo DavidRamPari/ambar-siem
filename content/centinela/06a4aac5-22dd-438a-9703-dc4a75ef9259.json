@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Desde una sola dirección fallaron los inicios de sesión de cinco cuentas distintas de Microsoft 365 o más en cinco minutos. Suele ser alguien que prueba una contraseña común en todas las cuentas de la organización.",
-      "what_it_detects": "Correlación value_count sobre centinela-m365-password-failure, agrupada por source.ip y host.name (el conector): 5 o más valores distintos de user.name en 5 minutos. Solo cuenta lo que falló por la cuenta o la contraseña, y no el paso del segundo factor, que Microsoft también guarda como un fallo. Las mayúsculas del nombre no importan. Un ataque que usa una dirección distinta en cada intento no se ve aquí, y el que insiste con una sola cuenta tiene su propia alerta.",
+      "what_it_detects": "Correlación value_count sobre centinela-m365-password-failure, agrupada por source.ip y host.name (el conector): 5 o más valores distintos de user.name en 5 minutos. Solo cuenta lo que falló por la cuenta o la contraseña, y no el paso del segundo factor, que Microsoft también guarda como un fallo. Las mayúsculas del nombre no importan. Un ataque que usa una dirección distinta en cada intento no se ve aquí, y el que insiste con una sola cuenta tiene su propia alerta. Tampoco se ve a quien prueba menos de cinco cuentas en cinco minutos.",
       "why_it_matters": "Los nombres de las cuentas se sacan de la web o de LinkedIn, y basta con que una persona use una contraseña fácil (MITRE ATT&CK T1110.003). Si acierta y no hay segundo factor, entra al correo y a los archivos.",
       "triage_steps": [
         "Mire de quién es la source.ip. Si es la de la oficina, pregunte si hoy cambiaron las contraseñas.",
@@ -39,7 +39,7 @@
     },
     "en": {
       "summary": "The sign-ins of five or more different Microsoft 365 accounts failed from a single address within five minutes. It is usually somebody who tries one common password in every account of the organization.",
-      "what_it_detects": "A value_count correlation over centinela-m365-password-failure, grouped by source.ip and host.name (the connector): 5 or more distinct values of user.name within 5 minutes. Only what failed for the account or the password counts, and not the step of the second factor, which Microsoft stores as a failure too. The capitals of the name do not matter. An attack that uses a different address for each try is not seen here, and one that insists on a single account has its own alert.",
+      "what_it_detects": "A value_count correlation over centinela-m365-password-failure, grouped by source.ip and host.name (the connector): 5 or more distinct values of user.name within 5 minutes. Only what failed for the account or the password counts, and not the step of the second factor, which Microsoft stores as a failure too. The capitals of the name do not matter. An attack that uses a different address for each try is not seen here, and one that insists on a single account has its own alert. Whoever tries fewer than five accounts in five minutes is not seen either.",
       "why_it_matters": "The names of the accounts are taken from the website or from LinkedIn, and it is enough that one person uses an easy password (MITRE ATT&CK T1110.003). If they get it right and there is no second factor, they reach the mail and the files.",
       "triage_steps": [
         "See whose the source.ip is. If it is the one of the office, ask whether passwords were changed today.",

@@ -1,0 +1,214 @@
+title: SQL injection probe in a web request
+id: 060e59a3-688e-42d2-944d-313830b5c784
+name: centinela-web-sql-injection-probe
+status: experimental
+description: A web request has SQL where a page expects a value. It asks the database to wait, to compare two numbers or to fail in a way that says something, closes a text and leaves out the rest, or begins another statement. It is how somebody finds out whether an address lets them write in a query, before anything is taken out. The rule of SigmaHQ for SQL injection looks for what comes after that.
+references:
+    - https://owasp.org/www-community/attacks/Blind_SQL_Injection
+    - https://attack.mitre.org/techniques/T1190/
+author: DavidRamPari
+date: 2026-12-28
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    selection_words:
+        cs-uri-query|contains:
+            # That it waits
+            - 'waitfor delay'
+            - 'pg_sleep('
+            - 'dbms_lock.sleep('
+            - 'dbms_session.sleep('
+            - 'user_lock.sleep('
+            - 'dbms_pipe.receive_message('
+            - 'regexp_substring(repeat('
+            # That it fails and says something
+            - 'extractvalue('
+            - 'updatexml('
+            - 'floor(rand('
+            - 'convert(int,'
+            - 'cast(0x'
+            # What it has
+            - 'information_schema.'
+            - 'sqlite_master'
+            - 'pg_catalog.'
+            - 'sysobjects'
+            - 'from sysusers'
+            - 'from all_users'
+            - 'from all_tables'
+            - 'from user_tables'
+            - 'sysibm.'
+            - 'sysmaster:'
+            - 'rdb$'
+            - 'from domain.domains'
+            # That it counts to a very high number
+            - 'from generate_series('
+            - 'from series_generate_'
+            # That it reads or writes a file
+            - 'load_file('
+            - 'into outfile'
+            - 'into dumpfile'
+            - 'procedure analyse('
+            # That it asks somebody else, or runs a command
+            - 'utl_inaddr.'
+            - 'utl_http.request('
+            - 'xp_dirtree'
+            - 'xp_cmdshell'
+            # That it adds another query, with no space before it
+            - 'union(select'
+            - 'union all(select'
+            - 'union distinct select'
+    selection_waits:
+        cs-uri-query|contains:
+            - 'sleep('
+            - 'benchmark('
+            - 'randomblob('
+        # Not the ones of a language of programs: `time.sleep(5)`
+        cs-uri-query|re|i: '(^|[^a-z0-9_.$])(sleep|benchmark|randomblob)\( ?[0-9]'
+    selection_letters:
+        cs-uri-query|contains:
+            - 'char('
+            - 'chr('
+        # A text written letter by letter: `char(95),char(33)`
+        cs-uri-query|re|i: 'cha?r\([0-9]+\) ?[,+|]+ ?cha?r\('
+    selection_compares:
+        cs-uri-query|contains:
+            - ' and'
+            - '''and'
+            - '"and'
+            - ')and'
+            - '(and'
+            - ' or'
+            - '''or'
+            - '"or'
+            - ')or'
+            - '(or'
+            - ' xor'
+            - ' when'
+            - ' where'
+            - ' having'
+        cs-uri-query|re|i:
+            # A number with another, with what a function answers or with what a query does:
+            # `or 1=1`, `and 2*3*8=6*8`, `case when (5=5)`, `or 5=abs(5)`, `and 5=(select`
+            - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]*[0-9][0-9 +*/-]*[''"]? ?(=|<|>|r?like ) ?([(''"]*[0-9]|\(? ?select[ (]|[a-z_.$]+\()'
+            # Two texts, or a text and a function: `'' or ''a''=''a`
+            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]*[''"]? ?= ?([''"]|[a-z_.$]+\()'
+    selection_compares_inside:
+        cs-uri-query|contains:
+            - '(0'
+            - '(1'
+            - '(2'
+            - '(3'
+            - '(4'
+            - '(5'
+            - '(6'
+            - '(7'
+            - '(8'
+            - '(9'
+        # Two numbers that a function is asked with: `elt(5=5,1)`, `(5=5)*3`
+        cs-uri-query|re|i: '\([0-9]+ ?= ?[0-9]+ ?[),]'
+    selection_always:
+        cs-uri-query|contains:
+            # What is true or false by itself
+            - ''' or 1--'
+            - ''' or 1 --'
+            - ''' or 1#'
+            - ''') or 1--'
+            - '" or 1--'
+            - '" or 1#'
+            - '1 or 1--'
+            - '1 or 1#'
+            - ''' or true'
+            - '" or true'
+            - ') or true'
+            - '1 or true'
+            - ''' and true'
+            - ''' and false'
+            - '1 and true'
+            - '1 and false'
+    selection_asks_inside:
+        cs-uri-query|contains:
+            # Another query where a value goes: `substring((select`, `and exists (select`
+            - '((select '
+            - '((select('
+            - 'exists(select '
+            - 'exists (select '
+            - ' and (select '
+            - ' or (select '
+            - ' and(select '
+            - ' or(select '
+            - '''||(select '
+            - ''' || (select '
+            - '''+(select '
+            - ''' + (select '
+            # What the database is: `and user()=''root`, `ascii(mid(version(),1,1))`
+            - '(user()'
+            - '(current_user()'
+            - '(session_user()'
+            - '(system_user()'
+            - '(database()'
+            - '(version()'
+            - '(schema()'
+            - ' and user()'
+            - ' or user()'
+            - ' and database()'
+            - ' or database()'
+            - ' and version()'
+            - ' or version()'
+    selection_begins_another:
+        cs-uri-query|contains:
+            - 'select '
+            - 'select('
+            - 'insert into '
+            - 'delete from '
+            - ' set '
+            - 'drop table '
+            - 'drop database '
+            - 'drop user '
+            - 'drop view '
+            - 'truncate table '
+            - 'alter table '
+            - 'alter user '
+            - 'create table '
+            - 'create user '
+            - 'create function '
+            - 'exec '
+            - 'exec('
+            - 'execute '
+            - 'declare @'
+            - 'shutdown'
+        # Another statement after a value that ends: `1;drop table`, `''; insert into`
+        cs-uri-query|re|i: '[0-9''")] ?; ?(select|insert|delete|update|drop|truncate|alter|create|exec|declare|shutdown)'
+    selection_leaves_out:
+        cs-uri-query|contains:
+            - '''--'
+            - '"--'
+            - ')--'
+            - '''#'
+            - '"#'
+            - ')#'
+        # A text that ends and a comment for the rest: `admin''--`
+        cs-uri-query|re|i: '[''"]\)*(--|#)([\s&]|$)'
+    selection_leaves_nothing_out:
+        cs-uri-query|contains:
+            # A comment that somebody sees the end of: `1-- -`
+            - '0-- -'
+            - '1-- -'
+            - '2-- -'
+            - '3-- -'
+            - '4-- -'
+            - '5-- -'
+            - '6-- -'
+            - '7-- -'
+            - '8-- -'
+            - '9-- -'
+            - ')-- -'
+    filter_main_status:
+        sc-status: 404
+    condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+    - An authorized vulnerability scan
+    - A site about databases, with a search for these words
+level: medium

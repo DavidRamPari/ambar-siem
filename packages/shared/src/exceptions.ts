@@ -93,8 +93,13 @@ export const exceptionBodySchema = z
     reason: reasonSchema,
     /** How long it is in force, from now. */
     days: daysSchema,
-    /** Closes the alerts that are open and it would have left out, as false alarms. */
+    /** Closes the alerts that are open and it would have left out. */
     closeOpen: z.boolean().default(false),
+    /**
+     * What those are: a rule that was wrong, or something that did happen and is normal here, as
+     * the scanner of the house (S79).
+     */
+    closeAs: z.enum(['false_positive', 'benign']).default('false_positive'),
     /** The alert that it is written from, which goes with them if what is kept of it holds. */
     alertId: z.uuid().optional(),
   })
@@ -102,7 +107,7 @@ export const exceptionBodySchema = z
     message: `at most ${MAX_EVERY_RULE_DAYS} days when it is for every rule`,
     path: ['days'],
   });
-/** What the dashboard sends; `closeOpen` may be left out. */
+/** What the dashboard sends; `closeOpen` and `closeAs` may be left out. */
 export type ExceptionBody = z.input<typeof exceptionBodySchema>;
 
 export const exceptionPatchBodySchema = z

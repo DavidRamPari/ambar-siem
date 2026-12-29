@@ -70,6 +70,11 @@ export const matchReasonSchema = z.object({
   encoding: z.enum(['base64', 'utf16']).nullable(),
   /** What the event says in that field; null when it says nothing. */
   said: z.array(saidPartSchema).nullable(),
+  /**
+   * `said` is not in the log as such. It is an address as the server that answers it reads it, and
+   * the log has it written in another way (S75, S79).
+   */
+  read: z.boolean(),
 });
 export type MatchReason = z.infer<typeof matchReasonSchema>;
 

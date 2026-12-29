@@ -270,11 +270,11 @@ export function createExceptionsHandlers(getDb: () => MockDb) {
     http.post('/api/exceptions', async ({ request }) => {
       const body = exceptionBodySchema.safeParse(await jsonBody(request));
       if (!body.success) return validationProblem(body.error);
-      const { ruleId, conditions, reason, days, closeOpen } = body.data;
+      const { ruleId, conditions, reason, days, closeOpen, closeAs } = body.data;
       const open = closeOpen ? reachOf(getDb(), body.data).open : [];
       for (const alert of open) {
         alert.status = 'closed';
-        alert.resolution = 'false_positive';
+        alert.resolution = closeAs;
         alert.note ??= reason;
       }
       const exception: RuleException = {

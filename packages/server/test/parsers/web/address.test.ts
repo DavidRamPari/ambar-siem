@@ -89,6 +89,21 @@ describe('a query', () => {
     ]);
   });
 
+  it('is read without what the log itself writes for a quote or a bar (S79)', () => {
+    expect(queriesOf('id=\\x22a\\x22=\\x22b')).toContain('id="a"="b');
+    expect(queriesOf('id=\\"a\\"=\\"b')).toContain('id="a"="b');
+    expect(queriesOf('n=\\xC3\\xB1')).toContain('n=ñ');
+    // What a client wrote as `\x22`: nginx writes its bar as `\x5C`, and Apache as two.
+    expect(queriesOf('id=\\x5Cx22')).toContain('id=\\x22');
+    expect(queriesOf('id=\\\\x22')).toContain('id=\\x22');
+    // The way out of a folder, for a Windows.
+    expect(queriesOf('f=..\\x5C..\\x5Cwin.ini')).toEqual(
+      expect.arrayContaining(['f=..\\..\\win.ini', 'f=../../win.ini']),
+    );
+    expect(queriesOf('f=C:\\\\a\\\\b')).toEqual(['f=C:\\a\\b']);
+    expect(pathsOf('/a\\x22b')).toContain('/a"b');
+  });
+
   it('keeps what was written first, and what `%00` is', () => {
     const { queries, wholes } = addressOf('/p', 'a=%2e%2e%2f&b=x%00y');
     expect(queries).toEqual(['a=%2e%2e%2f&b=x%00y', 'a=../&b=x%00y']);
@@ -153,6 +168,8 @@ describe('an address made to take long', () => {
     ],
     ['parameters with a comment each', (size) => fill('a=/*x*/&', size)],
     ['escapes of an escape', (size) => fill('%2525', size)],
+    ['quotes as the log writes them', (size) => fill('\\x22', size)],
+    ['ways out of a folder of Windows', (size) => `f=${fill('a\\x5C..\\x5C', size)}`],
   ];
   it.each(shapes)('is read all the same: %s', (_name, shape) => {
     const query = shape(32_000);

@@ -180,7 +180,7 @@ A program that asks Ámbar for something, or changes it, has a key. Each person 
 
 **It sends, and there are no alerts.** It may be that nothing happened. In **ATT&CK**, see whether the rules have something to look at from that machine: a Windows without Sysmon tells much less, and a domain controller may not say who tries passwords until somebody asks it to, which is the last step of **Add a host**. Then [provoke one](#see-that-it-works).
 
-**There are too many alerts.** It is usual in the first week. Begin with **Exceptions**: a few rules make most of the noise.
+**There are too many alerts.** It is usual in the first week. Begin with **Exceptions**: a few rules make most of the noise. If your site has a search, one of them is *SQL Injection Strings In URI*: somebody looked for *how to order by phone*, and those are words of SQL. Make an exception for that rule with the `url.path` of the search.
 
 **The times are wrong.** A machine with another time zone says so in its log or not at all. An alert says when events arrive that claim another hour, and how much.
 

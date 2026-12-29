@@ -86,6 +86,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S76 | The rules of Windows and Linux, on what comes from one | S13, S15, S75 | done (PR #129) |
 | S77 | The same attack, with another method or behind a long line | S70, S75 | done (PR #130) |
 | S78 | What gets in the way on the first day | S54, S65, S67 | done (PR #131) |
+| S79 | What the two reviews left to decide | S74, S75, S77 | done (PR #134) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2175,3 +2176,28 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - A machine that was connected with 0.4.3 sends each thing once after it is added again.
 
 **Not in S78.** Anything new.
+
+## S79 — What the two reviews left to decide
+
+**Depends on.** S74, S75 and S77, and the two reviews that came before the next version ([decisions/before-next-review.md](decisions/before-next-review.md), [decisions/promises-review.md](decisions/promises-review.md), [decisions/S79.md](decisions/S79.md)).
+
+**Owns.** `packages/server/src/detection/why.ts`, `packages/server/src/parsers/web/address.ts`, the turn of `packages/server/src/pipeline/orchestrator.ts`, `rules/centinela/web/web_sql_injection_probe.yml`, `rules/centinela/linux/user_added_to_adm_group.yml` with their guides, and `docs/decisions/S79.md`.
+
+**Goal.** Nothing that the reviews left open waits for the version, and what stays as it is says so.
+
+**Build.**
+
+1. The page of an alert says when it shows how the server reads an address, and not what is in the log.
+2. A rule for what is asked before an SQL injection.
+3. The group that reads the logs is not one of the privileged ones.
+4. A quote that nginx or Apache wrote in their own way is read as it was sent.
+5. The rest of the server has its turn while the rules go over many events.
+6. Whoever writes an exception says whether what it closes was a false alarm or something normal.
+
+**Acceptance.**
+
+- In every attack of the guides, written in thirty ways, what the page shows without saying that it is a reading is in the log.
+- Of a public log of three scanners, every address that asks something to a database is seen, and none of two public sites is.
+- Installing a package raises no high alert.
+
+**Not in S79.** Many accounts of a VPN tried one by one in a MikroTik.

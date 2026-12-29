@@ -89,6 +89,8 @@ With an exception for the address of the scanner, the second nmap raised nothing
 
 ## For David to decide
 
+What was done with each of them is in [S79.md](S79.md).
+
 - **An account that a package makes** (PROMISES-R01). Three ways. Leave it, and write it in the false positives of the rule and in the guide: an update is one alert, and an exception for that account ends it. Or take `adm` out of the groups of the high alert, and leave `sudo`, `wheel` and `root`: `adm` reads the logs and gives no root, the packages use it, and the medium alert for it stays. Or leave out the accounts that cannot sign in, which is what the packages make. The third one opens a way around: whoever makes an account chooses its shell and its number. **The second is the one that this review would take.**
 - **The rule of SQL injection** (PROMISES-R02). It is of SigmaHQ, and it was already so with `%20`. Lowering its level here by default hides real injections among the rest. Not reading `+` as a space for it brings back what S75 fixed. **This review would say it in the known gaps of DETECTION and in the guide, where the first week is about exceptions, and propose to SigmaHQ a rule that asks for more than one word.** The review of what came before the next version looks for requests that raise an alert since S75 and did not before, so it may have it too.
 - **`README.md` changed here** (PROMISES-R03, R07), against the rule that keeps it for three sessions. If the numbers should wait for the next version, the commits `f4b0ed13` and `4843df26` are the ones to take out, and the test of the speed with them.

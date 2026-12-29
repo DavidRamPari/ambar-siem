@@ -22,6 +22,7 @@ The lines of 28 December 2026 are recorded too, and did not come through Fluent 
 | `<server>-visits.log` | People, a search engine and a monitor that visit the site |
 | `<server>-scanner.log` | nmap 7.94 with its default scripts |
 | `<server>-forms.log` | Forms and searches that anybody sends, and that a rule of SigmaHQ takes for an injection of SQL |
+| `<server>-probes.log` | Ten requests of curl 8.5.0, which sends a quote and a `\` as they are, to nginx and Apache: whether an address can be injected, asked in seven ways |
 
 Three things about them. The accounts of that machine were called `user01` to `user04`, which is what the sanitizer calls the ones that it replaces, so two accounts came out with one name; they were given other names before it. `pam_limits` and `syslogin_perform_logout` wrote 55 lines that only that virtual machine writes, and they are left out. And the file of the packages did not go through the sanitizer, which would have called `caddy`, `sshd`, `postfix` and `logcheck` users of somebody: they are the same in every Ubuntu, and they are what the file is about. In the others a browser is `Chrome/203.0.113.4`, because its version has four parts (below).
 

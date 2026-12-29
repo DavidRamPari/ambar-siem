@@ -13,6 +13,7 @@ import {
   MAX_EXCEPTION_REASON_LENGTH,
   MAX_EXCEPTION_VALUE_LENGTH,
   exceptionValueProblem,
+  type ExceptionBody,
   type ExceptionKind,
   type ExceptionReach,
   type ExceptionReachBody,
@@ -45,6 +46,10 @@ import {
 import { useCreateException, useExample, useReach } from './hooks';
 
 const DAYS = [7, 30, 90, 365] as const;
+/** What the alerts that it closes are. Nearly always it is written for what is normal here. */
+const CLOSE_AS = ['benign', 'false_positive'] as const satisfies ReadonlyArray<
+  ExceptionBody['closeAs']
+>;
 
 interface NewExceptionProps {
   rule: { id: string; title: string };
@@ -116,6 +121,7 @@ function ExceptionForm({
   const [reason, setReason] = useState('');
   const [days, setDays] = useState<number>(90);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [closeAs, setCloseAs] = useState<(typeof CLOSE_AS)[number]>('benign');
   const [tried, setTried] = useState(false);
 
   const set = (key: string, draft: Draft | null) =>
@@ -150,7 +156,7 @@ function ExceptionForm({
     }
     flight.run(() =>
       create.mutateAsync(
-        { ...body, reason, days, closeOpen: closeOpen && open > 0 },
+        { ...body, reason, days, closeOpen: closeOpen && open > 0, closeAs },
         {
           onSuccess: ({ exception, closed }) => {
             push({
@@ -284,6 +290,19 @@ function ExceptionForm({
             }
             checked={closeOpen}
             onChange={(event) => setCloseOpen(event.target.checked)}
+          />
+        ) : null}
+        {open > 0 && closeOpen ? (
+          <SelectField
+            label={t('exceptions.new.closeAs')}
+            value={closeAs}
+            onChange={(event) =>
+              setCloseAs(CLOSE_AS.find((value) => value === event.target.value) ?? 'benign')
+            }
+            options={CLOSE_AS.map((value) => ({
+              value,
+              label: t(`resolutionsExplained.${value}`),
+            }))}
           />
         ) : null}
       </div>

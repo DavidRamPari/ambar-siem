@@ -69,8 +69,11 @@ describe('adding an exception from an alert', () => {
 
     await user.type(form.getByLabelText('Reason'), 'It is the nightly backup.');
     await user.selectOptions(form.getByLabelText('For'), 'One month');
-    await user.click(
-      form.getByRole('checkbox', { name: /^Close this alert.* as (a )?false positives?$/ }),
+    // What it closes is asked for with it, and it is something normal unless they say otherwise.
+    expect(form.queryByLabelText('What it closes is')).toBeNull();
+    await user.click(form.getByRole('checkbox', { name: /^Close this alert/ }));
+    expect(form.getByLabelText('What it closes is')).toHaveDisplayValue(
+      'Benign: it happened, and it is allowed',
     );
     await user.click(form.getByRole('button', { name: 'Add exception' }));
 
@@ -83,14 +86,38 @@ describe('adding an exception from an alert', () => {
         reason: 'It is the nightly backup.',
         days: 30,
         closeOpen: true,
+        closeAs: 'benign',
         alertId: alert.id,
       },
     ]);
     // The alert it was opened from is one of them.
-    expect(await screen.findByText(/^Closed as "?False positive/i)).toBeVisible();
+    expect(await screen.findByText(/^Closed as "?Benign/i)).toBeVisible();
     expect(mockDb().alerts.find(({ id }) => id === alert.id)).toMatchObject({
       status: 'closed',
+      resolution: 'benign',
       note: 'It is the nightly backup.',
+    });
+  });
+
+  it('closes them as a false alarm when the rule was wrong (S79)', async () => {
+    const bodies = sent();
+    const alert = sigma();
+    const { user, form } = await openFrom(alert, 'es');
+    await user.click(await form.findByRole('checkbox', { name: /^Host host\.name/ }));
+    await user.type(form.getByLabelText('Motivo'), 'La regla busca otra cosa.');
+    await user.click(await form.findByRole('checkbox', { name: /^Cerrar esta alerta/ }));
+    await user.selectOptions(
+      form.getByLabelText('Lo que cierra es'),
+      'Falso positivo: la regla se equivocó',
+    );
+    await user.click(form.getByRole('button', { name: 'Crear excepción' }));
+    await waitFor(() =>
+      expect(bodies).toMatchObject([{ closeOpen: true, closeAs: 'false_positive' }]),
+    );
+    expect(await screen.findByText('Excepción creada')).toBeVisible();
+    expect(mockDb().alerts.find(({ id }) => id === alert.id)).toMatchObject({
+      status: 'closed',
+      resolution: 'false_positive',
     });
   });
 
@@ -246,7 +273,7 @@ describe('adding an exception from an alert', () => {
     expect(form.getByText(/^Son todas\./)).toBeVisible();
     expect(
       form.getByRole('checkbox', {
-        name: 'Cerrar como falsos positivos esta alerta y otra abierta que coincide',
+        name: 'Cerrar esta alerta y otra abierta que coincide',
       }),
     ).not.toBeChecked();
   });
@@ -261,9 +288,7 @@ describe('adding an exception from an alert', () => {
           'pueden mirar.',
       ),
     ).toBeVisible();
-    expect(
-      form.getByRole('checkbox', { name: 'Cerrar esta alerta como falso positivo' }),
-    ).toBeVisible();
+    expect(form.getByRole('checkbox', { name: 'Cerrar esta alerta' })).toBeVisible();
   });
 
   it('says that the alert in front of them is not one of those (S54)', async () => {
@@ -273,9 +298,7 @@ describe('adding an exception from an alert', () => {
     expect(
       await form.findByText(/^The alert that you are writing it from is not one of them/),
     ).toBeVisible();
-    expect(
-      form.getByRole('checkbox', { name: 'Close the open alert that matches as a false positive' }),
-    ).toBeVisible();
+    expect(form.getByRole('checkbox', { name: 'Close the open alert that matches' })).toBeVisible();
   });
 
   it('has no serious accessibility problem', async () => {

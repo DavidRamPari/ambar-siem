@@ -131,9 +131,13 @@ describe("Centinela's rules (ARCHITECTURE §6.1)", () => {
       'medium',
       false,
     ],
+    // S79: it reads the logs and gives no root, and packages put their account there.
+    ['centinela-user-added-to-adm-group', { product: 'linux', service: 'auth' }, 'medium', false],
     ['centinela-web-not-found', { category: 'webserver' }, 'informational', true],
     // S70: what was not read to its end.
     ['centinela-web-request-cut', { category: 'webserver' }, 'medium', false],
+    // S79: what a tool asks before it injects anything.
+    ['centinela-web-sql-injection-probe', { category: 'webserver' }, 'medium', false],
     // S13: the Windows Security log.
     ['centinela-win-logon-failure', { product: 'windows', service: 'security' }, 'low', true],
     [

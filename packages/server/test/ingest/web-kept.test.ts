@@ -65,13 +65,28 @@ describe('a web request written so that its line is not kept', () => {
   /** And that it was not read to its end (S70). */
   const CUT = 'Web request too long to be read whole';
 
+  const TOOL = 'Suspicious User-Agents Related To Recon Tools';
+  const PROBE = 'SQL injection probe in a web request';
+
   it.each([
-    ['a null character in its query', 'nginx_access', "/products?id=1'%20OR%201=1--%00", '-'],
-    ['one in a query that is not well written', 'apache_access', '/products?id=%zz%00', '-'],
-    ['a user with a space', 'nginx_access', '/products?id=3', 'a b'],
-    ['a user with brackets', 'nginx_access', '/products?id=4', 'x [25/Dec/2026'],
-    ['a user that is a space', 'nginx_access', '/products?id=5', ' '],
-  ])('is stored and raises its alert: %s', async (name, source, target, user) => {
+    [
+      'a null character in its query',
+      'nginx_access',
+      "/products?id=1'%20OR%201=1--%00",
+      '-',
+      [PROBE, TOOL],
+    ],
+    [
+      'one in a query that is not well written',
+      'apache_access',
+      '/products?id=%zz%00',
+      '-',
+      [TOOL],
+    ],
+    ['a user with a space', 'nginx_access', '/products?id=3', 'a b', [TOOL]],
+    ['a user with brackets', 'nginx_access', '/products?id=4', 'x [25/Dec/2026', [TOOL]],
+    ['a user that is a space', 'nginx_access', '/products?id=5', ' ', [TOOL]],
+  ])('is stored and raises its alert: %s', async (name, source, target, user, alerts) => {
     // An address for each one, so that each finds its own event and its own alert.
     const ip = `203.0.113.${70 + name.length}`;
     const res = await request(app)
@@ -86,7 +101,7 @@ describe('a web request written so that its line is not kept', () => {
     expect(eventsPageSchema.parse(events.body).items).toMatchObject([
       { srcIp: ip, fields: { 'cs-uri-query': target.slice(target.indexOf('?') + 1) } },
     ]);
-    expect(await raised(ip)).toEqual(['Suspicious User-Agents Related To Recon Tools']);
+    expect(await raised(ip)).toEqual(alerts);
   });
 
   it.each([

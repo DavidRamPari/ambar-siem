@@ -15,6 +15,7 @@
  * that decides when to stop waiting for older events.
  */
 import { performance } from 'node:perf_hooks';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { Alert, NormalizedEvent } from '@centinela/shared';
 import { z } from 'zod';
 import { SeenNames } from '../context/seen.js';
@@ -51,6 +52,12 @@ export const DEFAULT_REORDER_MAX_EVENTS = 100_000;
 export const DEFAULT_MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 /** Events read per query when the detector catches up after a restart. */
 export const RECOVERY_PAGE_SIZE = 1000;
+/**
+ * How long the rules go on with one event after another before the rest of the server has its
+ * turn. What is released at once can be a hundred thousand events, and with commands of 32,000
+ * characters 1,400 of them take fifteen seconds: until S79 the dashboard answered nothing meanwhile.
+ */
+export const RULES_TURN_MS = 50;
 
 export const FUTURE_TIMESTAMP_REASON = 'timestamp too far in the future';
 export const INVALID_TIMESTAMP_REASON = 'invalid timestamp';
@@ -552,10 +559,18 @@ export function createOrchestrator(
   async function evaluate(items: readonly Buffered[], counts: AlertCounts): Promise<void> {
     if (items.length === 0) return;
     const candidates: AlertCandidate[] = [];
-    const started = performance.now();
+    let turn = performance.now();
     /** Of the first of them to arrive; all of these times are written the same way. */
     let arrived: string | undefined;
     for (const item of items) {
+      const taken = performance.now() - turn;
+      if (taken >= RULES_TURN_MS) {
+        // Only what is not of the pipeline runs now: this is one task of its queue.
+        guard?.nothing();
+        work.rulesMs += taken;
+        await nextTurn();
+        turn = performance.now();
+      }
       if (guard?.isEventAside(item.event.id)) continue;
       guard?.event(item.event.id);
       for (const candidate of detector.process(item.event, item.time)) candidates.push(candidate);
@@ -565,7 +580,7 @@ export function createOrchestrator(
     }
     guard?.nothing();
     work.evaluated += items.length;
-    work.rulesMs += performance.now() - started;
+    work.rulesMs += performance.now() - turn;
     if (arrived !== undefined) {
       const waited = now().getTime() - Date.parse(arrived);
       work.longestWaitMs = Math.max(work.longestWaitMs ?? 0, waited);

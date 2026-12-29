@@ -15,8 +15,8 @@
   },
   "playbook": {
     "es": {
-      "summary": "Se creó una cuenta local en un host Linux y, en menos de diez minutos, se agregó a sudo, wheel, adm o root. Suele indicar que un atacante prepara una cuenta privilegiada de respaldo.",
-      "what_it_detects": "Una correlación temporal_ordered agrupada por user.name y host.name con dos eventos en este orden: user_created y luego user_added_to_group con group.name sudo, wheel, adm o root, en 10 minutos.",
+      "summary": "Se creó una cuenta local en un host Linux y, en menos de diez minutos, se agregó a sudo, wheel o root. Suele indicar que un atacante prepara una cuenta privilegiada de respaldo.",
+      "what_it_detects": "Una correlación temporal_ordered agrupada por user.name y host.name con dos eventos en este orden: user_created y luego user_added_to_group con group.name sudo, wheel o root, en 10 minutos.",
       "why_it_matters": "Una cuenta nueva con privilegios administrativos le da al atacante acceso persistente con nivel root, que se mantiene aunque se cambien las contraseñas de los usuarios existentes. Corresponde a T1136.001 (cuenta local) y T1098 (manipulación de cuentas).",
       "triage_steps": [
         "Abra los eventos contribuyentes en orden: confirme que user_created ocurre antes de user_added_to_group y anote la cuenta en user.name, host.name y el group.name exacto.",
@@ -39,8 +39,8 @@
       "severity_rationale": "El nivel high es adecuado porque dar privilegios administrativos a una cuenta minutos después de crearla es una señal fuerte de persistencia y escalamiento, aunque también ocurre cuando un administrador aprovisiona cuentas a mano."
     },
     "en": {
-      "summary": "A local account was created on a Linux host and then added to sudo, wheel, adm or root within ten minutes. This often means an attacker is setting up a privileged backdoor account.",
-      "what_it_detects": "A temporal_ordered correlation, grouped by user.name and host.name, of two events in this order: user_created, then user_added_to_group with group.name sudo, wheel, adm or root, both within 10 minutes.",
+      "summary": "A local account was created on a Linux host and then added to sudo, wheel or root within ten minutes. This often means an attacker is setting up a privileged backdoor account.",
+      "what_it_detects": "A temporal_ordered correlation, grouped by user.name and host.name, of two events in this order: user_created, then user_added_to_group with group.name sudo, wheel or root, both within 10 minutes.",
       "why_it_matters": "A new account with admin rights gives an attacker lasting root-level access that survives password resets of existing users. This maps to Create Account: Local Account (T1136.001) and Account Manipulation (T1098).",
       "triage_steps": [
         "Open the contributing events in order: confirm the user_created event comes before user_added_to_group, and note the account in user.name, host.name and the exact group.name.",
