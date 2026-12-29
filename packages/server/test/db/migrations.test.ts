@@ -166,6 +166,7 @@ describe('migrations', () => {
         'rule_url',
         'license',
         'created_at',
+        'untold',
         'updated_at',
         'tenant_id',
       ].sort(),
@@ -1646,5 +1647,24 @@ describe('migration 042: the accounts of one session (S82)', () => {
       'user sshd_4264',
       'user sshd_admin',
     ]);
+  });
+});
+
+describe('migration 043: an alert that nobody was told of (S90)', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase();
+  });
+  afterAll(() => db.cleanup());
+
+  it('says that somebody was told of the ones that there are', async () => {
+    await downPast(db, '043_untold-alerts');
+    await db.pool.query(
+      `INSERT INTO alerts (id, rule_id, rule_title, rule_type, level, dedup_key, first_seen, last_seen)
+       VALUES ('01930f6e-8a4b-7c2d-9e1f-000000000043', 'r', 'r', 'sigma', 'high', 'k', now(), now())`,
+    );
+    expect((await migrateOnce(db, 'up')).map((m) => m.name)).toEqual(['043_untold-alerts']);
+    const { rows } = await db.pool.query<{ untold: boolean }>('SELECT untold FROM alerts');
+    expect(rows).toEqual([{ untold: false }]);
   });
 });

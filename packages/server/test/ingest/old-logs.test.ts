@@ -226,7 +226,7 @@ describe('who is told of what an upload finds', () => {
     timeZone: 'UTC',
   };
 
-  it('is nobody else when it is of long ago, and everybody when it is of now', async () => {
+  beforeAll(async () => {
     await insertDestination(
       db.pool,
       { id: crypto.randomUUID(), kind: 'webhook', summaryDay: null, now: new Date() },
@@ -241,26 +241,60 @@ describe('who is told of what an upload finds', () => {
         enabled: true,
       },
     );
-    const told = async (ip: string) => {
-      const { rows } = await db.pool.query<{ title: string }>(
-        `SELECT a.rule_title AS title FROM notices n JOIN alerts a ON a.id = n.subject_id
-          WHERE a.entities->'ips' ? $1`,
-        [ip],
-      );
-      return rows.map(({ title }) => title);
-    };
+  });
+  const told = async (ip: string) => {
+    const { rows } = await db.pool.query<{ title: string }>(
+      `SELECT a.rule_title AS title FROM notices n JOIN alerts a ON a.id = n.subject_id
+        WHERE a.entities->'ips' ? $1`,
+      [ip],
+    );
+    return rows.map(({ title }) => title);
+  };
+  /** What a machine sends by itself. */
+  const send = (lines: readonly string[]) =>
+    request(app)
+      .post('/api/ingest?source=linux_auth&host=bastion-01')
+      .set('Authorization', `Bearer ${DEV_INGEST_TOKEN}`)
+      .type('text/plain')
+      .send(lines.join('\n'))
+      .expect(200);
+
+  it('is nobody else when it is of long ago, and everybody when it is of now', async () => {
     const [old, now, sent] = ['203.0.113.40', '203.0.113.41', '203.0.113.42'];
     expect((await upload(failures(12, THEN, old))).alertsCreated).toBe(1);
     expect(await told(old)).toEqual([]);
     expect((await upload(failures(12, Date.now() - 5 * MINUTE, now))).alertsCreated).toBe(1);
     expect(await told(now)).toEqual([BRUTE_FORCE]);
     // What a host kept while it had no network is of nobody who is looking.
-    await request(app)
-      .post('/api/ingest?source=linux_auth&host=bastion-01')
-      .set('Authorization', `Bearer ${DEV_INGEST_TOKEN}`)
-      .type('text/plain')
-      .send(failures(12, THEN, sent).join('\n'))
-      .expect(200);
+    await send(failures(12, THEN, sent));
     expect(await told(sent)).toEqual([BRUTE_FORCE]);
+  });
+
+  // Each match goes to the alert of the one before it, up to one that nobody was told of: until
+  // the review of 0.4.4 (R11) an attack that went on was told to nobody.
+  it('is everybody, once, when an attack of long ago goes on now', async () => {
+    const guesses = (ip: string, ...minutesAgo: number[]) =>
+      minutesAgo.flatMap((ago) => failures(12, Date.now() - ago * MINUTE, ip));
+    // In the file of before and the one of now, as the page sends them.
+    const ip = '203.0.113.43';
+    await upload(guesses(ip, 87, 75));
+    expect(await told(ip)).toEqual([]);
+    await upload(guesses(ip, 63, 51, 39));
+    expect(await told(ip)).toEqual([BRUTE_FORCE]);
+    // Whoever was told of it is not told again, whoever brings the next ones.
+    await upload(guesses(ip, 27));
+    await send(guesses(ip, 15, 3));
+    expect(await told(ip)).toEqual([BRUTE_FORCE]);
+    const alerts = await alertsOf(ip);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.[2]).toBe(8);
+
+    // And when it is the machine that brings what goes on.
+    const other = '203.0.113.44';
+    await upload(guesses(other, 87, 75));
+    await upload(guesses(other, 63));
+    expect(await told(other)).toEqual([]);
+    await send(guesses(other, 51));
+    expect(await told(other)).toEqual([BRUTE_FORCE]);
   });
 });
