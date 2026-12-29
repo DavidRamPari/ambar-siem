@@ -26,12 +26,8 @@ const LAST = ['', 'X\u2028X'];
 const SHORT = 7_500;
 /** What takes less than this with a text four times as long is not looked at again. */
 const NOTICED_MS = 2;
-/**
- * How many times each length is measured, and measured again while it seems to be slow. The least
- * of many is the time without the pauses of the machine. Somebody who did something else in it for
- * a moment had a place named that was not slow, so it has to be slow in all of them.
- */
-const TIMES = [3, 25, 25, 25] as const;
+/** The least of many times is the time without the pauses of the machine. */
+const TIMES = { first: 3, sure: 25 } as const;
 
 export interface Growth {
   source: SourceType;
@@ -108,21 +104,19 @@ export function createGrower(seed: number, detector: Detector) {
       const place = oneOf(places);
       const parts = [oneOf(FIRST), oneOf(THEN), oneOf(LAST)] as const;
       if (timeOf(place, parts, 4 * SHORT) < NOTICED_MS) return null;
-      let ms: Growth['ms'] = [0, 0, 0];
-      for (const times of TIMES) {
-        // One of each length after the other: what slows the machine down for a moment slows the three.
-        let [short, twice, long] = [Infinity, Infinity, Infinity];
-        for (let n = 0; n < times; n += 1) {
-          short = Math.min(short, timeOf(place, parts, SHORT));
-          twice = Math.min(twice, timeOf(place, parts, 2 * SHORT));
-          long = Math.min(long, timeOf(place, parts, 4 * SHORT));
-        }
+      for (const times of [TIMES.first, TIMES.sure]) {
+        const least = (length: number) =>
+          Math.min(...Array.from({ length: times }, () => timeOf(place, parts, length)));
+        const ms = [least(SHORT), least(2 * SHORT), least(4 * SHORT)] as const;
+        const [short, twice, long] = ms;
         // As its length it would be 2 and 4, and as the square of it, 4 and 16.
         if (long < NOTICED_MS || long / twice < 2.8 || long / short < 7) return null;
-        ms = [short, twice, long];
+        if (times === TIMES.sure) {
+          const { source, line, from } = place;
+          return { source, after: line.slice(Math.max(0, from - 40), from), parts, ms };
+        }
       }
-      const { source, line, from } = place;
-      return { source, after: line.slice(Math.max(0, from - 40), from), parts, ms };
+      return null;
     },
   };
 }
