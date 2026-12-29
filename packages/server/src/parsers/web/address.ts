@@ -40,7 +40,11 @@ const ESCAPED_BY_LOG = /(?:\\x[0-9A-Fa-f]{2})+|\\["\\]/g;
 /**
  * An address as it was sent. A client can send a quote as it is, as curl does, and then nginx
  * writes `\x22` and Apache `\"`: with `%22` in its place a rule saw it, and so not (S79). Caddy and
- * Traefik write it as it is. Whoever sends them a `\x22` gets one more way of being read.
+ * Traefik write it as it is, and whoever sends them a `\x22` gets one more way of being read: an
+ * address is read as it is written and, when this gives another text, as this says that it was
+ * sent (`addressOf`). Until the review of 0.4.4 it was read only in the second way, and
+ * `'\x2F\x2A'`, which is a text for a database behind Caddy, was a comment here that hid what came
+ * after it (R07).
  */
 const asSent = (text: string): string =>
   text.includes('\\')
@@ -263,10 +267,9 @@ const ODD_IN_QUERY = /[%+\s\\]|\/[*/.]/;
  * there once more when a comment can be read in two ways.
  */
 function readPath(path: string): string[] {
-  const sent = asSent(path);
-  const once = unescaped(sent);
+  const once = unescaped(path);
   const read = readAgain(once);
-  const steps = [path, squeezed(withLetters(sent)), once, read];
+  const steps = [path, squeezed(withLetters(path)), once, read];
   for (const plain of plainWays(read)) steps.push(plain, resolved(plain));
   return steps;
 }
@@ -277,11 +280,10 @@ function readPath(path: string): string[] {
  * read too.
  */
 function readQuery(query: string): string[] {
-  const sent = asSent(query);
-  const once = sent.replaceAll('+', ' ').split('&').map(unescaped);
+  const once = query.replaceAll('+', ' ').split('&').map(unescaped);
   const parts = once.map(readAgain);
   const read = parts.join('&');
-  const steps = [query, withLetters(sent), once.join('&'), read];
+  const steps = [query, withLetters(query), once.join('&'), read];
   let plains = [plainOf(read)];
   if (COMMENT_MARK.test(read)) {
     const ways = parts.map(plainWays);
@@ -321,7 +323,8 @@ export function addressRead(path: string, query: string | undefined): string | u
 
 const NOTHING: readonly string[] = [];
 
-export function addressOf(path: string, query: string | undefined): Address {
+/** The ways of reading an address that is taken as it is written here. */
+function readingsOf(path: string, query: string | undefined): Address {
   const odd = ODD_IN_PATH.test(path);
   if (query === undefined) {
     const paths = odd ? different(readPath(path)) : [path];
@@ -339,4 +342,23 @@ export function addressOf(path: string, query: string | undefined): Address {
     wholes.push(`${at(paths, step)}?${at(queries, step)}`);
   }
   return { paths: different(paths), queries: different(queries), wholes: different(wholes) };
+}
+
+/**
+ * The ways of reading an address: as the log has it and, when the log may have written a quote or
+ * a bar in its own way, as it was sent then. Which server wrote the line is not asked: nginx and
+ * Apache write so, Caddy and Traefik do not, and each of them has here the reading that is true
+ * of it. The one that was written goes first.
+ */
+export function addressOf(path: string, query: string | undefined): Address {
+  const written = readingsOf(path, query);
+  if (!path.includes('\\') && query?.includes('\\') !== true) return written;
+  const [sentPath, sentQuery] = [asSent(path), query === undefined ? undefined : asSent(query)];
+  if (sentPath === path && sentQuery === query) return written;
+  const sent = readingsOf(sentPath, sentQuery);
+  return {
+    paths: different([...written.paths, ...sent.paths]),
+    queries: different([...written.queries, ...sent.queries]),
+    wholes: different([...written.wholes, ...sent.wholes]),
+  };
 }

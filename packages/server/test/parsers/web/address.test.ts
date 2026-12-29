@@ -104,6 +104,19 @@ describe('a query', () => {
     expect(pathsOf('/a\\x22b')).toContain('/a"b');
   });
 
+  // Review of version 0.4.4, R07. Caddy and Traefik write a bar as it came, so there `\x2F\x2A` is
+  // those eight letters, in a text of SQL, and no comment that goes on to the `*/` at the end.
+  it('is read as it is written too, where it looks like what a log writes', () => {
+    const readings = queriesOf("id=1 AND '\\x2F\\x2A' UNION%0bSELECT 1-- */");
+    expect(readings).toContain("id=1 AND '\\x2F\\x2A' UNION SELECT 1-- ");
+    // And as nginx or Apache would have written what was sent, where it is a comment.
+    expect(readings).toContain("id=1 AND ' ");
+    // What was written goes first, in each part.
+    const { paths, queries, wholes } = addressOf('/a\\x22b', 'q=\\x22');
+    expect([paths[0], queries[0], wholes[0]]).toEqual(['/a\\x22b', 'q=\\x22', '/a\\x22b?q=\\x22']);
+    expect(wholes).toContain('/a"b?q="');
+  });
+
   it('keeps what was written first, and what `%00` is', () => {
     const { queries, wholes } = addressOf('/p', 'a=%2e%2e%2f&b=x%00y');
     expect(queries).toEqual(['a=%2e%2e%2f&b=x%00y', 'a=../&b=x%00y']);

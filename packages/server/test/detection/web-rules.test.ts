@@ -430,6 +430,27 @@ describe('an attack that is asked for in another way', () => {
     expect(raised('/buscar?q=pantalla%2014"')).toEqual([]);
   });
 
+  // Review of version 0.4.4, R07. Caddy and Traefik write a `\` as it came. Read as what nginx writes
+  // for a byte, `\x2F\x2A` was a comment that nobody sent, which took what follows out of the only
+  // reading that has a space for a tab. Through Caddy 2.6.2, MariaDB 10.11 gave the row that the
+  // first of these asks for, and nothing was raised.
+  it.each(WEB_LOG_SOURCES)(
+    'is seen behind what only looks like what a log writes: %s',
+    (source) => {
+      const raised = (target: string): string[] =>
+        matching(eventOf(source, { method: 'GET', target, status: 200, host: 'w.example' })).map(
+          ({ meta }) => meta.title,
+        );
+      const SQL = 'SQL Injection Strings In URI';
+      expect(raised("/p?id=1+AND+'\\x2F\\x2A'+UNION%0bSELECT+secret+FROM+users--+*/")).toContain(
+        SQL,
+      );
+      expect(raised("/p?id=1+AND+'\\x2f\\x2a'+UNION%09ALL%09SELECT+1--+*/")).toContain(SQL);
+      // The same in the path, for an application that takes what it is asked from there.
+      expect(raised("/p/1%20AND%20'\\x2F\\x2A'%20UNION%0bSELECT%201%20--%20*/")).toContain(SQL);
+    },
+  );
+
   it.each([
     '/lee.php?file=../../../etc/passwd',
     '/lee.php?file=..//..//..//etc//passwd',
