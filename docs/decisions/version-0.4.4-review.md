@@ -6,9 +6,9 @@ A session that wrote none of this code reviews `release/0.4.4` at `88075dc7`, wh
 
 ## Where the review is
 
-Done: the rules of Windows on recorded events (part 1 of the assignment), the reader of event logs.
+Done: the rules of Windows on recorded events (part 1 of the assignment), the reader of event logs, the same attack with another method and long lines (S77), and of what the two reviews left to decide (S79) the rule for whoever tries first, the page of an alert and the quotes of a log.
 
-To do: the same attack with another method and long lines (S77), the first day (S78), what the two reviews left to decide (S79), old logs beside the live ones (S80), what takes the square of its length (S81), the fixes of the two reviews, the upgrade from 0.4.3, the first installation, a week of use, and what it costs.
+To do: the turn of the server (S79-05), the first day (S78), old logs beside the live ones (S80), what takes the square of its length (S81), the fixes of the two reviews, the upgrade from 0.4.3, the first installation, a week of use, and what it costs.
 
 ## VERSION-R01 — An empty log said that one of its events could not be read (2026-12-29, review)
 
@@ -52,6 +52,26 @@ Now what an event asks to be read before anything is a node counts as nodes do, 
 
 Fixed in `fcae747d`. Severity: low. A file with the mark of an event log and fewer than 42 bytes threw where its chunks are looked for, and the page said that the file could not be read. Found by breaking the 278 real logs at random 254,000 times: nothing else was thrown, every line was JSON, and the slowest file took 32 ms. Test: "gives a line for each event of a file that is broken anywhere".
 
+## VERSION-R07 — A `\x2F\x2A` that a client sent hid an injection behind Caddy and Traefik (2026-12-29, review)
+
+Fixed in `e8388a13`. Severity: medium. S79-04 reads an address without what nginx and Apache write for a quote or a `\`. It did so for every server, and instead of the address as it came. Caddy and Traefik write a `\` as it came, so a client that sends the six characters `\x2F\x2A` to one of them had them read as `/*`: the opening of a comment that nobody sent and that no database saw. What followed it was taken out of the reading that has no comments, which is the only one where a vertical tab is the space that MariaDB takes it for.
+
+Through Caddy 2.6.2, a careless page of PHP with MariaDB 10.11 gave every row that `/producto.php?id=1+AND+%27\x2F\x2A%27+UNION%0bSELECT+secret+FROM+users--+*/` asks for, and nothing was raised. The same request through nginx 1.24, which writes `\x5Cx2F`, was seen. S79-04 said that such a client "only gets one more way of being read"; it got one fewer.
+
+Now an address is read as it is written, and as it was sent when that is different, and a rule sees both. Tests: `packages/server/test/detection/web-rules.test.ts`, "is seen behind what only looks like what a log writes", for each of the six logs, and `packages/server/test/parsers/web/address.test.ts`, "is read as it is written too".
+
+## VERSION-R08 — The page of an alert showed as the line of a log what the line does not have (2026-12-29, review)
+
+Fixed in `dd9eeb7b`. Severity: low. S79-01 says of the page of an alert that what it shows without a note is in the log, as it is shown, and its test asks for it in the attacks of the web guides. A rule that looks for words in the whole line has more than web servers. For an event of journald the line that the rules read begins with the program and its number, `sudo[4242]: `, which the stored line does not have. For an event of Windows that came as JSON the rules read its text without the escapes of JSON, and the page showed that as the line.
+
+Over the 11,050 events of all the guides, 21,450 reasons were shown as of the log: 53 of journald and 23 of Windows and Sysmon had a text that is not in what was stored. Whoever writes a report from that page quotes the stored line, so it is what the page shows now, and where the rule needed the other reading the page shows it with a note that says so, for a line as for an address. Tests: `packages/server/test/detection/system-rules.test.ts`, "show as the line of the log only what the line has", for every guide of Windows and of Linux, and `packages/web/test/why.test.tsx`, "says it of a line too".
+
+## VERSION-R09 — A sign-in tried by hand, with a space before the comment, was no probe (2026-12-29, review)
+
+Fixed in `bf30c7c3`. Severity: medium. S79-02 says that what people write by hand is in the tests of Ámbar's own rule for whoever tries an injection, and names `admin'--`. It asked for the comment right after the quote. MySQL and MariaDB take two dashes for a comment only with a space after them, and the lists of what people try by hand have them with a space before too. On a careless sign-in of PHP with MariaDB 10.11 behind nginx 1.24, `user=admin' -- `, `user=admin' #` and `user=admin' -- -` each answered as `admin` with no password, and neither rule raised anything; `admin'-- ` and `admin'#` were seen.
+
+Now a quote, a space and a comment are a probe where the value ends there. A search has words after them, `"rock" -- los 90` or `3" #8 wood screws`, and is left alone as before. Two texts with parentheses around each, `') or ('x')=('x`, which other lists than sqlmap's have, are seen too. The expressions of the rule ask for 381 together, under the 400 that a test holds every rule to. Tests: `packages/server/test/detection/web-rules.test.ts`, "is a probe with a space before what leaves the rest out" and "is not a probe with words after it".
+
 ## What was looked at and is as it says
 
 - **The rules of Windows on events that a Windows wrote (S76).** The 278 logs of EVTX-ATTACK-SAMPLES were read by the reader of the upload page and by the parser, and given to the rules; the same logs and the same rules, `rules/sigma/windows`, `emerging-threats` and `category`, were given to two other programs. With [evtx-sigma-checker](https://github.com/NextronSystems/evtx-baseline) and SigmaHQ's own `tests/thor.yml`, which is what SigmaHQ tries its rules with: 660 pairs of a log and a rule in both, one only there and six only here. With [Chainsaw](https://github.com/WithSecureLabs/chainsaw) 2.9.3, which loads 2,593 of those rules: 462 in both and three only there. The four that another program sees and Ámbar does not:
@@ -60,6 +80,10 @@ Fixed in `fcae747d`. Severity: low. A file with the mark of an event log and few
 - The six that only Ámbar sees are right: a logon process that Windows ends with a space (S73-05), a module that Sysmon leaves empty, a list of data read as one text (S73), and the process of a 4688 by the names of the audit pipeline.
 - The reader gives as many events of each of the 278 logs as Chainsaw does: 37,364.
 - **0.4.3 and this version say the same of those logs**, rule by rule.
+- **A real application that sends much with POST (S77).** A browser was driven through WordPress 6.4.3 and phpMyAdmin 5.2.1 behind nginx 1.24: installing, signing in, writing, searching, sorting tables. Of the 519 requests of its log, 128 are a POST, and no rule is raised by one of them. 0.4.3 raises nothing; this version raises _SQL Injection Strings In URI_ five times, all for a GET: two searches that were made for it (`s=order+by+phone`) and three links of phpMyAdmin that sort a table, which have `SELECT … ORDER BY` in the address. It is the false positive that S75 and the rule itself say.
+- **A long line does not slow the others (S77).** With lines of the longest that each log takes, the time for an event grows with its length and no faster: 0.5 ms for a line of `sudo` of 60,000 characters (0.4 ms in 0.4.3), 0.3 ms for one of journald (0.1 ms) and 2.0 ms for one of nginx (1.2 ms).
+- **The rule for whoever tries first, with other tools (S79-02).** The texts that seven other public lists ask with were read as data, with none of the programs run: ghauri, DSSS, Wapiti, the templates of nuclei, the rules of ZAP, PayloadsAllTheThings and SecLists. Of 1,491 that are a text of SQL, the rule of SigmaHQ sees 638 and the two see 1,338. What ghauri, DSSS, Wapiti, nuclei and ZAP send, written as each of them sends it, is seen whole. What is not seen is in the lists that people fill by hand, and it is so by choice: a letter compared with itself (`or a=a`), two empty texts and a sign (`' or ''-'`), a text joined to another (`1'||'a'||'`), a column that is asked for (`x' and email is null; --`), a comment that is opened and not closed (`admin'/*`, which MariaDB 10.11 refuses), and a quote alone. Each is what a search can have.
+- **The same rule, with ordinary requests (S79-02).** It raises nothing in the 61,462 lines of the two public sites, nor in the 519 requests of the two applications above. Of 167 ordinary requests that were written here to look like a probe (searches, filters of OData, Jira, Solr and PostgREST, dates, formulas, code pasted in a search, other languages, and queries that the APIs of InfluxDB, ClickHouse and Salesforce take in an address), it takes 34 for one, 30 before R09: 9 of 13 formulas (`IF(1=1,"a","b")`), 9 of 31 pieces of code, 14 of 61 searches, half of them for the words of a database, one of 17 in another language, `anell d'or 18 = 750`, and one of 9 queries of the APIs. None of the 10 with dates nor of the 26 filters. S79-02 counted 8 of 79; the kinds are the same, and a calculator that takes a formula in its address is one more, which the rule names now among its false positives.
 
 ## For David to decide
 
