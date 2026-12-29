@@ -1,5 +1,5 @@
 /** What came out of the files that were uploaded last, and the way to it (S72). */
-import type { IngestSummary } from '@centinela/shared';
+import type { UploadSummary } from '@centinela/shared';
 import { Bell, Search } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ function Result({ sent }: { sent: readonly Upload[] }) {
   const { t } = useTranslation();
   const format = useFormat();
   const headingId = useId();
-  const total = sent.reduce<IngestSummary>(
+  const total = sent.reduce<UploadSummary>(
     (sum, upload) => addUp(sum, upload.sent.summary),
     NOTHING_SENT,
   );
@@ -38,6 +38,9 @@ function Result({ sent }: { sent: readonly Upload[] }) {
       </h2>
       <ul className="flex flex-wrap gap-x-8 gap-y-1">
         <li>{t('ingest.result.accepted', { value: format.number(total.accepted) })}</li>
+        {total.repeated > 0 ? (
+          <li>{t('ingest.result.repeated', { value: format.number(total.repeated) })}</li>
+        ) : null}
         <li>{t('ingest.result.rejected', { value: format.number(total.rejected) })}</li>
         <li>{t('ingest.result.alerts', { value: format.number(total.alertsCreated) })}</li>
       </ul>
@@ -55,14 +58,22 @@ function Result({ sent }: { sent: readonly Upload[] }) {
   );
 }
 
+/** Without a new alert, what the rules did with the lines. */
+function whyNoAlerts({ accepted, repeated, alertsUpdated }: UploadSummary) {
+  // One that was open grows once for each piece that has something of it: that is no number.
+  if (alertsUpdated > 0) return 'oldAlerts';
+  if (repeated === 0) return 'noAlerts';
+  return accepted > 0 ? 'noAlertsOfNew' : 'nothingNew';
+}
+
 function WhereItIs({
   sent,
-  total: { alertsCreated, alertsUpdated },
+  total,
   period,
 }: {
   sent: readonly Upload[];
-  total: IngestSummary;
-  period: NonNullable<IngestSummary['period']>;
+  total: UploadSummary;
+  period: NonNullable<UploadSummary['period']>;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -77,13 +88,10 @@ function WhereItIs({
           from: format.dateTime(period.from),
           to: format.dateTime(period.to),
         })}{' '}
-        {/* One that was open grows once for each piece that has something of it: that is no number. */}
-        {alertsCreated > 0
-          ? null
-          : t(alertsUpdated > 0 ? 'ingest.result.oldAlerts' : 'ingest.result.noAlerts')}
+        {total.alertsCreated > 0 ? null : t(`ingest.result.${whyNoAlerts(total)}`)}
       </p>
       <div className="flex flex-wrap gap-3">
-        {alertsCreated + alertsUpdated > 0 ? (
+        {total.alertsCreated + total.alertsUpdated + total.repeated > 0 ? (
           <ButtonLink to={`/alerts?${new URLSearchParams({ ...period }).toString()}`} icon={Bell}>
             {t('ingest.result.seeAlerts')}
           </ButtonLink>

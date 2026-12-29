@@ -87,6 +87,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S77 | The same attack, with another method or behind a long line | S70, S75 | done (PR #130) |
 | S78 | What gets in the way on the first day | S54, S65, S67 | done (PR #131) |
 | S79 | What the two reviews left to decide | S74, S75, S77 | done (PR #134) |
+| S80 | The logs that one already has, beside the live ones | S12, S72, S73 | done (PR #135) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2201,3 +2202,28 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Installing a package raises no high alert.
 
 **Not in S79.** Many accounts of a VPN tried one by one in a MikroTik.
+
+## S80 — The logs that one already has, beside the live ones
+
+**Depends on.** S12, which puts what arrives in order, S72 and S73, which let anybody upload the logs of a machine, and the review of both ([decisions/before-next-review.md](decisions/before-next-review.md), [decisions/S80.md](decisions/S80.md)).
+
+**Owns.** `packages/server/src/detection/correlation/beside.ts`, `packages/server/src/pipeline/{same-run,same-event}.ts`, `packages/server/src/db/events-stored.ts`, what is of an upload in `packages/server/src/pipeline/orchestrator.ts` and in `packages/web/src/features/ingest/`, and `docs/decisions/S80.md`.
+
+**Goal.** Whoever uploads old logs gets what they say, also when a newer one was there or they are uploaded again, and whoever watches what is live notices nothing of it.
+
+**Build.**
+
+1. An old log counts for the rules as it would have when it was new, although something newer came before.
+2. What it says is an alert of its own days.
+3. What arrives while somebody uploads a long file is looked at as always.
+4. What is stored already is not stored nor counted again.
+5. Nobody is sent notices of what is old.
+6. What the review found in the event log of Windows: a file that is made to be slow, what is not reached of one, the log of Exchange, and the year of an old alert in a message.
+
+**Acceptance.**
+
+- Three files, each of its own days, give the same alerts in any order, also when the server starts again between them.
+- The same file twice leaves the events, the alerts and their counts as they were.
+- An attack that happens while a long file is uploaded is told in the time that it always takes.
+
+**Not in S80.** Joining what is split between two files when the newer one goes first, or between two machines whose files cover the same hours.

@@ -89,7 +89,7 @@ A un lado están los valores que más se repiten. Toca **+** para quedarte con u
 
 Los eventos más viejos que lo que se guarda están en el archivo, si hay uno. Cuando una búsqueda pide uno de esos días, la página lo dice y ofrece traerlo de vuelta.
 
-**Una máquina que no envía.** Si hay que revisar una que no está conectada, copia sus logs y suéltalos en **Ingesta**, varios a la vez y también los comprimidos. Los registros de eventos de Windows van tal cual, en `.evtx`, y también la tabla que exporta Microsoft 365. Ámbar reconoce cuál es cada uno, los pasa por las mismas reglas, y al final lleva a sus alertas y a sus eventos. Ahí mismo dice de dónde sacarlos. No subas dos veces el mismo archivo: sus eventos quedarían dos veces.
+**Una máquina que no envía.** Si hay que revisar una que no está conectada, copia sus logs y suéltalos en **Ingesta**, varios a la vez y también los comprimidos. Los registros de eventos de Windows van tal cual, en `.evtx`, y también la tabla que exporta Microsoft 365. Ámbar reconoce cuál es cada uno, los pasa por las mismas reglas, y al final lleva a sus alertas y a sus eventos. Ahí mismo dice de dónde sacarlos. Los envía del más viejo al más nuevo. Si después aparece uno anterior, o uno que ya subiste creció, súbelo también: lo que ya está no se guarda dos veces, y a nadie le llegan avisos de lo que es viejo.
 
 ## Trabajar un caso
 

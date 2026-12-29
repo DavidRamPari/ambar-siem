@@ -151,6 +151,62 @@ describe('PostgreSQL alert sink', () => {
     expect(created).toHaveLength(1);
   });
 
+  it.each([
+    ['PostgreSQL', () => createPgAlertSink(db.pool, { now })],
+    ['memory', () => createMemoryAlertSink({ now })],
+  ])('what an old log says is of an alert of its own days: %s (S80)', async (_name, make) => {
+    const sink = make();
+    const dedupKey = uniqueKey();
+    const match = (firstSeen: string, lastSeen = firstSeen) =>
+      testCandidate({ dedupKey, firstSeen, lastSeen });
+    const said = (alerts: readonly Alert[]) =>
+      alerts.map(({ firstSeen, lastSeen, count }) => [
+        new Date(firstSeen).toISOString().slice(0, 19),
+        new Date(lastSeen).toISOString().slice(0, 19),
+        count,
+      ]);
+    const { created: now1 } = await sink.upsert([
+      match('2026-10-21T03:00:00Z', '2026-10-21T03:05:00Z'),
+    ]);
+    // A month before, in the order in which a file has it, and then a file of before that one.
+    const old = await sink.upsert([
+      match('2026-09-21T03:00:00Z'),
+      match('2026-09-21T03:10:00Z'),
+      match('2026-09-21T09:00:00Z'),
+      match('2026-09-14T03:00:00Z'),
+    ]);
+    expect(old.updated).toEqual([]);
+    expect(said(old.created)).toEqual([
+      ['2026-09-21T03:00:00', '2026-09-21T03:10:00', 2],
+      ['2026-09-21T09:00:00', '2026-09-21T09:00:00', 1],
+      ['2026-09-14T03:00:00', '2026-09-14T03:00:00', 1],
+    ]);
+    // Each match goes with the one of its time, also fifteen minutes before it began.
+    const later = await sink.upsert([
+      match('2026-09-21T09:15:00Z'),
+      match('2026-10-21T02:45:00Z'),
+      match('2026-09-14T02:44:59Z'),
+    ]);
+    expect(said(later.created)).toEqual([['2026-09-14T02:44:59', '2026-09-14T02:44:59', 1]]);
+    expect(said(later.updated)).toEqual([
+      ['2026-09-21T09:00:00', '2026-09-21T09:15:00', 2],
+      ['2026-10-21T02:45:00', '2026-10-21T03:05:00', 2],
+    ]);
+    expect(later.updated[1]?.id).toBe(now1[0]?.id);
+    // Between two that are near enough, it goes with the one that was seen last.
+    const between = await sink.upsert([match('2026-09-14T02:50:00Z')]);
+    expect(said(between.updated)).toEqual([['2026-09-14T02:50:00', '2026-09-14T03:00:00', 2]]);
+
+    // What is looked for backwards in what is stored goes with what came after it, however much
+    // later that began, and it never makes one longer (S27).
+    const back = (time: string) => ({ ...match(time), lookedBack: true as const });
+    const looked = await sink.upsert([back('2026-09-01T00:00:00Z'), back('2026-08-01T00:00:00Z')]);
+    expect(looked.created).toEqual([]);
+    expect(said(looked.updated)).toEqual([['2026-08-01T00:00:00', '2026-10-21T03:05:00', 4]]);
+    const { created: next } = await sink.upsert([back('2026-10-21T04:00:00Z')]);
+    expect(said(next)).toEqual([['2026-10-21T04:00:00', '2026-10-21T04:00:00', 1]]);
+  });
+
   it('never folds into a closed alert, even inside the window', async () => {
     const sink = createPgAlertSink(db.pool, { now });
     const dedupKey = uniqueKey();

@@ -2,7 +2,7 @@
  * What was uploaded from this browser, in its localStorage: the last uploads that the page shows,
  * and what says that a file was uploaded before. Stored values are validated again when read.
  */
-import { ingestSummarySchema, sourceTypeSchema } from '@centinela/shared';
+import { sourceTypeSchema, uploadSummarySchema } from '@centinela/shared';
 import { useMemo, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { readStorage, writeStorage } from '../../lib/storage';
@@ -16,7 +16,7 @@ export const uploadRecordSchema = z.object({
   fileName: z.string().max(255),
   source: sourceTypeSchema,
   host: z.string().max(255),
-  summary: ingestSummarySchema,
+  summary: uploadSummarySchema,
   /** Of how the file begins (`markOf`), since S72. */
   mark: z.string().max(16).optional(),
 });

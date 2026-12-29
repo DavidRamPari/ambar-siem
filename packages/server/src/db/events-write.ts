@@ -21,6 +21,7 @@ import { isTransientWriteError } from '../pipeline/orchestrator.js';
 import type { EventStore, RefusedEvent } from '../pipeline/types.js';
 import { daysBefore, forgetCounts, type EventDays } from './event-days.js';
 import { packFields } from './event-fields.js';
+import { timesStored } from './events-stored.js';
 import { withClient, withTransaction } from './sql.js';
 
 /** Events per `COPY` (ARCHITECTURE §12: at most one statement per 1,000). */
@@ -152,6 +153,7 @@ export async function insertEventsInTransaction(
 /** `days` makes the tables of the days the events belong to, before they are stored (§8.5). */
 export function createEventStore(pool?: Pool, days?: EventDays): EventStore {
   return {
+    ...(pool && { timesStored: (events, before) => timesStored(pool, events, before) }),
     async insertMany(events, meta) {
       if (events.length === 0) return;
       if (!pool) throw new Error('event store: no database pool configured');

@@ -59,6 +59,8 @@ const correlationSnapshotSchema = z.object({
    * depends on what decides the correlation, so its windows read them (`correlation/`).
    */
   groups: z.array(z.unknown()),
+  /** The same of the windows of what is behind (S80), when there is any. */
+  past: z.array(z.unknown()).optional(),
 });
 export type CorrelationSnapshot = z.infer<typeof correlationSnapshotSchema>;
 

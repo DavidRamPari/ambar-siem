@@ -332,6 +332,29 @@ describe('idle release', () => {
     expect(pipeline.stats()).toMatchObject({ buffered: 0, evaluated: 3, late: 0 });
   });
 
+  it('does not wait for the pieces of an old log, also when one is running as the time passes (S80)', async () => {
+    vi.useFakeTimers();
+    const { slow, eventStore } = slowStore(3_000);
+    const { pipeline, users } = livePipeline({ reorder: { idleMs: 5_000 }, eventStore });
+    await pipeline.ingest([line(-1, 'before')], ctx);
+    await pipeline.ingest([line(0, 'now')], stored);
+
+    // Somebody uploads the log of last month: a piece each three seconds, with its answer.
+    slow.on = true;
+    const upload = (async () => {
+      for (let piece = 0; piece < 6; piece += 1) {
+        await pipeline.ingest([line(piece - 2_600_000, `old${piece}`)], ctx);
+      }
+    })();
+    // The second one ends at six seconds, and what waited goes before the third.
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(users()).toEqual(['before', 'old0', 'old1', 'now']);
+    await vi.advanceTimersByTimeAsync(12_000);
+    await upload;
+    expect(users().slice(4)).toEqual(['old2', 'old3', 'old4', 'old5']);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('stop() also cancels a release that was waiting for a running call', async () => {
     vi.useFakeTimers();
     const { slow, eventStore } = slowStore(6_000);

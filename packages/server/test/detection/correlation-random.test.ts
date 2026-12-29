@@ -334,6 +334,47 @@ describe('correlations at random', () => {
     }
   });
 
+  it('find the same in three files, whichever goes first, when a match decides (S80)', () => {
+    let found = 0;
+    for (let seed = 1; seed <= SEEDS; seed += 1) {
+      const random = randomFrom(seed);
+      const drawn = draw(random);
+      if (drawn.ruleSet.correlations[0]?.decidedBy !== 'match') continue;
+      // Each one is of later than the one before, by more than a window and what can be late.
+      const times = drawn.events.map(({ ts }) => Date.parse(ts));
+      const length = Math.max(...times) - Math.min(...times) + drawn.span + 60_001;
+      const files = [0, 1, 2].map((file) =>
+        drawn.events.map((event, i) => ({
+          ...event,
+          id: `${event.id}-${file}`,
+          ts: new Date((times[i] ?? 0) + file * length).toISOString(),
+        })),
+      );
+      const run = (order: readonly NormalizedEvent[][], restarts: number) => {
+        let engine = createEngine(drawn.ruleSet);
+        const candidates = order.flat().flatMap((event) => {
+          if (random() < restarts) {
+            const saved: unknown = JSON.parse(JSON.stringify(engine.snapshot()));
+            engine = createEngine(drawn.ruleSet);
+            engine.restore(saved);
+          }
+          return engine.process(event);
+        });
+        return candidates.map((candidate) => JSON.stringify(candidate)).sort();
+      };
+      const inOrder = run(files, 0);
+      const shuffled = files
+        .map((file) => ({ file, place: random() }))
+        .sort((a, b) => a.place - b.place)
+        .map(({ file }) => file);
+      const label = `seed ${seed}: ${JSON.stringify(drawn.asked)}`;
+      expect(run(files.toReversed(), 0), label).toEqual(inOrder);
+      expect(run(shuffled, 0.05), label).toEqual(inOrder);
+      found += inOrder.length;
+    }
+    expect(found).toBeGreaterThan(SEEDS);
+  });
+
   it('decide the same windows when the events arrive some seconds late', () => {
     for (let seed = 1; seed <= SEEDS; seed += 1) {
       const random = randomFrom(seed);

@@ -436,6 +436,79 @@ describe('ingest page', () => {
     expect(within(box).getByRole('link', { name: /See the alerts/ })).toBeInTheDocument();
   });
 
+  it('says what was there already, and which alerts are of it (S80)', async () => {
+    const there = { ...TAKEN, accepted: 0, repeated: 1_200 };
+    takeUploads(
+      () => HttpResponse.json(there),
+      () => HttpResponse.json({ ...there, accepted: 5 }),
+      () => HttpResponse.json({ ...there, accepted: 5, alertsCreated: 2 }),
+    );
+    renderApp({ path: '/ingest', language: 'en' });
+    const uploaded = async (name: string) => {
+      await choose(new File([AUTH_LOG], name));
+      await typeOf(name);
+      await press('Upload one file');
+      await waitFor(() => expect(rowOf(name)).toHaveTextContent('There already: 1,200.'));
+      return result();
+    };
+    const all = await uploaded('auth.log.1');
+    expect(rowOf('auth.log.1')).toHaveTextContent('New: 0. There already: 1,200.');
+    expect(all).toHaveTextContent('Accepted: 0There already: 1,200Rejected: 0');
+    expect(all).toHaveTextContent('All of them were there already, so the rules did not look');
+    expect(within(all).getByRole('link', { name: /See the alerts/ })).toHaveAttribute(
+      'href',
+      '/alerts?from=2026-12-20T06%3A25%3A01.000Z&to=2026-12-20T18%3A00%3A00.000Z',
+    );
+    const history = screen.getByRole('table', { name: 'Last uploads (this browser)' });
+    expect(within(history).getByText('1,200 there already')).toBeInTheDocument();
+
+    expect(await uploaded('auth.log.2')).toHaveTextContent('matched the ones that are new.');
+    const some = await uploaded('auth.log.3');
+    expect(some).toHaveTextContent('New alerts: 2');
+    expect(some).not.toHaveTextContent('No rule matched');
+  });
+
+  it('says in each piece where the file began, save in one that may be there (S80)', async () => {
+    const line = '2026-12-20T06:25:01Z web-01 sshd[1]: Connection closed\n';
+    const big = line.repeat(Math.ceil((3.5 * MAX_PIECE) / line.length));
+    const [began, later] = [
+      '019b0000-0000-7000-8000-000000000001',
+      '019b0000-0000-7000-8000-000000000002',
+    ];
+    const taken = (id: string) => () => HttpResponse.json({ ...TAKEN, began: id });
+    const sent = takeUploads(
+      () => HttpResponse.error(),
+      taken(began),
+      () => new HttpResponse(null, { status: 503 }),
+      taken(later),
+      () => new HttpResponse(null, { status: 403 }),
+      taken(later),
+    );
+    renderApp({ path: '/ingest', language: 'en' });
+    await choose(new File([big], 'auth.log'));
+    await screen.findByRole('button', { name: 'Upload one file' });
+    await press('Upload one file');
+    // Without a piece that arrived, it begins.
+    for (const [requests, name] of [
+      [1, 'Upload one file'],
+      [3, 'Go on uploading'],
+      [5, 'Go on uploading'],
+    ] as const) {
+      await waitFor(() => expect(sent).toHaveLength(requests));
+      await userEvent.click(await screen.findByRole('button', { name }));
+    }
+    await waitFor(() => expect(rowOf('auth.log')).toHaveTextContent('8 lines'));
+    expect(sent.map(({ query }) => query.get('since'))).toEqual([
+      // The first piece does not know yet, sent again or not.
+      ...[null, null],
+      // The second one was on its way when the server stopped: what is there of it stays once.
+      ...[began, null],
+      // The third one was refused, so nothing of it is there.
+      ...[began, began],
+      began,
+    ]);
+  });
+
   it('shows the last uploads as cards on a phone, the file name as text (S50)', async () => {
     window.localStorage.setItem(
       UPLOAD_HISTORY_KEY,
