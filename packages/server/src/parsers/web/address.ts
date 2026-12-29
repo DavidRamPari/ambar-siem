@@ -172,10 +172,25 @@ function nestedEnds(text: string): Map<number, number> {
   return ends;
 }
 
-/** A new line, or what ends a text or a name of SQL: a comment of a line has none of the others. */
-const LINE_ENDS = /[\n'"`$\]]/g;
-/** The same where a line ends at a `\r` too, as PostgreSQL has it. */
-const LINE_ENDS_EITHER = /[\n\r'"`$\]]/g;
+/** A way of reading the comments of a text. */
+interface Reading {
+  /** One can have another in it, and `--` begins one whatever comes after: as PostgreSQL has it. */
+  readonly nested: boolean;
+  /** `#` begins one whatever comes after, as MySQL has it, and not only before a word. */
+  readonly hash: boolean;
+  /** Where the comment of a line ends, or what says that it may be none. */
+  readonly lineEnds: RegExp;
+}
+/**
+ * What ends a text or a name of SQL is in none of the comments of a line of the first two: it could
+ * be a text that has `-- ` in it, and what follows something to hide. Whoever attacks can put a
+ * quote in a comment all the same, so the last two take each comment of a line for what it is
+ * outside of a text (S90). The line ends at a `\r` too for PostgreSQL, and not for MySQL.
+ */
+const SURE: Reading = { nested: false, hash: false, lineEnds: /[\n'"`$\]]/g };
+const SURE_NESTED: Reading = { nested: true, hash: false, lineEnds: /[\n\r'"`$\]]/g };
+const EVERY: Reading = { nested: false, hash: true, lineEnds: /\n/g };
+const EVERY_NESTED: Reading = { nested: true, hash: false, lineEnds: /[\n\r]/g };
 
 /**
  * A text with one space for each comment of a language of queries, read from left to right as a
@@ -185,24 +200,23 @@ const LINE_ENDS_EITHER = /[\n\r'"`$\]]/g;
  *   closes; `nested` is how PostgreSQL and SQL Server read it. MySQL and MariaDB run what is in
  *   one that begins with `/*!50000` or `/*M!100000`, so that stays.
  * - `--`, a blank and what follows up to the end of the line, as every database reads it. Any
- *   control character is that blank for MySQL and MariaDB, and not only a space or a tab. With a
- *   quote in it, it could be a text of SQL that has `-- ` in it, and what follows something to
- *   hide.
+ *   control character is that blank for MySQL and MariaDB, and not only a space or a tab.
  * - `--` or `#`, a word of letters and digits or nothing, and the end of the line: so the tools
- *   that attack write a space. For MySQL `2--(0)` is arithmetic, and `#` is a sign for PostgreSQL,
- *   so anything more would let one of them hide what the other runs.
+ *   that attack write a space. With more than a word it is a comment for one of them alone: for
+ *   MySQL `2--(0)` is arithmetic, and for PostgreSQL `#` is a sign.
  * - With `nested`, `--` and what follows up to the end of the line, whatever comes after the two
  *   dashes, and the line ends at a `\r` too: so PostgreSQL reads it. MySQL goes on reading after
  *   that `\r`, which is why this is the second reading and not the only one.
+ * - With `hash`, `#` and what follows up to the end of the line: so MySQL reads it.
  *
  * A comment that does not close is none here. For a database it goes on to the end, and that is
  * how `x=/*` before what is asked for took all of it out of sight (before-next review, R04).
  */
-function withoutComments(text: string, nested: boolean): string {
+function withoutComments(text: string, { nested, hash, lineEnds }: Reading): string {
   const ends = nested ? nestedEnds(text) : undefined;
   let read = '';
   let from = 0;
-  /** The next place where one closes, and the next of LINE_ENDS: each is looked for once. */
+  /** The next place where one closes, and the next of `lineEnds`: each is looked for once. */
   let [closes, lineEnd] = [-2, -2];
   for (let at = 0; at < text.length; at += 1) {
     const code = text.charCodeAt(at);
@@ -231,11 +245,10 @@ function withoutComments(text: string, nested: boolean): string {
       while (isLetterOrDigit(text.charCodeAt(word))) word += 1;
       if (text.charCodeAt(word) === RETURN) word += 1;
       if (text.charCodeAt(word) === LINE) end = word + 1;
-      else if (code === DASH && (nested || isBlank(text.charCodeAt(after)))) {
+      else if (code === HASH ? hash : nested || isBlank(text.charCodeAt(after))) {
         if (lineEnd !== -1 && lineEnd < after) {
-          const ending = nested ? LINE_ENDS_EITHER : LINE_ENDS;
-          ending.lastIndex = after;
-          lineEnd = ending.exec(text)?.index ?? -1;
+          lineEnds.lastIndex = after;
+          lineEnd = lineEnds.exec(text)?.index ?? -1;
         }
         const ended = lineEnd === -1 ? -1 : text.charCodeAt(lineEnd);
         if (ended === LINE || ended === RETURN) end = lineEnd + 1;
@@ -251,6 +264,9 @@ function withoutComments(text: string, nested: boolean): string {
 
 /** What can make a comment, in a text that was read. */
 const COMMENT_MARK = /\/\*|\*\/|--|#/;
+/** What can make a comment of a line, and a line that ends. */
+const LINE_COMMENT_MARK = /--|#/;
+const LINE_ENDED = /[\n\r]/;
 /** Every control character too: SQL Server takes each of them for a space. */
 const BLANKS = /[\s\p{Cc}]+/gu;
 
@@ -258,17 +274,19 @@ const BLANKS = /[\s\p{Cc}]+/gu;
 const plainOf = (text: string): string => squeezed(text.replace(BLANKS, ' '));
 
 /**
- * What a text says to a language of queries. It is two texts when the two ways of reading a
- * comment give two, and they can when one opens after another.
+ * What a text says to a language of queries, once for each way of reading its comments that gives
+ * another text.
  */
 function plainWays(text: string): string[] {
   if (!COMMENT_MARK.test(text)) return [plainOf(text)];
-  const usual = plainOf(withoutComments(text, false));
+  const ways = [SURE];
   const first = text.indexOf('/*');
   // Two that open, or a comment of a line, which PostgreSQL begins and ends in its own way.
-  if ((first === -1 || !text.includes('/*', first + 2)) && !text.includes('--')) return [usual];
-  const nested = plainOf(withoutComments(text, true));
-  return nested === usual ? [usual] : [usual, nested];
+  if ((first !== -1 && text.includes('/*', first + 2)) || text.includes('--')) {
+    ways.push(SURE_NESTED);
+  }
+  if (LINE_ENDED.test(text) && LINE_COMMENT_MARK.test(text)) ways.push(EVERY, EVERY_NESTED);
+  return different(ways.map((way) => plainOf(withoutComments(text, way))));
 }
 
 /** Nearly every address has none of these, and is read as it was written. */
@@ -301,8 +319,11 @@ function readQuery(query: string): string[] {
   if (COMMENT_MARK.test(read)) {
     const ways = parts.map(plainWays);
     plains = [ways.map((way) => way[0]).join('&')];
-    if (parts.length > 1) plains.push(plainOf(withoutComments(read, false)));
-    plains.push(ways.map((way) => way[way.length - 1]).join('&'));
+    if (parts.length > 1) plains.push(plainOf(withoutComments(read, SURE)));
+    // Whoever has fewer ways than another goes on with its last one.
+    for (let n = 1; ways.some((way) => way.length > n); n += 1) {
+      plains.push(ways.map((way) => way[Math.min(n, way.length - 1)]).join('&'));
+    }
   }
   // With `x/../` and without: a rule can look for a path that is written with it.
   // The second one of each two is as the rules write it when they do not have the space itself.
