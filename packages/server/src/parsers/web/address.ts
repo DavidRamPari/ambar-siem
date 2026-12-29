@@ -143,7 +143,11 @@ function folded(text: string): string {
 
 // ---- what a language of queries takes for a space -------------------------------------------------
 
-const [TAB, LINE, RETURN, SPACE, BANG, HASH, STAR, DASH, BAR] = [9, 10, 13, 32, 33, 35, 42, 45, 47];
+const [LINE, RETURN, SPACE, BANG, HASH, STAR, DASH, BAR, DELETE] = [
+  10, 13, 32, 33, 35, 42, 45, 47, 127,
+];
+/** A space or a control character: what MySQL and MariaDB ask for after `--`. */
+const isBlank = (code: number): boolean => code <= SPACE || code === DELETE;
 const isDigit = (code: number): boolean => code >= 48 && code <= 57;
 const isLetterOrDigit = (code: number): boolean =>
   isDigit(code) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
@@ -170,6 +174,8 @@ function nestedEnds(text: string): Map<number, number> {
 
 /** A new line, or what ends a text or a name of SQL: a comment of a line has none of the others. */
 const LINE_ENDS = /[\n'"`$\]]/g;
+/** The same where a line ends at a `\r` too, as PostgreSQL has it. */
+const LINE_ENDS_EITHER = /[\n\r'"`$\]]/g;
 
 /**
  * A text with one space for each comment of a language of queries, read from left to right as a
@@ -178,11 +184,16 @@ const LINE_ENDS = /[\n'"`$\]]/g;
  * - One that opens and closes. For MySQL, MariaDB, Oracle and SQLite it ends where it first
  *   closes; `nested` is how PostgreSQL and SQL Server read it. MySQL and MariaDB run what is in
  *   one that begins with `/*!50000` or `/*M!100000`, so that stays.
- * - `-- ` and what follows up to the end of the line, as every database reads it. With a quote
- *   in it, it could be a text of SQL that has `-- ` in it, and what follows something to hide.
+ * - `--`, a blank and what follows up to the end of the line, as every database reads it. Any
+ *   control character is that blank for MySQL and MariaDB, and not only a space or a tab. With a
+ *   quote in it, it could be a text of SQL that has `-- ` in it, and what follows something to
+ *   hide.
  * - `--` or `#`, a word of letters and digits or nothing, and the end of the line: so the tools
  *   that attack write a space. For MySQL `2--(0)` is arithmetic, and `#` is a sign for PostgreSQL,
  *   so anything more would let one of them hide what the other runs.
+ * - With `nested`, `--` and what follows up to the end of the line, whatever comes after the two
+ *   dashes, and the line ends at a `\r` too: so PostgreSQL reads it. MySQL goes on reading after
+ *   that `\r`, which is why this is the second reading and not the only one.
  *
  * A comment that does not close is none here. For a database it goes on to the end, and that is
  * how `x=/*` before what is asked for took all of it out of sight (before-next review, R04).
@@ -219,14 +230,15 @@ function withoutComments(text: string, nested: boolean): string {
       let word = after;
       while (isLetterOrDigit(text.charCodeAt(word))) word += 1;
       if (text.charCodeAt(word) === RETURN) word += 1;
-      const blank = text.charCodeAt(after);
       if (text.charCodeAt(word) === LINE) end = word + 1;
-      else if (code === DASH && (blank === SPACE || blank === TAB)) {
+      else if (code === DASH && (nested || isBlank(text.charCodeAt(after)))) {
         if (lineEnd !== -1 && lineEnd < after) {
-          LINE_ENDS.lastIndex = after;
-          lineEnd = LINE_ENDS.exec(text)?.index ?? -1;
+          const ending = nested ? LINE_ENDS_EITHER : LINE_ENDS;
+          ending.lastIndex = after;
+          lineEnd = ending.exec(text)?.index ?? -1;
         }
-        if (lineEnd !== -1 && text.charCodeAt(lineEnd) === LINE) end = lineEnd + 1;
+        const ended = lineEnd === -1 ? -1 : text.charCodeAt(lineEnd);
+        if (ended === LINE || ended === RETURN) end = lineEnd + 1;
       }
     }
     if (end === -1) continue;
@@ -253,7 +265,8 @@ function plainWays(text: string): string[] {
   if (!COMMENT_MARK.test(text)) return [plainOf(text)];
   const usual = plainOf(withoutComments(text, false));
   const first = text.indexOf('/*');
-  if (first === -1 || !text.includes('/*', first + 2)) return [usual];
+  // Two that open, or a comment of a line, which PostgreSQL begins and ends in its own way.
+  if ((first === -1 || !text.includes('/*', first + 2)) && !text.includes('--')) return [usual];
   const nested = plainOf(withoutComments(text, true));
   return nested === usual ? [usual] : [usual, nested];
 }

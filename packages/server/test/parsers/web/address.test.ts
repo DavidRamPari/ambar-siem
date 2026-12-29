@@ -40,6 +40,23 @@ describe('a query', () => {
     expect(queriesOf(query)).toContain(WANTED.replaceAll(' ', '%20'));
   });
 
+  // Review of version 0.4.4, R10. MariaDB takes `--` for a comment before any blank, and not only
+  // before a space or a tab. PostgreSQL takes it before anything, and ends it at a `\r` too. Each
+  // of these got its row from one of them behind nginx 1.24, and had no reading with the words
+  // together.
+  it.each([
+    'id=1+UNION--%0bx%0aSELECT+1',
+    'id=1+UNION--%0c%0aSELECT+1',
+    'id=1+UNION--%01two+words%0aSELECT+1',
+    'id=1+UNION--%7f%0aSELECT+1',
+    'id=1+UNION--+x%0dSELECT+1',
+    'id=1+UNION--(0)%0aSELECT+1',
+    'id=1+UNION--two+words%0aSELECT+1',
+    'id=1+UNION--/*%0dSELECT+1',
+  ])('has one space for a comment of a line as each database ends it: %s', (query) => {
+    expect(queriesOf(query)).toContain(WANTED);
+  });
+
   it('reads each parameter by itself, and the whole too', () => {
     // A comment that opens in one does not take the next one with it.
     expect(queriesOf('x=/*&id=1%09UNION%09SELECT%091')).toContain(`x=/*&${WANTED}`);
@@ -69,6 +86,10 @@ describe('a query', () => {
       // One that does not end: a comment of a line with no new line, and one that never closes.
       'id=--%20&q=1%09UNION%09SELECT%091',
       'id=/*%09UNION%09SELECT%091',
+      // What MySQL goes on reading after a `\r`, and what only PostgreSQL takes for a comment.
+      'id=1+UNION--+x%0djunk%0aSELECT+1',
+      'id=1--x+y%09UNION%09SELECT%091%0a',
+      "id=1%09AND%09'--'='--'%09UNION%09SELECT%091%0a",
     ]) {
       expect(queriesOf(query).join('\n'), query).toContain('UNION SELECT 1');
     }
@@ -170,6 +191,13 @@ describe('an address made to take long', () => {
     ['comments of a line with no new line', (size) => fill('--%20a', size)],
     ['words after a #', (size) => fill('%23a', size)],
     ['one long word after each of many #', (size) => fill('%23', size / 2) + fill('a', size / 2)],
+    // As PostgreSQL reads a comment of a line (version 0.4.4 review, R10).
+    ['dashes and a blank, and a return at the end', (size) => `${fill('--%0ba', size)}%0d`],
+    ['dashes, a sign and a return each', (size) => fill('--a(%0d', size)],
+    [
+      'one long word after each of many dashes',
+      (size) => fill('--', size / 2) + fill('a', size / 2),
+    ],
     ['folders gone into and left', (size) => `f=${fill('a/../', size)}`],
     [
       'a long name and folders gone into and left',

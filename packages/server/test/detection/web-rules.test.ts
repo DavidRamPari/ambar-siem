@@ -313,6 +313,13 @@ describe('an attack that is asked for in another way', () => {
     '/p?id=1%09UNION/*&cat=*/SELECT%091--%20',
     '/p?id=1--%20/*%0aUNION%09SELECT%091--%20*/%0a',
     "/p?id=1%09AND%09'/*'='/*'%09UNION/*x*/SELECT%091",
+    // Review of version 0.4.4, R10. The first two got their row from MariaDB 10.11 and from
+    // PostgreSQL 16 behind nginx 1.24, and the others from PostgreSQL; nothing was raised.
+    '/p?id=1+UNION--%0bx%0aSELECT+secret+FROM+users',
+    '/p?id=1+UNION--%0c%0aSELECT+secret+FROM+users',
+    '/p?id=1+UNION--+x%0dSELECT+secret+FROM+users',
+    '/p?id=1+UNION--(0)%0aSELECT+secret+FROM+users',
+    '/p?id=1+UNION--x+y%0aSELECT+secret+FROM+users',
     // In the path, for an application that takes it from there.
     '/p/1%09UNION%09SELECT%091',
     '/p/1/**/UNION/**/SELECT/**/1',
@@ -332,11 +339,15 @@ describe('an attack that is asked for in another way', () => {
   // text of SQL that opens a comment before a comment that has another opening in it, and the
   // next is a comment of a line with more than a word, for MySQL alone. The rest is not another
   // way of writing a space but other words, which Ámbar's own rule looks for (S79). It sees the
-  // first one too, for what it compares. Nothing sees the second one nor the last three, which
-  // are what somebody can look for or choose in a page too, so that it is known.
+  // first one too, for what it compares. Nothing sees the second one, the two after it nor the
+  // last three, which are what somebody can look for or choose in a page too, so that it is known.
   it.each([
     ["/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091", [PROBE]],
     ['/p?id=1%09UNION%23two%20words%0aSELECT%091', []],
+    // The same with one sign after the `#`, and a comment of a line with a quote in it, which
+    // PostgreSQL ran too (version 0.4.4 review).
+    ['/p?id=1%09UNION%23%22%0aSELECT%091', []],
+    ["/p?id=1%09UNION--%20'%0aSELECT%091", []],
     ['/p?id=1%20UNION(SELECT%201)', [PROBE]],
     ['/p?id=1%20UNION%20DISTINCT%20SELECT%201', [PROBE]],
     ['/p?id=1%20UNION%20ALL(SELECT%201)', [PROBE]],
