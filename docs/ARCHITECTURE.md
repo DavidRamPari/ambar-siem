@@ -2695,7 +2695,7 @@ Tests never call external networks: the test app gives connectors a `fetch` that
 
 ## 14. Dependencies (installed by S0)
 
-- Root (dev): `typescript`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`, `prettier`, `vitest`, `@vitest/coverage-v8`, `tsx`, `concurrently`.
+- Root (dev): `typescript`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-regexp` (S81), `globals`, `prettier`, `vitest`, `@vitest/coverage-v8`, `tsx`, `concurrently`.
 - `packages/shared`: `zod`.
 - `packages/server`: `express`, `helmet`, `express-rate-limit`, `pg`, `pg-copy-streams` (S20b), `node-pg-migrate`, `pino`, `pino-http`, `yaml`, `uuid`, `ipaddr.js`, `mmdb-lib` (S28-06); dev: `@types/express`, `@types/pg`, `@types/pg-copy-streams`, `supertest`, `@types/supertest`, `pino-pretty`, `re2-wasm` (the tests compare the expressions with it, S30c), `wasmoon` (Lua in WebAssembly: the tests run the filter of a host's configuration with it, connect-and-leave review).
 - `packages/web`: `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `recharts`, `i18next`, `react-i18next`, `clsx`, `lucide-react`, `qr` (S32-12); dev: `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`, `msw`.

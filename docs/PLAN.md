@@ -88,6 +88,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S78 | What gets in the way on the first day | S54, S65, S67 | done (PR #131) |
 | S79 | What the two reviews left to decide | S74, S75, S77 | done (PR #134) |
 | S80 | The logs that one already has, beside the live ones | S12, S72, S73 | done (PR #135) |
+| S81 | What takes the square of its length | S27, S73, S74 | done (PR #136) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2227,3 +2228,24 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - An attack that happens while a long file is uploaded is told in the time that it always takes.
 
 **Not in S80.** Joining what is split between two files when the newer one goes first, or between two machines whose files cover the same hours.
+
+## S81 — What takes the square of its length
+
+**Depends on.** S27, which reads lists that somebody else publishes, S73, S74, and the second part of the review of what is new ([decisions/before-next-review.md](decisions/before-next-review.md), [decisions/S81.md](decisions/S81.md)).
+
+**Owns.** The rules for expressions in `eslint.config.js`, `packages/server/src/indicators/read-list.ts`, `packages/server/test/parsers/growth.ts`, `scripts/fuzz.ts`, and `docs/decisions/S81.md`.
+
+**Goal.** Nobody can write a text that keeps the server or a tab busy for being long.
+
+**Build.**
+
+1. The linter refuses an expression that can take more than the length of its text, in all that is shipped.
+2. A search, for a night, of the texts whose time grows more than they do, with the parsers and the rules.
+3. Three small things of the page that uploads: what a file that changed is told, two more ways of writing the table of Microsoft 365, and going past a long list with the keyboard.
+
+**Acceptance.**
+
+- A list whose lines are made to be slow is read as any other.
+- The search finds the reading of an address as it was before it was repaired, and nothing in what there is.
+
+**Not in S81.** Anything new.
