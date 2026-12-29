@@ -129,7 +129,7 @@ function readNested(value: Record<string, unknown>, label: string): WindowsRecor
     channel: stringOf(System.Channel),
     computer: stringOf(System.Computer),
     times: present([textOf(fields, 'UtcTime'), System.TimeCreated?.['#attributes']?.SystemTime]),
-    audit: auditOfMask(System.Keywords),
+    audit: auditOfMask(System.Keywords ?? undefined),
     level: System.Level,
     keywords: stringOf(System.Keywords),
     fields,

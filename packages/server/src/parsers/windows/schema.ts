@@ -56,18 +56,25 @@ const levelSchema = z
   .catch(undefined);
 
 const attributesOf = <T extends z.ZodType>(attributes: T) =>
-  z.object({ '#attributes': attributes.optional() }).optional();
+  z.object({ '#attributes': attributes.optional() }).nullish();
+
+/**
+ * An element with nothing in it is `null` for whoever reads a log, the reader of the upload page
+ * among them. A trace of ETW that was saved as a log has its channel so, and such an event is one
+ * that says less, not a line that is no event (review of 0.4.4, R02).
+ */
+const text = z.string().nullish();
 
 export const nestedEventSchema = z.object({
   Event: z.object({
     System: z.object({
       Provider: attributesOf(z.object({ Name: z.string().optional() })),
       EventID: eventIdSchema,
-      Channel: z.string().optional(),
-      Computer: z.string().optional(),
+      Channel: text,
+      Computer: text,
       Level: levelSchema,
       /** A bit mask in hexadecimal: `0x8010000000000000` is an audit failure. */
-      Keywords: z.string().optional(),
+      Keywords: text,
       TimeCreated: attributesOf(z.object({ SystemTime: z.string().optional() })),
     }),
     // Events without data carry `null` or an empty element in some exports.

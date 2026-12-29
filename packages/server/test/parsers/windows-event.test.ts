@@ -1073,6 +1073,32 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
     ).toEqual([{ product: 'windows' }]);
   });
 
+  // Review of version 0.4.4, R02. A trace of ETW that somebody saved as a log has an element for
+  // its channel with nothing in it, and a reader of logs writes that as `null`: the 29,524 events
+  // of two public samples of PetitPotam and Zerologon were refused as no event of Windows.
+  it('reads an event whose channel, computer or keywords are empty elements', () => {
+    const rpc = {
+      InterfaceUuid: '{4F32ADC8-6052-4A04-8701-293CCF2096F0}',
+      ProcNum: 14,
+      Endpoint: 'lsasspirpc',
+    };
+    const whole = JSON.parse(nested(6, rpc, { provider: 'Microsoft-Windows-RPC' })) as {
+      Event: { System: Record<string, unknown> };
+    };
+    for (const empty of ['Channel', 'Computer', 'Keywords']) {
+      const system = { ...whole.Event.System, [empty]: null };
+      const event = parse(JSON.stringify({ Event: { ...whole.Event, System: system } }));
+      expect(event.fields).toMatchObject({ EventID: 6, Endpoint: 'lsasspirpc' });
+      expect(event.fields).toMatchObject({ Provider_Name: 'Microsoft-Windows-RPC' });
+    }
+    const system = { ...whole.Event.System, Channel: null };
+    const event = parse(JSON.stringify({ Event: { ...whole.Event, System: system } }));
+    // What its provider is is all that says where it comes from, and no rule is for that one.
+    expect(event.logsources).toEqual([{ product: 'windows' }]);
+    expect(event.fields.Channel).toBeUndefined();
+    expect(event.host).toBe('ws-0187');
+  });
+
   it('never folds characters other than A to Z when it reads channel names', () => {
     const kelvin = parse(
       nested(1, data, { provider: null, channel: 'Microsoft-Windows-\u212Aernel-EventTracing' }),
