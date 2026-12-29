@@ -84,14 +84,32 @@ describe('a key that the server does not take', () => {
   });
 });
 
-describe('a certificate that the server takes', () => {
-  it('is of the address where the line begins, whatever its ID says', () => {
-    const id = 'ana from 192.0.2.1 port 1 ssh2: portatil';
+describe('whoever the server lets in', () => {
+  const accepted = { action: 'ssh_login', outcome: 'success', srcIp: ADDRESS, srcPort: 40916 };
+
+  it('is of the address where the line begins with a certificate, whatever its ID says', () => {
+    const id = `ana from 192.0.2.1 port 1 ssh2: ED25519 SHA256:${KEYS[2]}`;
     expect(
       read(
         `Accepted publickey for ana from ${ADDRESS} port 40916 ssh2: ${CERTIFICATE} ID ${id} (serial 0) ${AUTHORITY}`,
       ),
-    ).toMatchObject({ outcome: 'success', user: 'ana', srcIp: ADDRESS, srcPort: 40916 });
+    ).toMatchObject({ ...accepted, user: 'ana' });
+    // Kerberos puts the name of whoever comes in there.
+    expect(
+      read(`Accepted gssapi-with-mic for ana from ${ADDRESS} port 40916 ssh2: ana@EJEMPLO.LOCAL`),
+    ).toMatchObject({ ...accepted, user: 'ana' });
+  });
+
+  it('is of the address where the line ends with a password or a key, whatever the name is', () => {
+    const name = 'ana from 192.0.2.1 port 1 ssh2: ED25519 SHA256:x';
+    for (const [method, key] of [
+      ['password', ''],
+      ['publickey', `: ED25519 SHA256:${KEYS[0]}`],
+    ]) {
+      expect(
+        read(`Accepted ${method} for ${name} from ${ADDRESS} port 40916 ssh2${key}`),
+      ).toMatchObject({ ...accepted, user: name });
+    }
   });
 });
 

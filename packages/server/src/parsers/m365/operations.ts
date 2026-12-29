@@ -89,9 +89,9 @@ export function outcomeOfStatus(status: string | undefined): Outcome {
  * The outcome of a sign-in. Microsoft's schema: for Entra ID sign-in (STS logon) records,
  * `ResultStatus` "indicates only that the HTTP operation was successful; it doesn't mean
  * the logon was successful"; the logon failed when `LogonError` holds a reason, and `None`
- * is not one (S89). The AADSTS code, `0` for a successful sign-in, is `ErrorCode` in that schema and `ErrorNumber` in the
- * records a tenant sends (S17-T03), so both are read. `UserLoginFailed` is a failure
- * whatever the rest says.
+ * is not one (S89). The AADSTS code, `0` for a successful sign-in, is `ErrorCode` in that
+ * schema and `ErrorNumber` in the records a tenant sends (S17-T03), so both are read.
+ * `UserLoginFailed` is a failure whatever the rest says.
  */
 export function signinOutcome(input: {
   operation: string;

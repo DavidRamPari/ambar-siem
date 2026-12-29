@@ -194,10 +194,17 @@ export function classifySudoLine(message: string): Classified | undefined {
 const MATCHERS: readonly Matcher[] = [
   // --- sshd ---------------------------------------------------------------------------
   {
-    // The first address and not the last: after `ssh2` goes the key, and the `ID` of a certificate
-    // is a text that somebody wrote (S89). The name is of an account that exists.
+    // A password, or a key with its kind and its fingerprint: the end of the line is sshd's own.
     programs: SSHD_PROGRAMS,
-    pattern: /^Accepted ([^ ]+) for (.*?) from ([^ ]+) port (\d+)(?: ssh2(?:: .*)?)?$/s,
+    pattern:
+      /^Accepted ([^ ]+) for (.*) from ([^ ]+) port (\d+)(?: ssh2(?:: [A-Z][A-Z0-9-]* [^ ]+)?)?$/s,
+    classify: (m) => sshLogin('success', m[1], false, m[2], m[3], m[4]),
+  },
+  {
+    // Anything else after `ssh2`: the name of Kerberos, or a certificate, whose `ID` is a text that
+    // somebody wrote (S89). So the first address, and not the last. The account exists.
+    programs: SSHD_PROGRAMS,
+    pattern: /^Accepted ([^ ]+) for (.*?) from ([^ ]+) port (\d+) ssh2: .*$/s,
     classify: (m) => sshLogin('success', m[1], false, m[2], m[3], m[4]),
   },
   {
