@@ -88,7 +88,7 @@ describe('host schemas', () => {
         channels: [...WINDOWS_CHANNELS],
         serverUrl: 'https://siem.example.org',
       }).channels,
-    ).toEqual(['security', 'system', 'powershell', 'defender', 'sysmon']);
+    ).toEqual(['security', 'system', 'powershell', 'defender', 'openssh', 'sysmon']);
   });
 
   it('know which channels a Windows has without installing anything: all but Sysmon', () => {
@@ -285,7 +285,7 @@ describe('what a Windows is asked to write down', () => {
   });
 
   it('is nothing for the channels that Windows writes by itself', () => {
-    expect(windowsAuditCommands(['system', 'defender', 'sysmon'])).toBeNull();
+    expect(windowsAuditCommands(['system', 'defender', 'openssh', 'sysmon'])).toBeNull();
     expect(windowsAuditCommands([])).toBeNull();
   });
 });

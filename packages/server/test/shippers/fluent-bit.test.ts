@@ -534,6 +534,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
       powershell: 'Microsoft-Windows-PowerShell/Operational',
       // The space is part of the name; Fluent Bit splits the list at its commas only.
       defender: 'Microsoft-Windows-Windows Defender/Operational',
+      openssh: 'OpenSSH/Operational',
       sysmon: 'Microsoft-Windows-Sysmon/Operational',
     });
   });

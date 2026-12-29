@@ -230,7 +230,14 @@ export function sameEventsMessage(pair: readonly [SourceType, SourceType]): stri
 }
 
 /** Windows channels Fluent Bit reads into `windows_event`, in the order the form offers them. */
-export const WINDOWS_CHANNELS = ['security', 'system', 'powershell', 'defender', 'sysmon'] as const;
+export const WINDOWS_CHANNELS = [
+  'security',
+  'system',
+  'powershell',
+  'defender',
+  'openssh',
+  'sysmon',
+] as const;
 export const windowsChannelSchema = z.enum(WINDOWS_CHANNELS);
 export type WindowsChannel = z.infer<typeof windowsChannelSchema>;
 
@@ -244,6 +251,7 @@ export const WINDOWS_CHANNEL_NAMES: Readonly<Record<WindowsChannel, string>> = {
   system: 'System',
   powershell: 'Microsoft-Windows-PowerShell/Operational',
   defender: 'Microsoft-Windows-Windows Defender/Operational',
+  openssh: 'OpenSSH/Operational',
   sysmon: 'Microsoft-Windows-Sysmon/Operational',
 };
 
@@ -257,6 +265,7 @@ export const BUILT_IN_WINDOWS_CHANNELS: readonly WindowsChannel[] = [
   'system',
   'powershell',
   'defender',
+  'openssh',
 ];
 
 export const hostCreateBodySchema = z
