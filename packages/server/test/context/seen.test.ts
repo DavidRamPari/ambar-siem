@@ -29,6 +29,31 @@ describe('provenUser', () => {
     },
   );
 
+  it('leaves out an account that Windows made for one session', () => {
+    const of = (user: string, domain: string) => got({ user, fields: { 'user.domain': domain } });
+    expect(of('sshd_4148', 'VIRTUAL USERS')).toBeUndefined();
+    expect(of('DWM-3', 'Window Manager')).toBeUndefined();
+    expect(of('UMFD-3', 'Font Driver Host')).toBeUndefined();
+    expect(of('WinRM VA_3_ANDES_maria', 'WinRM Virtual Users')).toBeUndefined();
+    // Nothing says whose it is.
+    expect(got({ user: 'sshd_4148' })).toBeUndefined();
+  });
+
+  it('takes one that somebody called like those of Windows', () => {
+    const of = (user: string, domain: string, host = 'win-01') =>
+      got({ user, host, fields: { 'user.domain': domain } });
+    expect(of('sshd_4148', 'WIN-01')).toBe('sshd_4148');
+    expect(of('DWM-9', 'ANDES')).toBe('DWM-9');
+    // `net user` does not list an account with a $ at the end. The one of a computer has it too, and
+    // it is of the domain.
+    expect(of('support$', 'WIN-01')).toBe('support$');
+    expect(of('support$', 'WIN-01', 'win-01.andes.example')).toBe('support$');
+    expect(of('support$', 'ACCOUNTING-LAPT', 'accounting-laptop-07')).toBe('support$');
+    expect(of('WIN-01$', 'ANDES')).toBeUndefined();
+    expect(of('WIN-01$', 'WORKGROUP')).toBeUndefined();
+    expect(of('SYSTEM', 'NT AUTHORITY')).toBeUndefined();
+  });
+
   it('reads what the parsers make of a log', () => {
     const parser = createParserRegistry().get('linux_auth');
     const ctx = {
@@ -63,6 +88,16 @@ describe('SeenNames', () => {
       { kind: 'host', name: 'web-02', by: 'collector' },
       { kind: 'user', name: 'ana', by: 'web-01' },
     ]);
+  });
+
+  it('has room for a new account after so many connections to the OpenSSH of a Windows', () => {
+    const names = new SeenNames('win-01');
+    const event = testEvent({ outcome: 'success', host: 'win-01' });
+    const add = (user: string, domain: string) =>
+      names.add({ ...event, user, fields: { 'user.domain': domain } });
+    for (let i = 0; i < MAX_SEEN_NAMES; i += 1) add(`sshd_${4 * i}`, 'VIRTUAL USERS');
+    add('backup-svc', 'WIN-01');
+    expect([...names].map(({ name }) => name)).toEqual(['win-01', 'backup-svc']);
   });
 
   it('stops at so many names, whatever a file brings', () => {
