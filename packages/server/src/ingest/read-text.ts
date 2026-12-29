@@ -31,6 +31,20 @@ function decoderOf(contentType: string | undefined): TextDecoder {
   }
 }
 
+/**
+ * When all of a request has come, whatever was read of it. An answer that goes before that closes
+ * the connection of whoever does not keep it open, and what they still had to send finds nobody:
+ * for them it was never answered, so they send it all again (S86). Node closes by itself a request
+ * that takes more than five minutes.
+ */
+export async function allSent(req: IncomingMessage): Promise<void> {
+  if (req.complete || req.destroyed) return;
+  await new Promise<void>((resolve) => {
+    req.once('end', resolve);
+    req.once('close', resolve);
+  });
+}
+
 /** Gives each piece to `take`. When that throws, no more of the request is read. */
 export async function readText(
   req: IncomingMessage,
