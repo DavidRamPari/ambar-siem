@@ -695,7 +695,7 @@ Fields (`fields.ts`): `EventData` keys become fields as Windows names them, with
 
 The SigmaHQ regression samples are not JSON lines: each file is pretty-printed JSON, and 11 of the 441 files hold several objects back to back, so they are read with a streaming JSON decoder. A sample file is named `<rule id>.json` and sits in `rules/sigma/regression/windows/<rule folder>/<rule file name without .yml>/`; `info.yml` lists the rule under `rule_metadata` and the expected matches in `match_count`. Each sample is sent through the `windows_event` parser and must route to its rule and match (§13, `docs/rules-report.md`).
 
-The files in which Windows keeps its logs (`.evtx`) are read in the browser of whoever uploads one (`packages/web/src/features/ingest/evtx/`, S73), which sends each event in the nested shape. An event of the file that cannot be read is the line `null`, which the parser rejects and the answer counts.
+The files in which Windows keeps its logs (`.evtx`) are read in the browser of whoever uploads one (`packages/web/src/features/ingest/evtx/`, S73), which sends each event in the nested shape. The log in which a Windows gathers the events of others (Forwarded Events) is read too: each event there is whole, and not a template with its values (S84). An event of the file that cannot be read is the line `null`, which the parser rejects and the answer counts.
 
 ### 4.5 Syslog (S16)
 

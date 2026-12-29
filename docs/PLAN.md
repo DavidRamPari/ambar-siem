@@ -91,6 +91,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S81 | What takes the square of its length | S27, S73, S74 | done (PR #136) |
 | S82 | An account for each connection | S28, S55 | done (PR #137) |
 | S83 | Who comes in by SSH on a Windows | S13, S63 | done (PR #139) |
+| S84 | The log where a Windows gathers the events of others | S73 | done (PR #138) |
 | S85 | What a Windows wrote, for the rules about Windows | S63, S83 | done (PR #141) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
@@ -2295,6 +2296,24 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Two connections with wrong passwords that a Windows wrote are read, in its two logs.
 
 **Not in S83.** A program of the machine itself that guesses the password of one account.
+
+## S84 — The log where a Windows gathers the events of others
+
+**Depends on.** S73, which reads the event logs of Windows ([decisions/S84.md](decisions/S84.md)).
+
+**Owns.** `packages/web/src/features/ingest/evtx/`, `packages/web/test/evtx/`, and `docs/decisions/S84.md`.
+
+**Goal.** Whoever drops the log of their event collector in Ingest has its events read.
+
+**Build.**
+
+1. An event that is in the file whole, and not as a template with its values, is read.
+
+**Acceptance.**
+
+- The eleven events of eleven machines that a Windows gathered are read, and say what another program reads there.
+
+**Not in S84.** Reading that log live.
 
 ## S85 — What a Windows wrote, for the rules about Windows
 

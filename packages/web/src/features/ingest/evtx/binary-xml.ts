@@ -65,13 +65,16 @@ export class BinaryXml {
     this.#view = view;
   }
 
-  /** `inValue`: the elements of a value do not say what they depend on, and the others do. */
-  fragmentAt(at: number, inValue: boolean): Filled {
+  /**
+   * An event, or a value that is XML. Most events are a template with its values. The ones that a
+   * Windows gathers from other machines (Forwarded Events) are there whole, without one (S84).
+   */
+  fragmentAt(at: number): Filled {
     this.#at = at;
     if (this.#next() === Token.Fragment) this.#at += 4;
     return this.#next() === Token.Template
       ? this.#template()
-      : { nodes: this.#elements(inValue), values: [] };
+      : { nodes: this.#elements(false), values: [] };
   }
 
   #u8(): number {
@@ -120,7 +123,7 @@ export class BinaryXml {
     if (nodes === undefined) {
       this.#at = place + TEMPLATE_HEAD;
       if (this.#next() === Token.Fragment) this.#at += 4;
-      nodes = this.#elements(false);
+      nodes = this.#elements(true);
       this.#templates.set(place, nodes);
     }
     const count = this.#view.getUint32(at, true);
@@ -136,17 +139,18 @@ export class BinaryXml {
     return { nodes, values };
   }
 
-  #elements(inValue: boolean): Node[] {
+  /** `inTemplate`: the elements of a template say what they depend on, and no others do. */
+  #elements(inTemplate: boolean): Node[] {
     const nodes: Node[] = [];
-    while (this.#next() === Token.OpenStart) nodes.push(this.#element(inValue, 0));
+    while (this.#next() === Token.OpenStart) nodes.push(this.#element(inTemplate, 0));
     return nodes;
   }
 
-  #element(inValue: boolean, depth: number): Element {
+  #element(inTemplate: boolean, depth: number): Element {
     if (depth > MAX_DEPTH) throw new RangeError('too deep');
     const hasAttributes = (this.#u8() & MORE) !== 0;
     // What it depends on, and how long it is.
-    this.#at += inValue ? 4 : 6;
+    this.#at += inTemplate ? 6 : 4;
     const element: Element = { name: this.#name(), attributes: [], children: [] };
     if (hasAttributes) {
       this.#at += 4;
@@ -159,7 +163,7 @@ export class BinaryXml {
     for (;;) {
       element.children.push(...this.#parts());
       if (this.#next() !== Token.OpenStart) break;
-      element.children.push(this.#element(inValue, depth + 1));
+      element.children.push(this.#element(inTemplate, depth + 1));
     }
     if (this.#u8() !== Token.EndElement) throw new RangeError('no end of an element');
     return element;
