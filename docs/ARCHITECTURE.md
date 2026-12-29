@@ -497,10 +497,11 @@ Line formats: RFC 3164 `Oct 25 14:03:12 bastion-01 sshd[1234]: <message>` (no ye
 | --- | --- | --- | --- | --- | --- |
 | sshd | `Accepted (password\|publickey\|keyboard-interactive/pam\|gssapi-with-mic) for U from IP port P` | `ssh_login` | success | authentication | `ssh.method` |
 | sshd | `Failed (password\|publickey\|none\|keyboard-interactive/pam) for (invalid user )?U from IP port P` | `ssh_login` | failure | authentication | `ssh.method`, `ssh.invalid_user` |
+| sshd | `Failed publickey for (invalid user )?U from IP port P ssh2: TYPE FINGERPRINT`, which sshd writes with `LogLevel VERBOSE` for each key that a client offers and it refuses. The end of the line is sshd's, so the address is the last one. With a certificate, whose `ID` is a text that the client chose, the line is read from its beginning, and only for an account that exists. No rule counts these: a client offers every key that it has each time that somebody signs in (S89) | `ssh_login` | failure | authentication | `ssh.method` (`publickey`), `ssh.invalid_user` |
 | sshd | `error: PAM: Authentication failure for U from IP`, which is all that sshd writes of the first three failures of a connection by keyboard-interactive for an account that exists: its `Failed` comes from the fourth on, and both count. For an account that is not there the line says `illegal user`, the `Failed` one always comes, and that is the failure (unseen review, R09) | `ssh_login` | failure | authentication | `ssh.method` (`keyboard-interactive/pam`), `ssh.invalid_user` (false) |
 | sshd | `Invalid user U from IP( port P)?` | `ssh_invalid_user` | failure | authentication | `ssh.invalid_user=true` |
 | sshd | `error: maximum authentication attempts exceeded for (invalid user )?U from IP port P ssh2 \[preauth\]` | `ssh_max_auth_exceeded` | failure | authentication | |
-| sshd | `Connection closed by (authenticating\|invalid) user U IP port P \[preauth\]`, `Connection (closed\|reset) by IP port P( \[preauth\])?` | `ssh_preauth_close` | unknown | session | |
+| sshd | `Connection (closed\|reset) by (authenticating\|invalid) user U IP port P \[preauth\]`, `Connection (closed\|reset) by IP port P( \[preauth\])?` | `ssh_preauth_close` | unknown | session | |
 | sshd | `Received disconnect from IP port P:.*`, `Disconnected from (user U )?IP port P` | `ssh_disconnect` | unknown | session | |
 | sshd | `Disconnecting ((authenticating\|invalid) user U )?IP port P: R` | `ssh_disconnect` | failure | session | `ssh.reason=R` |
 | sshd | `Unable to negotiate with IP port P: R`, `banner exchange: Connection from IP port P: R` | `ssh_negotiation_failure` | failure | session | `ssh.reason=R` |
@@ -802,7 +803,7 @@ A record must be a JSON object with the common schema's `Id`, `RecordType` (an i
 
 - Time: `CreationTime`, which Microsoft documents as UTC and writes without an offset; one with an offset keeps it. A record without a readable time is rejected (`invalid timestamp`).
 - Host: the request's; for the connector, its name. A record names no machine.
-- User: `UserId`, the user principal name of whoever acted, with A to Z lower-cased, so one account is one correlation group however it was typed. The steps of a second factor say `Not Available` there, whoever's they are: the user is then the account's object id, from `UserKey`, and a record without one has no user (S17-T02).
+- User: `UserId`, the user principal name of whoever acted, with A to Z lower-cased, so one account is one correlation group however it was typed. The steps of a second factor say `Not Available` there, whoever's they are: the user is then the account's object id, from `UserKey`, and a record without one has no user (S17-T02). `Unknown`, which whoever signs out has, is nobody either (S89).
 - Address: `ClientIP`, else `ActorIpAddress` (Entra ID records, where the schema says `ClientIP` is null; the recorded ones carry both), else `ClientIPAddress` (mailbox records); a port after an address is removed.
 - Fields (§3.1): the record's scalar properties under their own names, then the pairs of `ExtendedProperties` and `Parameters` where the record has no property of that name, then `ModifiedProperties.<Name>.NewValue` and `.OldValue`; names outside `^[A-Za-z][A-Za-z0-9_]{0,127}$` (dots allowed after the first character for `ModifiedProperties`, which Entra ID writes as `Role.DisplayName`) stay out, at most 256, the first value of a name winning. `event.provider` is `Workload`, `event.code` the record type, `organization.id` the tenant, `user.target.name` the account an Entra ID change (record type 8) was made to, from `ObjectId` or `Target`, and `m365.role` the role of a role change.
 - Forwarding: the addresses in `ForwardTo`, `ForwardAsAttachmentTo` and `RedirectTo` (inbox rules) and `ForwardingSmtpAddress` and `ForwardingAddress` (`Set-Mailbox`), split on separators, each piece checked on its own, `smtp:` removed, at most 100, are `m365.forward_to`. `m365.forward_external` is true when one of them is outside the envelope's domains and the domains below them, or, without an envelope, outside the domain of the user who made the change. Reading fails closed (S17-R10): a piece with an `@` that is not a plain address (letters outside ASCII, a final dot, two `@`, an address literal) is kept as an address, lower-cased, its domain in ASCII form when it has one (`exämple.net` is `xn--exmple-cua.net`), cut to 320 characters, and it is outside unless that domain is inside. A recipient named by display name, alias or GUID, which these parameters also take, is not an address and is not resolved.
@@ -811,7 +812,8 @@ Operations are compared without regard to case, spaces around them or a final pe
 
 | Operation | action | category | outcome |
 | --- | --- | --- | --- |
-| `UserLoggedIn`, `UserLoginFailed` | `m365_signin` | authentication | `failure` for `UserLoginFailed`, any `LogonError`, or an AADSTS code other than `0` (`ErrorNumber` in a tenant's records, `ErrorCode` in the schema; S17-T03); `success` otherwise. `ResultStatus` is not used: for these records it says only that the HTTP operation succeeded |
+| `UserLoggedIn`, `UserLoginFailed` | `m365_signin` | authentication | `failure` for `UserLoginFailed`, any `LogonError` but `None` (S89), or an AADSTS code other than `0` (`ErrorNumber` in a tenant's records, `ErrorCode` in the schema; S17-T03); `success` otherwise. `ResultStatus` is not used: for these records it says only that the HTTP operation succeeded |
+| `UserLoggedIn` whose `RequestType` is `OAuth2:Logout`: somebody signs out (S89) | `m365_signout` | session | from `ResultStatus` |
 | `Add member to role.`, `Remove member from role.` | `m365_role_member_added`, `m365_role_member_removed` | iam | from `ResultStatus` |
 | `Add user.`, `Update user.`, `Reset user password.` | `m365_user_created`, `m365_user_changed`, `m365_password_reset` | iam | from `ResultStatus` |
 | `Disable Strong Authentication.` | `m365_mfa_disabled` | iam | from `ResultStatus` |
@@ -1199,7 +1201,7 @@ Base rules (`rules/centinela/`, Sigma format, ECS-style fields from §3.1):
 
 | Name | Logsource | Detection | Level | Used by |
 | --- | --- | --- | --- | --- |
-| `centinela-ssh-auth-failure` | `product: linux`, `service: sshd` | `event.action: ssh_login` and `event.outcome: failure` | low | ssh-bruteforce, ssh-password-spraying (building block) |
+| `centinela-ssh-auth-failure` | `product: linux`, `service: sshd` | `event.action: ssh_login` and `event.outcome: failure`, and not `ssh.method: publickey` (S89) | low | ssh-bruteforce, ssh-password-spraying (building block) |
 | `centinela-ssh-auth-success` | `product: linux`, `service: sshd` | `event.action: ssh_login` and `event.outcome: success` | informational | ssh-bruteforce-success, ssh-password-spraying-success (building block) |
 | `centinela-ssh-unknown-user` | `product: linux`, `service: sshd` | `event.action: ssh_invalid_user` and `source.ip` in a private range, that of the VPNs or the machine itself (S62) | low | ssh-password-spraying (building block) |
 | `centinela-sudo-auth-failure` | `product: linux`, `service: sudo` | `event.action: sudo_auth_failure` | low | alerts on its own |
