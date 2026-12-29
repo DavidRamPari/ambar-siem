@@ -455,6 +455,13 @@ describe('exceptions API', () => {
       expect(await reach({})).toMatchObject({ covered: 2, open: 0 });
     });
 
+    it('closes them as something normal when whoever writes it says so (S79)', async () => {
+      const { closed } = await create({ closeOpen: true, closeAs: 'benign' });
+      expect(closed).toBe(2);
+      const after = (await alerts(SUDO)).filter((alert) => alert.status === 'closed');
+      expect(after.map((alert) => alert.resolution)).toEqual(['benign', 'benign']);
+    });
+
     it('does not touch one that somebody else is closing', async () => {
       const [alert] = (await alerts(SUDO)).filter((a) => a.entities.users.includes('intern'));
       const other = await db.pool.connect();

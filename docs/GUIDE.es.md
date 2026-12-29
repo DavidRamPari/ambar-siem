@@ -180,7 +180,7 @@ Un programa que le pregunta algo a Ámbar, o que cambia algo, tiene una clave. C
 
 **Envía, y no hay alertas.** Puede que no haya pasado nada. En **ATT&CK**, mira si las reglas tienen algo que mirar de esa máquina: un Windows sin Sysmon cuenta mucho menos, y un controlador de dominio puede no decir quién prueba contraseñas hasta que alguien se lo pide, que es el último paso de **Agregar un host**. Después [provoca una](#comprueba-que-funciona).
 
-**Hay demasiadas alertas.** Es lo normal la primera semana. Empieza por **Excepciones**: unas pocas reglas hacen casi todo el ruido.
+**Hay demasiadas alertas.** Es lo normal la primera semana. Empieza por **Excepciones**: unas pocas reglas hacen casi todo el ruido. Si tu sitio tiene un buscador, una de ellas es *SQL Injection Strings In URI*: alguien buscó *how to order by phone*, y en inglés esas son palabras de SQL. Haz una excepción para esa regla con el `url.path` del buscador.
 
 **Las horas están mal.** Una máquina con otra zona horaria lo dice en su log, o no lo dice. Una alerta avisa cuando llegan eventos que dicen otra hora, y de cuánto es la diferencia.
 

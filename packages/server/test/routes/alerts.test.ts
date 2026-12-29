@@ -257,6 +257,7 @@ describe('alerts API', () => {
               { text: 'WPScan v', hit: true },
               { text: '3.8.25 (https://wpscan.com)', hit: false },
             ],
+            read: false,
           },
         ],
       });

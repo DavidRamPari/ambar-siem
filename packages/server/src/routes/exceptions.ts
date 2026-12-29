@@ -123,7 +123,7 @@ export function createExceptionsRouter({
   router.post('/exceptions', allow('analyst'), async (req, res) => {
     const body = validate(exceptionBodySchema, req.body, 'body');
     await rules.ready();
-    const { conditions, reason, days, closeOpen, alertId } = body;
+    const { conditions, reason, days, closeOpen, closeAs, alertId } = body;
     const ruleId = checkScope(body.ruleId, conditions);
     const now = new Date();
     const since = daysAfter(now, -EXCEPTION_REACH_DAYS);
@@ -151,7 +151,7 @@ export function createExceptionsRouter({
           ? []
           : await triageAlerts(client, openIds, {
               status: 'closed',
-              resolution: 'false_positive',
+              resolution: closeAs,
               noteIfNone: reason,
               // Not one that somebody closed meanwhile, who may have said something else.
               from: ['new', 'acknowledged'],

@@ -403,14 +403,17 @@ describe('/var/log/auth.log of Ubuntu 24.04', () => {
   });
 
   it('raises the alert for a privileged group, however the account got in', () => {
+    const raised = (text: string) => rulesFor([parse(lineWith(text))]);
     const title = 'User added to a privileged group';
-    const raised = (text: string) => rulesFor([parse(lineWith(text))]).includes(title);
-    expect(raised("usermod[8975]: add 'user06' to group 'sudo'")).toBe(true);
-    expect(raised("useradd[10144]: add 'user11' to group 'adm'")).toBe(true);
+    expect(raised("usermod[8975]: add 'user06' to group 'sudo'")).toEqual([title]);
     // What `adduser USER sudo` leaves on Debian and Ubuntu.
-    expect(raised('members of group sudo set by root to user05')).toBe(true);
-    expect(raised('members of group users set by root to user05')).toBe(false);
-    expect(raised("userdel[9345]: delete 'user06' from group 'sudo'")).toBe(false);
+    expect(raised('members of group sudo set by root to user05')).toEqual([title]);
+    expect(raised('members of group users set by root to user05')).toEqual([]);
+    expect(raised("userdel[9345]: delete 'user06' from group 'sudo'")).toEqual([]);
+    // It reads the logs and nobody is root with it (S79).
+    expect(raised("useradd[10144]: add 'user11' to group 'adm'")).toEqual([
+      'User added to the group that reads the logs',
+    ]);
   });
 });
 

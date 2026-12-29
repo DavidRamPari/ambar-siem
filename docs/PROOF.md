@@ -16,8 +16,8 @@ The promises here are of the kinds that matter most to whoever is about to trust
 
 | It says | Where | What holds it to that |
 | --- | --- | --- |
-| “detect **24/24 scenarios**” | [README](../README.md) | test: `server/test/detection/scenarios.test.ts`, “detects every ground-truth scenario with each expected rule”<br>test: `server/test/e2e/detection.test.ts`, “detects every ground-truth scenario with each expected rule”<br>measured 2026-12-28: `npm run demo` three times, 203,653 events, none rejected, 71 alerts (4 critical, 31 high, 27 medium, 7 low, 2 informational), 24 of 24 |
-| “alerts by level: critical 4, high 31, medium 27, low 7, informational 2” | [README](../README.md) | test: `server/test/detection/scenarios.test.ts`, “raises as many alerts of each level as the documents say” |
+| “detect **24/24 scenarios**” | [README](../README.md) | test: `server/test/detection/scenarios.test.ts`, “detects every ground-truth scenario with each expected rule”<br>test: `server/test/e2e/detection.test.ts`, “detects every ground-truth scenario with each expected rule”<br>measured 2026-12-28: `npm run demo` three times, 204,052 events, none rejected, 72 alerts (4 critical, 31 high, 28 medium, 7 low, 2 informational), 24 of 24 |
+| “alerts by level: critical 4, high 31, medium 28, low 7, informational 2” | [README](../README.md) | test: `server/test/detection/scenarios.test.ts`, “raises as many alerts of each level as the documents say” |
 | “background traffic raises **no high or critical alert**” | [README](../README.md) | test: `server/test/detection/scenarios.test.ts`, “raises no high or critical alert from background traffic alone”<br>test: `server/test/e2e/detection.test.ts`, “raises no high or critical alert from background traffic” |
 | “It runs 3,061 of the 3,063 vendored SigmaHQ rules” | [README](../README.md) | test: `server/test/detection/repository-rules.test.ts`, “%s has what the reports count, and how many logs are read” |
 | “reports any rule that uses them as unsupported” | [README](../README.md) | test: `server/test/detection/repository-rules.test.ts`, “every skipped rule appears in the report with its reason” |
@@ -76,8 +76,8 @@ The promises here are of the kinds that matter most to whoever is about to trust
 
 | It says | Where | What holds it to that |
 | --- | --- | --- |
-| “it evaluates **84,140 events/s** on a Linux/web mix and **19,611 events/s** on Windows process creation” | [README](../README.md) | measured 2026-12-28: `npm run bench -- --events 200000`, the median of three runs, 2 vCPU Intel Xeon @ 2.10 GHz, Node.js 22.24.0 ([DETECTION](DETECTION.md#benchmark))<br>test: `server/test/proof.test.ts`, “the speed of the README is the one that docs/DETECTION.md measured, with the rules of today” |
-| “about 6,800 events/s through PostgreSQL” | [README](../README.md) | measured 2026-12-28: `npm run demo` three times on the same machine: 6,796, 6,830 and 6,837 |
+| “it evaluates **68,787 events/s** on a Linux/web mix and **17,382 events/s** on Windows process creation” | [README](../README.md) | measured 2026-12-28: `npm run bench -- --events 200000`, the median of three runs, 2 vCPU Intel Xeon @ 2.10 GHz, Node.js 22.24.0 ([DETECTION](DETECTION.md#benchmark))<br>test: `server/test/proof.test.ts`, “the speed of the README is the one that docs/DETECTION.md measured, with the rules of today” |
+| “about 6,300 events/s through PostgreSQL” | [README](../README.md) | measured 2026-12-28: `npm run demo` three times on the same machine: 6,144, 6,273 and 6,334 |
 | “more than 6,000 tests in more than 300 files” | [README](../README.md) | measured 2026-12-28: `npm test` in a new clone with two cores: more than 7,500 tests in more than 370 files, in 17 to 18 minutes |
 | “A million events take 0.95 GB with their indexes.” | [README](../README.md) | measured 2026-12-25: thirty days of seven hosts, 2,074,697 events ([CAPACITY](CAPACITY.md#days-counted-once-s53)) |
 | “looking for a word, a value or an address takes less than a tenth of a second” | [README](../README.md) | measured 2026-12-24: 31 million events in a container with two cores and 3 GB, on a laptop of 2019 ([CAPACITY](CAPACITY.md#ninety-days-of-35-hosts-s18)) |
@@ -124,11 +124,11 @@ These are said in the documents as what they are. A sentence comes back to the t
 - **How many events of Sysmon a second Fluent Bit reads on a Windows.** “some 700” is worked out from its limit, which is in bytes. [SECURITY](SECURITY.md#hosts-and-their-fluent-bit-configuration) and the README say that nobody has measured it.
 - **An organization.** “none uses it yet”, says the README, and “nobody from outside has reviewed its security”.
 - **Safari itself**, which the README says too.
-- **54 of the 73 rules of Ámbar with what their program or device writes.** The table below says which.
+- **54 of the 75 rules of Ámbar with what their program or device writes.** The table below says which.
 
 ## The rules of Ámbar, and who has seen them fire
 
-Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 73: has it fired with a line that the program itself wrote?
+Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 75: has it fired with a line that the program itself wrote?
 
 **yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, and the events that SigmaHQ recorded from a Windows. **no** has only been tried with lines that we wrote.
 
@@ -145,10 +145,12 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-sudo-user-not-in-sudoers` | medium | yes | sudo 1.9.15p5 |
 | `centinela-user-created` | low | yes | `useradd` 4.13 |
 | `centinela-user-added-to-privileged-group` | medium | yes | `usermod`, `gpasswd` and `adduser` |
+| `centinela-user-added-to-adm-group` | medium | yes | `usermod`, `gpasswd` and `adduser`, and the package of logcheck |
 | `centinela-privileged-account-created` | high | yes | `useradd` and `usermod` 4.13 |
 | `centinela-web-not-found` | informational | yes | nginx, Apache, Caddy and Traefik |
 | `centinela-web-scanning-burst` | medium | yes | nginx, Apache, Caddy and Traefik |
 | `centinela-web-request-cut` | medium | yes | Caddy and Traefik. nginx and Apache answer 414 and write less than the limit |
+| `centinela-web-sql-injection-probe` | medium | yes | nginx and Apache, asked by curl |
 | `centinela-threat-indicator-sign-in` | high | yes | OpenSSH 9.6p1, with its address in a list |
 | `centinela-m365-signin-success` | informational | yes | a tenant of Microsoft 365, December 2026 |
 | `centinela-m365-signin-failure` | low | yes | a tenant of Microsoft 365, December 2026 |

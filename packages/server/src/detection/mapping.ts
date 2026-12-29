@@ -30,6 +30,8 @@ export interface Reading {
   readonly from: readonly string[];
   /** The first is what the log says, and the others only what it is as good as for a rule. */
   readonly countsAs?: true;
+  /** The address that the values are of, for whoever has to say which of them the log has. */
+  readonly address?: Address;
 }
 
 /** The value of a field of the log, by its own name. */
@@ -105,7 +107,7 @@ const ofRequest =
   (from: readonly string[], pick: (address: Address) => readonly FieldValue[]): FieldReader =>
   (own) => {
     const address = requestAddress(own);
-    return address === null ? null : { values: pick(address), from };
+    return address === null ? null : { values: pick(address), from, address };
   };
 
 const GET = 'GET';
@@ -198,8 +200,9 @@ const address: FieldReader = (own) => {
   const found = filteredAddress(own);
   if (found === null) return null;
   const { whole, path, from } = found;
-  const read = filteredReadings(path).wholes.slice(1);
-  return { values: [...new Set([whole, path, ...read])], from };
+  const readings = filteredReadings(path);
+  const values = [...new Set([whole, path, ...readings.wholes.slice(1)])];
+  return { values, from, address: readings };
 };
 
 /** A part of the path, when it has it. */
@@ -210,8 +213,18 @@ const ofPath =
     const values = path === undefined ? [] : part(path).filter((value) => value !== '');
     return values.length === 0 ? null : { values, from: ['url'] };
   };
-const stem = ofPath((path) => filteredReadings(path).paths);
-const query = ofPath((path) => filteredReadings(path).queries);
+/** The same, as it is in the log and as whoever answers it reads it. */
+const ofReadings =
+  (part: (address: Address) => readonly string[]): FieldReader =>
+  (own) => {
+    const path = filteredAddress(own)?.path;
+    if (path === undefined) return null;
+    const readings = filteredReadings(path);
+    const values = part(readings).filter((value) => value !== '');
+    return values.length === 0 ? null : { values, from: ['url'], address: readings };
+  };
+const stem = ofReadings(({ paths }) => paths);
+const query = ofReadings(({ queries }) => queries);
 const extension = ofPath((path) => {
   const name = /\.([a-z0-9]{1,16})$/i.exec(stemOf(path))?.[1];
   return name === undefined ? [] : [name];

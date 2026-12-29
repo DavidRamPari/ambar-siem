@@ -9,7 +9,7 @@
 
 **English** | [Español](README.es.md)
 
-Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, the access logs of nginx, Nginx Proxy Manager, Apache, Caddy and Traefik, the Windows event log (Security, Sysmon and PowerShell), syslog from FortiGate firewalls, MikroTik routers and other network devices and, as an experiment, Microsoft 365's audit log, detects attacks with 3,136 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with four commands, or **[open the demo](https://davidrampari.github.io/ambar-siem/)**: the dashboard alone, with invented data, in your browser and with nothing to install.
+Ámbar is a small open-source SIEM: it ingests Linux auth logs, the systemd journal and Sysmon for Linux, the access logs of nginx, Nginx Proxy Manager, Apache, Caddy and Traefik, the Windows event log (Security, Sysmon and PowerShell), syslog from FortiGate firewalls, MikroTik routers and other network devices and, as an experiment, Microsoft 365's audit log, detects attacks with 3,138 Sigma rules and correlations, and shows each alert mapped to MITRE ATT&CK with a playbook in English or Spanish. You can run it on a laptop with four commands, or **[open the demo](https://davidrampari.github.io/ambar-siem/)**: the dashboard alone, with invented data, in your browser and with nothing to install.
 
 ![The Overview: new alerts by severity and the ones to start with](docs/screenshots/overview.png)
 
@@ -27,7 +27,7 @@ The project was called Centinela until December 2026, and the code still uses th
 
 ## Highlights
 
-**A Sigma engine written from scratch.** It runs 3,061 of the 3,063 vendored SigmaHQ rules, 461 of them about recent threats, and Ámbar's 73 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and every type of the Sigma correlation specification 2.1.0: counts, sums, averages, percentiles, sequences, chaining and absence, which is what stopped happening. It lacks the `expand` modifier, aggregation conditions, `near` and a chain whose first part does not group by the fields of the second, and reports any rule that uses them as unsupported. Rule regexes run on an engine of Ámbar's own, in a time that depends only on the length of the text. With a literal index and a prefilter it evaluates **84,140 events/s** on a Linux/web mix and **19,611 events/s** on Windows process creation, where each event meets 1,368 rules (one thread, 2-vCPU Intel Xeon @ 2.10 GHz cloud VM, Node.js 22.24.0, measured on 28 December 2026). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
+**A Sigma engine written from scratch.** It runs 3,061 of the 3,063 vendored SigmaHQ rules, 461 of them about recent threats, and Ámbar's 75 own rules ([rules report](docs/rules-report.md)): value modifiers from `contains` to `windash`, `base64offset`, `re`, `cidr`, `fieldref` and numeric comparisons, the full condition grammar, logsource routing, and every type of the Sigma correlation specification 2.1.0: counts, sums, averages, percentiles, sequences, chaining and absence, which is what stopped happening. It lacks the `expand` modifier, aggregation conditions, `near` and a chain whose first part does not group by the fields of the second, and reports any rule that uses them as unsupported. Rule regexes run on an engine of Ámbar's own, in a time that depends only on the length of the text. With a literal index and a prefilter it evaluates **68,787 events/s** on a Linux/web mix and **17,382 events/s** on Windows process creation, where each event meets 1,368 rules (one thread, 2-vCPU Intel Xeon @ 2.10 GHz cloud VM, Node.js 22.24.0, measured on 28 December 2026). Design, semantics and benchmark: [docs/DETECTION.md](docs/DETECTION.md).
 
 **Months of history, and any of it found at once.** Events are divided by day, and once you say how many to keep, the old ones leave by themselves, to compressed files if you want them back. A million events take 0.95 GB with their indexes. One box searches everything that an event says (`user:root not ip:10.0.0.0/8`), and any rule can be run over what is already stored. With 31 million events in a container with two cores and 3 GB of memory, on a laptop of 2019, looking for a word, a value or an address takes less than a tenth of a second ([docs/CAPACITY.md](docs/CAPACITY.md)).
 
@@ -39,7 +39,7 @@ The project was called Centinela until December 2026, and the code still uses th
 
 **Detection quality measured against ground truth.** A seeded generator writes three days of logs for a fictional company with 24 labeled attack scenarios (brute force, password spraying, SQL injection, Log4Shell probes, a webshell, encoded PowerShell, LOLBins, credential dumping and more). The end-to-end test and `npm run demo` detect **24/24 scenarios**, and background traffic raises **no high or critical alert**. SigmaHQ's own regression samples: **479 of 493 events match, 457 of 457 files pass**. How it is measured: [docs/DETECTION.md](docs/DETECTION.md#how-detection-quality-is-measured).
 
-**A bilingual content pack.** Every vendored SigmaHQ rule but three, and every Ámbar rule, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert under "Generated with AI. Review it before you use it." No person has reviewed them; a second program read each SigmaHQ one next to its rule and corrected 760 ([what it found](docs/decisions/guides-review.md)). The playbooks come with test events that the engine validates: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 SigmaHQ rules ([report](docs/content-pack-report.md)) and **217 of 217** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
+**A bilingual content pack.** Every vendored SigmaHQ rule but three, and every Ámbar rule, has an investigation playbook in English and Spanish (what it detects, why it matters, triage steps, false positives, response steps), shown next to the alert under "Generated with AI. Review it before you use it." No person has reviewed them; a second program read each SigmaHQ one next to its rule and corrected 760 ([what it found](docs/decisions/guides-review.md)). The playbooks come with test events that the engine validates: **11,914 of 11,932 fixtures pass (99.8%)** for 3,058 SigmaHQ rules ([report](docs/content-pack-report.md)) and **239 of 239** for Ámbar's rules ([report](content/centinela-report.md)); `npm test` keeps them as a regression suite.
 
 **Security by design.** Log lines are written by the people Ámbar watches, so the [threat model](docs/THREAT_MODEL.md) treats every field as hostile:
 
@@ -90,11 +90,11 @@ docker compose up -d --build --wait    # PostgreSQL, API and dashboard; returns 
 npm run demo                           # three days of demo logs through the detection pipeline
 ```
 
-`npm run demo` ends like this (from a fresh clone, 2026-12-24):
+`npm run demo` ends like this (from a fresh clone, 2026-12-28):
 
 ```text
-  total: 205142 events, 0 rejected, 71 alerts created, 2 updated in 24.5 s (8373 events/s)
-  alerts by level: critical 4, high 31, medium 27, low 7, informational 2
+  total: 204052 events, 0 rejected, 72 alerts created, 0 updated in 32.5 s (6273 events/s)
+  alerts by level: critical 4, high 31, medium 28, low 7, informational 2
 ...
 detected 24/24 scenarios
 
@@ -183,7 +183,7 @@ curl -X POST 'http://localhost:8080/api/ingest?source=linux_auth&host=bastion-01
 
 [docs/INSTALL.md](docs/INSTALL.md) does all of this with one command. What follows is for whoever does it another way. The Compose file of this folder is for local use: it runs with development secrets and binds every port to 127.0.0.1. On a server:
 
-1. Build the two images (`docker build -f packages/server/Dockerfile .` and `docker build -f packages/web/Dockerfile .`) and run them next to a PostgreSQL 16 database of your own. Apply the migrations with `node packages/server/dist/db/cli/migrate.js` in the server image before starting it (the Compose file does this), and point the web container at the server with `API_UPSTREAM` (default `http://server:3000`).
+1. Build the two images (`docker build -f packages/server/Dockerfile .` and `docker build -f packages/web/Dockerfile .`) and run them next to a PostgreSQL 16 database of your own. Apply the migrations with `node packages/server/dist/db/cli/migrate.js` in the server image before starting it (the Compose file does this), and point the web container at the server with `API_UPSTREAM` (default `http://server:3000`). Give the server an init and a restart policy (`docker run --init --restart unless-stopped`): when one line leaves it stuck it ends by itself, and has to be started again.
 2. Set `NODE_ENV=production`, `DATABASE_URL`, `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (from `npm run hash-password`), or `SETUP_CODE` in the place of both, and `SESSION_SECRET` and `INGEST_TOKEN` from `openssl rand -hex 32`. Keep them in your secret store, not in the repository.
 3. Put a TLS terminator in front of the web container, serve the dashboard and `/api` from one origin (the bundled nginx proxies `/api`), and send HSTS from the terminator. Over HTTPS, and always with `NODE_ENV=production`, the session and CSRF cookies are `__Host-` cookies with `Secure`.
 4. Set `TRUST_PROXY` to the number of proxy hops in front of the API (`1` for the bundled nginx alone) or to the proxies' addresses or subnets, so rate limits, the sign-in lockout and the audit log see the real client IP. Without it every request seems to come from the proxy, and one lockout locks everyone out.
@@ -205,7 +205,7 @@ npm run lint && npm run typecheck && npm run db:migrate && npm test && npm run b
 Known gaps, from the session decision records:
 
 - **Sigma:** `expand` and unknown modifiers, aggregation conditions, `near` and a chain whose first part does not group by the fields of the second are unsupported ([DETECTION.md](docs/DETECTION.md#not-supported)).
-- **Demo ingestion is bound by the database:** about 6,800 events/s through PostgreSQL against 84,140 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
+- **Demo ingestion is bound by the database:** about 6,300 events/s through PostgreSQL against 68,787 events/s in the engine alone ([DETECTION.md](docs/DETECTION.md#benchmark)).
 - **Upload history** on the Ingest page is kept per browser, in local storage ([S3](docs/decisions/S3.md)).
 - **Overview counts** stop at "200+" new alerts; an exact count needs an API change ([S7b-15](docs/decisions/S7b.md)).
 - **Chart axis width** is estimated from the label length, not measured ([S7b-15](docs/decisions/S7b.md)).

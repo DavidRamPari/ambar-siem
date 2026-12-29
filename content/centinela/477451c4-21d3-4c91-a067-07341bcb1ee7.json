@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una dirección falló al entrar en la administración de un firewall al menos diez veces en diez minutos. Suele ser un programa que prueba contraseñas.",
-      "what_it_detects": "Correlación event_count sobre centinela-fortigate-admin-login-failure y centinela-mikrotik-admin-login-failure, agrupada por source.ip y host.name (el firewall): 10 o más en 10 minutos. En un FortiGate cuentan los fallos (logid 0100032002) y las veces que deja de aceptar intentos de la dirección (0100032021), porque por SSH eso puede ser todo lo que escribe de varias contraseñas.",
+      "what_it_detects": "Correlación event_count sobre centinela-fortigate-admin-login-failure y centinela-mikrotik-admin-login-failure, agrupada por source.ip y host.name (el firewall): 10 o más en 10 minutos. En un FortiGate cuentan los fallos (logid 0100032002) y las veces que deja de aceptar intentos de la dirección (0100032021), porque por SSH eso puede ser todo lo que escribe de varias contraseñas. No ve a quien va más despacio, con menos de diez fallos en diez minutos, ni a quien reparte los intentos entre varias direcciones.",
       "why_it_matters": "Quien administra el firewall puede abrir la red, ver lo que pasa por ella y crear cuentas de VPN (MITRE ATT&CK T1110.001). De fábrica, un FortiGate le deja a cada dirección tres intentos por minuto, y con eso caben más de cuatro mil al día.",
       "triage_steps": [
         "Vea si la source.ip es de la organización, de quien le da soporte o de Internet.",
@@ -38,7 +38,7 @@
     },
     "en": {
       "summary": "One address failed to get into the administration of a firewall at least ten times within ten minutes. It is usually a program that tries passwords.",
-      "what_it_detects": "An event_count correlation over centinela-fortigate-admin-login-failure and centinela-mikrotik-admin-login-failure, grouped by source.ip and host.name (the firewall): 10 or more within 10 minutes. In a FortiGate the failures count (logid 0100032002) and so do the times that it stops taking tries from the address (0100032021), because over SSH that can be all that it writes of several passwords.",
+      "what_it_detects": "An event_count correlation over centinela-fortigate-admin-login-failure and centinela-mikrotik-admin-login-failure, grouped by source.ip and host.name (the firewall): 10 or more within 10 minutes. In a FortiGate the failures count (logid 0100032002) and so do the times that it stops taking tries from the address (0100032021), because over SSH that can be all that it writes of several passwords. It does not see whoever goes slower, with fewer than ten failures in ten minutes, nor whoever shares the attempts out among several addresses.",
       "why_it_matters": "Whoever manages the firewall can open the network, see what goes through it and make accounts of the VPN (MITRE ATT&CK T1110.001). As it comes, a FortiGate lets each address try three times a minute, and that is room for more than four thousand a day.",
       "triage_steps": [
         "See whether the source.ip is of the organization, of whoever gives it support or of the Internet.",

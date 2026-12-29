@@ -9,6 +9,7 @@ import { parseReadArgs } from '../../src/content/cli/args.js';
 import { readContentPack } from '../../src/content/pack.js';
 import { behind, READ_WITH_FILE, readGuides, readMarks } from '../../src/content/read-with.js';
 import { CONTENT_FOLDERS } from '../../src/content/validate.js';
+import { loadRuleSet } from '../../src/detection/index.js';
 import { repoRoot } from '../../src/paths.js';
 
 const FAILURE = '5ab518e4-b4bf-44a2-9874-a8e86a590287';
@@ -28,6 +29,25 @@ describe('the guides of the repository', () => {
     const image = readFileSync(join(repoRoot, 'packages/server/Dockerfile'), 'utf8').split('\n');
     for (const name of [...CONTENT_FOLDERS, READ_WITH_FILE]) {
       expect(image).toContain(`COPY content/${name} content/${name}`);
+    }
+  });
+
+  it('say what passes below the number of each rule that counts', () => {
+    const guides = readContentPack(join(repoRoot, 'content'));
+    const words = new Map([
+      [5, ['five', 'cinco']],
+      [10, ['ten', 'diez']],
+      [20, ['twenty', 'veinte']],
+    ]);
+    const counting = loadRuleSet(join(repoRoot, 'rules')).correlations.filter(({ type }) =>
+      ['event_count', 'value_count'].includes(type),
+    );
+    expect(counting.length).toBeGreaterThanOrEqual(13);
+    for (const { meta, limits } of counting) {
+      const [en, es] = words.get(limits.gte ?? 0) ?? [String(limits.gte), String(limits.gte)];
+      const said = guides.get(meta.id)?.playbooks;
+      expect(said?.en.whatItDetects, meta.title).toContain(`fewer than ${en} `);
+      expect(said?.es.whatItDetects, meta.title).toContain(`menos de ${es} `);
     }
   });
 });

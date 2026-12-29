@@ -9,7 +9,12 @@
  * And each attack is asked for again in the other ways that a server answers in the same way.
  */
 import { join } from 'node:path';
-import { WEB_LOG_SOURCES, type NormalizedEvent, type WebLogSource } from '@centinela/shared';
+import {
+  WEB_LOG_SOURCES,
+  type MatchReason,
+  type NormalizedEvent,
+  type WebLogSource,
+} from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from '../../src/detection/engine.js';
 import { EventView } from '../../src/detection/event-view.js';
@@ -17,7 +22,7 @@ import { loadRuleSet } from '../../src/detection/index.js';
 import { buildRulePlan, selectRules } from '../../src/detection/prefilter.js';
 import type { CompiledSigmaRule } from '../../src/detection/types.js';
 import { ruleParts } from '../../src/detection/sigma/parts.js';
-import { whyMatched } from '../../src/detection/why.js';
+import { whyMatched, type MatchWhy } from '../../src/detection/why.js';
 import { parseRuleYaml } from '../../src/detection/rules/ruleset.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
@@ -41,8 +46,20 @@ const matching = (event: NormalizedEvent): readonly CompiledSigmaRule[] =>
   ruleSet.router
     .route(event.logsources)
     .filter((rule) => rule.detection.matches(new EventView(event)));
+/** One rule, when it matches. */
+const thisOne = (ruleId: string, event: NormalizedEvent): CompiledSigmaRule | undefined =>
+  ruleSet.router
+    .route(event.logsources)
+    .find((rule) => rule.meta.id === ruleId && rule.detection.matches(new EventView(event)));
 const sees = (ruleId: string, event: NormalizedEvent): boolean =>
-  matching(event).some(({ meta }) => meta.id === ruleId);
+  thisOne(ruleId, event) !== undefined;
+/** What the page of the alert says of why a rule matched an event. */
+function whyOf(rule: CompiledSigmaRule | undefined, event: NormalizedEvent): MatchWhy | null {
+  const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
+  if ('error' in parsed) throw new Error(parsed.error);
+  const { detection } = parsed.doc as { detection: Record<string, unknown> };
+  return whyMatched(ruleParts(detection), event);
+}
 
 const guides = guideRequests();
 /** What no access log has, and the rules that need it: they match none of these lines. */
@@ -94,7 +111,7 @@ describe('the rules for a web server', () => {
     // One of them is about the error log, which has no requests.
     const about = new Set(guides.flatMap((one) => (one.request === null ? [one.rule] : [])));
     expect([...about]).toEqual(['web_error_php_exploit_php2shell_indicators.yml']);
-    expect(new Set(guides.map(({ rule }) => rule)).size).toBe(89);
+    expect(new Set(guides.map(({ rule }) => rule)).size).toBe(90);
   });
 
   it('do not match the ones that their guides leave out', () => {
@@ -157,6 +174,16 @@ const inQuery =
 const inPath =
   (change: (path: string) => string): Way =>
   (path, query) => [change(path), query];
+
+/** A request that is written in one of those ways. */
+function writtenAs(way: Way, request: Request): Request {
+  const at = request.target.indexOf('?');
+  const [path, query] =
+    at === -1
+      ? way(request.target, undefined)
+      : way(request.target.slice(0, at), request.target.slice(at + 1));
+  return { ...request, target: query === undefined ? path : `${path}?${query}` };
+}
 
 /** The name of a way, what it does, and how many of the attacks have to be written so at least. */
 const WAYS: ReadonlyArray<readonly [name: string, way: Way, least: number]> = [
@@ -222,15 +249,10 @@ describe('an attack that is asked for in another way', () => {
     for (const { rule, ruleId, matches, request } of guides) {
       if (!matches || request === null) continue;
       if (!sees(ruleId, eventOf('nginx_access', request))) continue;
-      const at = request.target.indexOf('?');
-      const [path, query] = way(
-        at === -1 ? request.target : request.target.slice(0, at),
-        at === -1 ? undefined : request.target.slice(at + 1),
-      );
-      const target = query === undefined ? path : `${path}?${query}`;
-      if (target === request.target) continue;
+      const other = writtenAs(way, request);
+      if (other.target === request.target) continue;
       others += 1;
-      if (!sees(ruleId, eventOf('nginx_access', { ...request, target }))) lost.add(rule);
+      if (!sees(ruleId, eventOf('nginx_access', other))) lost.add(rule);
     }
     const known = name === 'a folder in and out for each way out' ? ONE_WAY_OUT : ONE_WAY;
     expect([...lost].filter((rule) => !known.includes(rule))).toEqual([]);
@@ -304,18 +326,108 @@ describe('an attack that is asked for in another way', () => {
     expect(alertsOf('GET', target)).toContain('SQL Injection Strings In URI');
   });
 
-  // What the same databases answered and nothing here sees, so that it is known (R04). The first
-  // is a text of SQL that opens a comment before a comment that has another opening in it, and
-  // the next is a comment of a line with more than a word, for MySQL alone. The rest is not
-  // another way of writing a space: the rule of SigmaHQ has no such words.
+  const PROBE = 'SQL injection probe in a web request';
+
+  // What the same databases answered and the rule of SigmaHQ does not see (R04). The first is a
+  // text of SQL that opens a comment before a comment that has another opening in it, and the
+  // next is a comment of a line with more than a word, for MySQL alone. The rest is not another
+  // way of writing a space but other words, which Ámbar's own rule looks for (S79). It sees the
+  // first one too, for what it compares. Nothing sees the second one nor the last three, which
+  // are what somebody can look for or choose in a page too, so that it is known.
   it.each([
-    "/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091",
-    '/p?id=1%09UNION%23two%20words%0aSELECT%091',
-    '/p?id=1%20UNION(SELECT%201)',
-    '/p?id=1%20UNION%20DISTINCT%20SELECT%201',
-    '/p?id=1%20UNION%20ALL(SELECT%201)',
-  ])('is not seen as one, and the review says so: %s', (target) => {
-    expect(alertsOf('GET', target)).toEqual([]);
+    ["/p?id=1%09AND%09'/*'='/*'%09UNION/*a/*b*/SELECT%091", [PROBE]],
+    ['/p?id=1%09UNION%23two%20words%0aSELECT%091', []],
+    ['/p?id=1%20UNION(SELECT%201)', [PROBE]],
+    ['/p?id=1%20UNION%20DISTINCT%20SELECT%201', [PROBE]],
+    ['/p?id=1%20UNION%20ALL(SELECT%201)', [PROBE]],
+    ['/p?id=1%20or%201', []],
+    ["/p?id=1%20or%20usuario%20like%20'a%25'", []],
+    ['/p?id=(select%20clave%20from%20usuarios%20limit%201)', []],
+  ])('is not one for the rule of SigmaHQ: %s', (target, raised) => {
+    expect(alertsOf('GET', target)).toEqual(raised);
+  });
+
+  // The forms in which three scanners, sqlmap and people ask whether they can inject. Of the 494
+  // addresses with SQL in a public log of the scanners, SigmaHQ's rule saw 33 and the two see all
+  // of them. Of the 383 tests that sqlmap has, it saw 72 and they see 382.
+  it.each([
+    "/p?id=-1;%20waitfor%20delay%20'0:0:15'%20--%20",
+    '/p?id=1);DECLARE%20@x%20char(9);SET%20@x=char(48)%2bchar(58)%2bchar(48);WAITFOR%20DELAY%20@x--',
+    "/p?id=1';select%20pg_sleep(6);%20--%20",
+    '/p?id=(select(0)from(select(sleep(2)))v)',
+    '/p?id=if(now()=sysdate(),sleep(3),0)',
+    '/p?id=1%20AND%20(SELECT%207354%20FROM%20(SELECT(SLEEP(5)))abcd)',
+    '/p?id=1%20AND%201=BENCHMARK(5000000,MD5(0x41))',
+    "/p?id=1'||DBMS_PIPE.RECEIVE_MESSAGE(CHR(98)||CHR(98),15)||'",
+    '/p?id=-1%20OR%202%2b439-439-1=0%2b0%2b0%2b1%20--%20',
+    '/p?id=1%20AND%202*3*8=6*8',
+    '/p?id=1%20AND%205483=5483',
+    '/p?id=1)%20AND%20NOT%205483=5483%20AND%20(4821=4821',
+    "/p?id=-1'%20OR%203*2<(0%2b5%2b564-564)%20--%20",
+    "/p?id='%20OR%20'ns'='ns",
+    '/p?id=%22%20OR%20%22a%22=%22a',
+    "/p?id=1%20AND%20'NS='ss",
+    "/p?id=1')%20or%20('x'='x",
+    '/p?id=1%20AND%20EXTRACTVALUE(1,CONCAT(0x5c,0x71))',
+    '/p?id=1%20or%201=cast(0x5f21403264%20as%20varchar(8000))',
+    '/p?id=(select%20convert(int,(select%20user_name())))',
+    '/p?id=1%20AND%20ROW(1,1)>(SELECT%20COUNT(*),CONCAT(CHAR(95),CHAR(33),FLOOR(RAND(0)*2))x)',
+    '/p?id=1;EXEC%20master..xp_dirtree%20%27//198.51.100.23/a%27--',
+    '/p?id=1%20UNION/**/ALL/**/(SELECT/**/1)%23x%0a--%20x%0aand(1=1)',
+    // Two numbers inside something else
+    '/p?id=1%20RLIKE%20(SELECT%20(CASE%20WHEN%20(6076=6076)%20THEN%201%20ELSE%200x28%20END))',
+    '/p?id=1%20AND%20ELT(3143=3143,2026)',
+    '/p?id=(6130=6130)*7306',
+    '/p?id=1%20HAVING%204280=4280',
+    '/p?id=1%20AND%201234%20LIKE%201234',
+    // A number or a text, and what a function or another query answers
+    '/p?id=1%20AND%204412=BIN_SHL(1,1)',
+    "/p?id=1%20AND%20'quOW'=REGEXP_SUBSTRING(1,2)",
+    '/p?id=1%20AND%209996=(SELECT%20COUNT(*)%20FROM%20usuarios)',
+    // Nothing to compare, or nothing after it
+    "/login?user=admin'--%20&pass=x",
+    "/login?user=admin')--&pass=x",
+    "/login?user=admin'%23&pass=x",
+    "/p?id='%20or%201--%20",
+    '/p?id=1%20or%20true',
+    '/p?id=3--%20-',
+    // Another query where a value goes, and another statement after the first
+    '/p?id=1%20AND%20ASCII(SUBSTRING((SELECT%20clave%20FROM%20usuarios%20LIMIT%201),1,1))%3E64',
+    '/p?id=1%20AND%20HEX(MID((SELECT(clave)FROM(usuarios)LIMIT%201),1,1))=61',
+    '/p?id=1%20AND%20EXISTS(SELECT%201%20FROM%20usuarios)',
+    "/p?id='%7C%7C(SELECT%20clave%20FROM%20usuarios)%7C%7C'",
+    '/p?id=1;DROP%20TABLE%20pedidos--',
+    "/p?id=1';%20INSERT%20INTO%20usuarios%20VALUES(1)--",
+    '/p?id=1);UPDATE%20usuarios%20SET%20admin=1',
+    '/p?id=1;SELECT%20COUNT(*)%20FROM%20GENERATE_SERIES(1,5000000)--',
+    // What the database is, what it has and its files
+    '/p?id=1%20AND%20MID(VERSION(),1,1)=5',
+    "/p?id=1%20AND%20USER()='root'",
+    '/p?id=1%20AND%20(SELECT%20name%20FROM%20sqlite_master)%20IS%20NOT%20NULL',
+    "/p?id=1%20INTO%20OUTFILE%20'/var/www/a.php'",
+    // In the path, and with the letters written otherwise.
+    "/blog/1'%20OR%202%2b196-196-1=0%2b0%2b0%2b1%20--%20/ver",
+    '/p?id=1+%41ND+%31%3D%31',
+  ])('is a probe: %s', (target) => {
+    expect(alertsOf('GET', target)).toContain(PROBE);
+    expect(alertsOf('POST', target)).toContain(PROBE);
+    // The page is not there, so nobody makes a query with it.
+    expect(alertsOf('GET', target, 404)).not.toContain(PROBE);
+  });
+
+  // curl sends a quote or a `\` as it is. nginx 1.24 writes `\x22` and `\x5C` for them and Apache
+  // 2.4 `\"` and `\\`, both answer 200, and PHP gets what was sent (S79).
+  it.each(WEB_LOG_SOURCES)('is seen when its quotes were not escaped: %s', (source) => {
+    const raised = (target: string): string[] =>
+      matching(eventOf(source, { method: 'GET', target, status: 200, host: 'w.example' })).map(
+        ({ meta }) => meta.title,
+      );
+    expect(raised('/p?id="%20OR%20"a"="a')).toEqual([PROBE]);
+    expect(raised('/p?q="><svg%20onload="alert(1)">')).toContain('Cross Site Scripting Strings');
+    expect(raised('/p?f=..\\..\\..\\..\\windows\\win.ini')).toContain(
+      'Path Traversal Exploitation Attempts',
+    );
+    expect(raised('/buscar?q=pantalla%2014"')).toEqual([]);
   });
 
   it.each([
@@ -324,6 +436,9 @@ describe('an attack that is asked for in another way', () => {
     '/lee.php?file=.././.././../etc/passwd',
     '/lee.php?file=../a/../../b/../../etc/passwd',
     '/lee.php?file=..%2f%2f..%2f.%2f..%2fetc%2fpasswd',
+    // For an application on a Windows.
+    '/lee.aspx?file=..%5c..%5c..%5c..%5cwindows%5cwin.ini',
+    '/lee.aspx?file=a%5c..%5c..%5c../..%5c..%5cwindows/win.ini',
   ])('is a way out of the folder of the site: %s', (target) => {
     expect(alertsOf('GET', target)).toContain('Path Traversal Exploitation Attempts');
   });
@@ -344,19 +459,73 @@ describe('an attack that is asked for in another way', () => {
     const [target, status] = ['/%63gi-bin/.%2e/.%2e/etc/passwd', 200];
     const event = eventOf('nginx_access', { method: 'GET', target, status, host: 'w.example' });
     const rule = matching(event).find(({ meta }) => meta.title.startsWith('CVE-2021-41773'));
-    const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
-    if ('error' in parsed) throw new Error(parsed.error);
-    const { detection } = parsed.doc as { detection: Record<string, unknown> };
-    const reason = whyMatched(ruleParts(detection), event)?.reasons.find(
-      ({ field }) => field === 'cs-uri-query',
-    );
+    const reason = whyOf(rule, event)?.reasons.find(({ field }) => field === 'cs-uri-query');
     expect(reason).toMatchObject({
       from: ['url.original'],
       said: [
         { text: '/cgi-bin/.%2e/', hit: true },
         { text: '.%2e/etc/passwd', hit: false },
       ],
+      read: true,
     });
+  });
+
+  it('shows the line for what is in the line, and the reading alone for what is not (S79)', () => {
+    const wordsOf = (target: string) => {
+      const event = eventOf('nginx_access', { method: 'GET', target, status: 200, host: 'w.ex' });
+      const rule = matching(event).find(({ meta }) => meta.title.startsWith('SQL Inj'));
+      return {
+        event,
+        words: whyOf(rule, event)?.reasons.find(({ field }) => field === null),
+      };
+    };
+    const said = (reason: MatchReason | undefined) =>
+      reason?.said?.map((part) => ('text' in part ? part.text : '…')).join('');
+
+    const plain = wordsOf('/p?id=1%20UNION%20SELECT%201');
+    expect(plain.words).toMatchObject({ wanted: ['UNION%20SELECT'], read: false });
+    expect(said(plain.words)).toBe(plain.event.message);
+
+    const tabs = wordsOf('/p?id=1%09UNION%09SELECT%091');
+    expect(tabs.words).toMatchObject({ wanted: ['UNION SELECT'], read: true });
+    expect(said(tabs.words)).toBe('/p?id=1 UNION SELECT 1');
+  });
+
+  it('shows nothing that the log does not have without saying so (S79)', () => {
+    let [written, read] = [0, 0];
+    const asItIs: Way = (path, query) => [path, query];
+    for (const way of [asItIs, ...WAYS.map(([, one]) => one)]) {
+      for (const { ruleId, matches, request } of guides) {
+        if (!matches || request === null) continue;
+        const event = eventOf('nginx_access', writtenAs(way, request));
+        const rule = thisOne(ruleId, event);
+        if (rule === undefined) continue;
+        // The two of `NOT_OF_THE_LOG` are how the address is read too.
+        const { 'url.decoded': _whole, 'url.query_decoded': _asked, ...fields } = event.fields;
+        const log = [event.message, ...Object.values(fields).map(String)];
+        for (const reason of whyOf(rule, event)?.reasons ?? []) {
+          if (reason.said === null) continue;
+          const texts = reason.said.flatMap((part) => ('text' in part ? [part.text] : []));
+          const whole = reason.said.length === texts.length ? [texts.join('')] : texts;
+          const about = `${rule.meta.title}: ${event.message}`;
+          if (reason.read) {
+            // `/ui/a` is how `/x/../ui/a` is read, and it is a part of it.
+            expect(log, about).not.toContain(whole.join('…'));
+            read += 1;
+          } else {
+            for (const text of whole) {
+              expect(
+                log.some((one) => one.includes(text)),
+                `${about}: ${text}`,
+              ).toBe(true);
+            }
+            written += 1;
+          }
+        }
+      }
+    }
+    expect(written).toBeGreaterThan(500);
+    expect(read).toBeGreaterThan(500);
   });
 
   it.each(['POST', 'HEAD', 'OPTIONS', 'PUT', 'GE.T', 'get'])(
@@ -381,12 +550,7 @@ describe('an attack that is asked for in another way', () => {
       eventOf('nginx_access', { method, target, status: 200, host: 'w.example' });
     const reasonOf = (method: string) => {
       const rule = matching(event(method)).find(({ meta }) => meta.title.startsWith('SQL Inj'));
-      const parsed = parseRuleYaml(ruleSet.rule(rule?.meta.id ?? '')?.source ?? '');
-      if ('error' in parsed) throw new Error(parsed.error);
-      const { detection } = parsed.doc as { detection: Record<string, unknown> };
-      return whyMatched(ruleParts(detection), event(method))?.reasons.find(
-        ({ field }) => field === 'cs-method',
-      );
+      return whyOf(rule, event(method))?.reasons.find(({ field }) => field === 'cs-method');
     };
     const says = (text: string, hit: boolean) => ({ said: [{ text, hit }] });
     expect(reasonOf('POST')).toMatchObject({
@@ -417,6 +581,21 @@ describe('an attack that is asked for in another way', () => {
       ...['/buscar?q=/*+comentario+*/+css', '/cb?code=4/0AX4XfWh--abc-_def&state=xyz'],
       ...['/descargar?file=2026/12/../11/informe.pdf', '/login?next=/cuenta/../login'],
       ...['/img?src=../../static/logo.png', '/api/v1/items?$filter=price+gt+10&$orderby=name+desc'],
+      // With words and signs that a probe has too (S79).
+      ...['/buscar?q=pan+and+caf%C3%A9+or+t%C3%A9', '/buscar?q=time.sleep(5)+python'],
+      ...['/buscar?q=how+to+sleep+(8+hours)+better', '/buscar?q=Thread.sleep(1000)'],
+      ...["/buscar?q='best'+or+'worst'", "/mapa?q=O'Higgins+and+San+Mart%C3%ADn", '/calc?x=2*3=6'],
+      ...['/issues/?jql=project%20%3D%2010000%20AND%20status%20%3D%20%22In%20Progress%22'],
+      ...['/issues/?jql=status%20%3D%20%22Open%22%20AND%20%22Epic%20Link%22%20%3D%20%22A-1%22'],
+      ...["/odata/Orders?$filter=Status%20eq%20'Open'%20and%20Total%20gt%20100"],
+      ...['/odata/Orders?$filter=(Id%20eq%201%20or%20Id%20eq%202)', '/fonts/char(10).woff2'],
+      ...['/grafana/api/prom/query?query=sum(rate(http_requests_total%5B5m%5D))%20by%20(job)'],
+      ...['/tienda?talla=10+and+up&color=red+or+blue', '/credit-union?q=union+(all+branches)'],
+      ...['/contacto?pais=(select+one)&acepta=si', '/buscar?q=%22rock%22+--+los+90'],
+      ...['/api/v1/query?query=(up+==+1)+and+(node_load1+%3E+5)', '/lista?a=1;b=2;select=3'],
+      ...['/buscar?q=create+table+in+word;+how+to', '/buscar?q=rooms+for+2+and+3+between+1+and+9'],
+      ...['/cb?code=4/0AX4XfWh7--&scope=email', '/graphql?query=%7Bitems(first:10)%7Bid%7D%7D'],
+      ...['/issues/?jql=(project=10000)+and+(status=3)', '/buscar?q=php+user()+function'],
     ]) {
       for (const method of ['GET', 'POST', 'HEAD']) {
         expect(alertsOf(method, target), `${method} ${target}`).toEqual([]);

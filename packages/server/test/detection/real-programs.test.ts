@@ -173,9 +173,9 @@ describe('the rehearsals, as OpenSSH, sudo, useradd, usermod and gpasswd wrote t
       'low centinela-sudo-auth-failure',
       'low centinela-user-created',
       'medium centinela-sudo-user-not-in-sudoers',
-      'medium centinela-user-added-to-privileged-group',
-      'medium centinela-user-added-to-privileged-group',
-      'medium centinela-user-added-to-privileged-group',
+      'medium centinela-user-added-to-adm-group',
+      'medium centinela-user-added-to-adm-group',
+      'medium centinela-user-added-to-adm-group',
       'medium centinela-user-added-to-privileged-group',
       'medium centinela-user-added-to-privileged-group',
     ]);
@@ -244,7 +244,7 @@ describe('the rehearsals, as OpenSSH, sudo, useradd, usermod and gpasswd wrote t
     expect(
       lines.filter((line) => line.includes('members of group adm set by root to')),
     ).toHaveLength(1);
-    const added = (await rehearsal()).of('centinela-user-added-to-privileged-group');
+    const added = (await rehearsal()).of('centinela-user-added-to-adm-group');
     expect(added.filter(({ entities }) => entities.users.length === 0)).toHaveLength(1);
   });
 });
@@ -272,18 +272,16 @@ describe('an ordinary day of an office, as the same programs wrote it', () => {
     expect(all.of('centinela-ssh-password-spraying-success')).toEqual([]);
   });
 
-  // Open (promises review, PROMISES-R03): `apt-get install logcheck` makes an account for the
-  // program and puts it in `adm`, so that it reads the logs. So does the package of rsyslog
-  // with `syslog`. That is the high alert of an attacker who makes an administrator. When it is
-  // decided what to do with it, this is the test that changes.
-  it('installing packages raises a high alert today, for an account that reads the logs', async () => {
+  // `apt-get install logcheck` makes an account for the program and puts it in `adm`, so that it
+  // reads the logs. So does the package of rsyslog with `syslog`. Until S79 that was the high
+  // alert of an attacker who makes an administrator (promises review, PROMISES-R01).
+  it('installing packages raises no high alert, for an account that only reads the logs', async () => {
     expect((await raisedBy('ubuntu-24.04-packages-auth.log', 'linux_auth')).alerts).toEqual([
-      'high centinela-privileged-account-created',
       'low centinela-user-created',
       'low centinela-user-created',
       'low centinela-user-created',
       'low centinela-user-created',
-      'medium centinela-user-added-to-privileged-group',
+      'medium centinela-user-added-to-adm-group',
     ]);
   });
 });
@@ -324,11 +322,12 @@ describe.each(WEB_SERVERS)('%s, in front of a site', (server, source) => {
     ]);
   });
 
-  // Open (promises review, PROMISES-R04). SigmaHQ's rule takes `=select `, `order by ` and
-  // `union select` for an injection of SQL. A form sends `country=Select+a+country` when nobody
-  // chose, and people search for "how to order by phone". With `+` for a space this is so
-  // since S75; with `%20` it was always so. When it is decided, this is the test that changes.
-  it('raises a high alert today for forms and searches that are ordinary', async () => {
+  // SigmaHQ's rule takes `=select `, `order by ` and `union select` for an injection of SQL. A
+  // form sends `country=Select+a+country` when nobody chose, and people search for "how to order
+  // by phone". With `+` for a space this is so since S75; with `%20` it was always so. It stays
+  // (promises review, PROMISES-R02; S79): the gaps of DETECTION.md and the guide say it, with the
+  // exception that ends it.
+  it('raises a high alert for forms and searches that are ordinary, as DETECTION.md says', async () => {
     const lines = readFileSync(join(RECORDED, `${server}-forms.log`), 'utf8')
       .trimEnd()
       .split('\n');
@@ -339,6 +338,25 @@ describe.each(WEB_SERVERS)('%s, in front of a site', (server, source) => {
       .of('web_sql_injection_in_access_logs')
       .reduce((n, { count }) => n + count, 0);
     expect(counted).toBe(6);
+  });
+});
+
+// Somebody who tries by hand whether an address can be injected: what is asked for first, seven
+// ways of asking, the file of a Windows and a search with a quote in it.
+describe.each([
+  ['nginx-1.24', 'nginx_access', String.raw`id=7\x22%20OR%20\x22a\x22=\x22a`],
+  ['apache-2.4', 'apache_access', String.raw`id=7\"%20OR%20\"a\"=\"a`],
+] as const)('%s, asked by curl', (server, source, quoted) => {
+  it('raises the probe and the way out of a folder, as it writes a quote and a bar', async () => {
+    const lines = readFileSync(join(RECORDED, `${server}-probes.log`), 'utf8');
+    expect(lines).toContain(quoted);
+    const all = await raisedBy(`${server}-probes.log`, source);
+    expect(all.alerts).toEqual([
+      'high web_sql_injection_in_access_logs',
+      'medium centinela-web-sql-injection-probe',
+      'medium web_path_traversal_exploitation_attempt',
+    ]);
+    expect(matchesOf('centinela-web-sql-injection-probe', `${server}-probes.log`, source)).toBe(7);
   });
 });
 

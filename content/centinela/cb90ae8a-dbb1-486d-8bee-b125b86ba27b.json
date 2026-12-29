@@ -15,7 +15,7 @@
   "playbook": {
     "es": {
       "summary": "Una cuenta de Microsoft 365 tuvo diez inicios de sesión fallidos o más en diez minutos, desde una o muchas direcciones.",
-      "what_it_detects": "Una correlación event_count sobre centinela-m365-signin-failure, agrupada por user.name y host.name (el conector). Cuenta por cuenta y no por dirección, porque los ataques a la nube usan muchas a la vez. Las mayúsculas del nombre no importan.",
+      "what_it_detects": "Una correlación event_count sobre centinela-m365-signin-failure, agrupada por user.name y host.name (el conector). Cuenta por cuenta y no por dirección, porque los ataques a la nube usan muchas a la vez. Las mayúsculas del nombre no importan. No ve menos de diez fallos en diez minutos contra la cuenta, vengan de donde vengan.",
       "why_it_matters": "Alguien prueba contraseñas contra esa cuenta (MITRE ATT&CK T1110.001). Si acierta y no hay segundo factor, entra al correo, a los archivos y a lo demás a lo que llega esa persona.",
       "triage_steps": [
         "Vea cuántas direcciones distintas hay en los eventos y de qué países son. Una sola, de la oficina o de la casa del usuario, suele ser un equipo con la contraseña vieja.",
@@ -39,7 +39,7 @@
     },
     "en": {
       "summary": "A Microsoft 365 account had ten or more failed sign-ins in ten minutes, from one address or from many.",
-      "what_it_detects": "An event_count correlation over centinela-m365-signin-failure, grouped by user.name and host.name (the connector). It counts by account and not by address, because attacks on the cloud use many at once. The capitals of the name do not matter.",
+      "what_it_detects": "An event_count correlation over centinela-m365-signin-failure, grouped by user.name and host.name (the connector). It counts by account and not by address, because attacks on the cloud use many at once. The capitals of the name do not matter. It does not see fewer than ten failures in ten minutes against the account, wherever they come from.",
       "why_it_matters": "Somebody is guessing passwords for that account (MITRE ATT&CK T1110.001). If they get it right and there is no second factor, they reach the mail, the files and whatever else that person can reach.",
       "triage_steps": [
         "See how many different addresses the events have and from which countries. A single one, from the office or the home of the user, is often a device with the old password.",
