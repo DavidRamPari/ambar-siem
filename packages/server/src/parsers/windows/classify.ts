@@ -6,7 +6,8 @@
  *
  * - `event.provider` and `winlog.channel`: the envelope's provider and channel;
  * - `event.code`: the event ID as text;
- * - `EventType`: Sysmon's registry event subtype.
+ * - `EventType`: Sysmon's registry event subtype;
+ * - `process`: which program of OpenSSH wrote an event of its log.
  *
  * The provider decides first: `Microsoft-Windows-Sysmon` is Sysmon whatever the channel
  * says. Then the channel, by its Sigma service (`channels.ts`). Without either, the
@@ -24,13 +25,15 @@ import {
   SYSMON_CHANNEL,
   SYSMON_PROVIDER,
 } from './channels.js';
+import { isSshd, OPENSSH_PROVIDER } from './openssh.js';
 import { securityKind, SECURITY_OTHER, type SecurityKind } from './security.js';
 import { sysmonKind, type WindowsKind } from './sysmon.js';
 
 export type WindowsSource = Extract<SourceType, 'windows_event' | 'sysmon'>;
 
 /** Where an event comes from. `foreign` is another provider's event sent as `sysmon`. */
-export type Family = 'sysmon' | 'security' | 'powershell' | 'channel' | 'foreign' | 'unknown';
+export type Family =
+  'sysmon' | 'security' | 'powershell' | 'openssh' | 'channel' | 'foreign' | 'unknown';
 
 export interface Envelope {
   eventId: number;
@@ -38,6 +41,8 @@ export interface Envelope {
   channel: string | undefined;
   /** Sysmon's `EventType` (`CreateKey`, `DeleteValue`, ...), when the data has one. */
   eventType: string | undefined;
+  /** What OpenSSH calls `process`: `sshd`, `sftp-server`, ... */
+  program?: string | undefined;
 }
 
 export interface Classification {
@@ -76,6 +81,7 @@ export const DEFENDER_THREAT_IDS: ReadonlySet<number> = new Set([
 const SYSMON_PROVIDER_KEY = asciiLower(SYSMON_PROVIDER);
 const SYSMON_CHANNEL_KEY = asciiLower(SYSMON_CHANNEL);
 const SECURITY_PROVIDER_KEY = asciiLower(SECURITY_PROVIDER);
+const OPENSSH_PROVIDER_KEY = asciiLower(OPENSSH_PROVIDER);
 const DEFENDER_CHANNEL_KEY = asciiLower(DEFENDER_CHANNEL);
 const POWERSHELL_PROVIDER_KEYS = new Set(POWERSHELL_PROVIDERS.map(asciiLower));
 
@@ -87,6 +93,7 @@ const CHANNEL_OF_PROVIDER: ReadonlyMap<string, string> = new Map([
   [SECURITY_PROVIDER_KEY, SECURITY_CHANNEL],
   ['microsoft-windows-powershell', 'Microsoft-Windows-PowerShell/Operational'],
   ['powershellcore', 'PowerShellCore/Operational'],
+  [OPENSSH_PROVIDER_KEY, 'OpenSSH/Operational'],
 ]);
 
 export function familyOf(
@@ -111,6 +118,10 @@ export function familyOf(
     channel ?? (providerKey === undefined ? undefined : CHANNEL_OF_PROVIDER.get(providerKey));
   if (resolved === undefined) return { family: 'unknown', channel: undefined };
   const services = servicesOf(resolved);
+  // Its errors go to `OpenSSH/Admin`, which has no Sigma service.
+  if (providerKey === OPENSSH_PROVIDER_KEY || services.includes('openssh')) {
+    return { family: 'openssh', channel: resolved };
+  }
   if (services.includes('security')) return { family: 'security', channel: resolved };
   if (services.includes('powershell')) return { family: 'powershell', channel: resolved };
   return { family: services.length === 0 ? 'unknown' : 'channel', channel: resolved };
@@ -143,6 +154,8 @@ export function classify(source: WindowsSource, envelope: Envelope): Classificat
         kind = SCRIPT_BLOCK;
       }
       break;
+    // What an event of OpenSSH is depends on its message (`openssh.ts`).
+    case 'openssh':
     case 'channel':
     case 'foreign':
     case 'unknown':
@@ -160,6 +173,10 @@ export function classify(source: WindowsSource, envelope: Envelope): Classificat
   if (family === 'sysmon') logsources.push(windows({ service: 'sysmon' }));
   else if (family !== 'foreign') {
     for (const service of services) logsources.push(windows({ service }));
+  }
+  // The server is the one of Linux and writes the same, so the rules for it are for this one too.
+  if (family === 'openssh' && isSshd(envelope.program)) {
+    logsources.push({ product: 'linux', service: 'sshd' });
   }
   if (logsources.length === 0) logsources.push({ product: 'windows' });
   return { family, kind, security, logsources };
@@ -193,5 +210,6 @@ export function envelopeFromFields(
     provider: text(fields['event.provider']),
     channel: text(fields['winlog.channel']),
     eventType: typeof eventType === 'string' ? eventType : undefined,
+    program: text(fields.process),
   };
 }

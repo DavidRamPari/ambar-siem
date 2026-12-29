@@ -32,6 +32,20 @@ describe('the gist of an event', () => {
     ).toBe('COMMAND=/usr/bin/id');
   });
 
+  // S83. In the log of a Windows it is an event 4, whatever it says.
+  it('is what OpenSSH said, on a Windows too', () => {
+    const payload = 'Failed password for root from 203.0.113.45 port 47980 ssh2';
+    const fields = { 'event.code': '4', 'process.name': 'sshd', payload };
+    const line = JSON.stringify({ Event: { EventData: { process: 'sshd', payload } } });
+    const ofSsh = event(line, { ...fields, 'winlog.channel': 'OpenSSH/Operational' });
+    expect(eventGist(ofSsh)).toBe(payload);
+    expect(eventExcerpt(ofSsh)).toBe(payload);
+    // Another log can have something with that name.
+    expect(eventGist(event(line, { ...fields, 'winlog.channel': 'Application' }))).toBe(
+      'EventID=4',
+    );
+  });
+
   it('shows the request of a web server, its status first', () => {
     expect(
       eventGist(

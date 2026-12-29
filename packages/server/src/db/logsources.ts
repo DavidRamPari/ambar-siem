@@ -59,12 +59,15 @@ const OF_CATEGORY: ReadonlyMap<string, readonly SourceType[]> = new Map<
  * The sources that can hold an event for a rule with this logsource (S21). It may name one
  * that never does, and never leaves out one that does.
  */
-export function sourcesFor({ product, category }: LogSource): readonly SourceType[] {
+export function sourcesFor({ product, category, service }: LogSource): readonly SourceType[] {
   if (product === undefined) return OF_CATEGORY.get(category?.toLowerCase() ?? '') ?? SOURCE_TYPES;
   const wanted = product.toLowerCase();
+  // What the OpenSSH of a Windows says is for the rules of the one of Linux too (S83).
+  const ofSshd =
+    wanted === 'linux' && category === undefined && (service ?? 'sshd').toLowerCase() === 'sshd';
   return SOURCE_TYPES.filter((source) => {
     const own = PRODUCTS[source];
-    return own === undefined || own === wanted;
+    return own === undefined || own === wanted || (ofSshd && source === 'windows_event');
   });
 }
 
