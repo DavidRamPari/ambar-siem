@@ -9,7 +9,8 @@
  * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17), for the events
  * that SigmaHQ recorded from a Windows for the samples of its rules, for the ones that a Windows
  * Server 2025 of the lab sent (S82), and for the ones that somebody else recorded and published
- * of a Windows that was given wrong passwords by SSH (S83), which are read too.
+ * of a Windows that was given wrong passwords by SSH (S83) and of a domain that was attacked
+ * (S85), which are read too.
  * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`
  * (`test/samples/seen-rules.ts`), which `test/proof.test.ts` holds it to.
  */
@@ -27,6 +28,10 @@ import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import { envelope, recordedRecords } from '../connectors/m365-records.js';
 import {
   AUTH,
+  KERBEROS_MANY,
+  KERBEROS_ONE,
+  LOCAL_GROUPS,
+  REMOTE_DESKTOP,
   SEEN,
   SIGMAHQ_SAMPLES,
   TENANT,
@@ -326,6 +331,45 @@ describe('a Windows that was given wrong passwords by SSH', () => {
     }
     // Of an account that is not there, only the log of OpenSSH says which one was tried.
     expect([security[0]?.user, openssh[0]?.user]).toEqual(['NOUSER', 'user01']);
+  });
+});
+
+// S85. The first events of a domain controller that are here and were not written by us.
+describe('a domain that somebody attacks', () => {
+  it('fifty-four passwords for one account in seventeen seconds are a brute force', async () => {
+    const all = await raisedBy(KERBEROS_ONE, 'windows_event');
+    expect(all.alerts).toEqual(['high centinela-win-kerberos-bruteforce']);
+    const [alert] = all.of('centinela-win-kerberos-bruteforce');
+    expect(alert?.entities).toMatchObject({ users: ['user01'], ips: ['10.10.0.1'] });
+  });
+
+  // One password for fifty-one names. It was the one of two of them, and the controller says so.
+  it('one password for fifty-one names in two seconds is a spraying', async () => {
+    const events = eventsOf(KERBEROS_MANY, 'windows_event').filter(
+      ({ srcIp }) => srcIp === '10.10.0.1',
+    );
+    expect(new Set(events.map(({ user }) => user)).size).toBe(51);
+    expect(events.filter(({ outcome }) => outcome === 'success')).toHaveLength(2);
+    const all = await raisedBy(KERBEROS_MANY, 'windows_event');
+    expect(all.alerts).toEqual(['high centinela-win-password-spraying']);
+    const [alert] = all.of('centinela-win-password-spraying');
+    expect(alert?.entities.ips).toEqual(['10.10.0.1']);
+  });
+
+  it('an account that is put in three local groups is told for the one of administrators', async () => {
+    expect((await raisedBy(LOCAL_GROUPS, 'windows_event')).alerts).toEqual([
+      'medium centinela-win-local-admin-group-member-added',
+      'medium win_security_user_added_to_local_administrators',
+    ]);
+  });
+
+  it('two sign-ins that Remote Desktop did not let in raise nothing', async () => {
+    const events = eventsOf(REMOTE_DESKTOP, 'windows_event');
+    expect(events.map(({ action, srcIp }) => `${action} ${srcIp}`)).toEqual([
+      'windows_logon 10.10.0.3',
+      'windows_logon 10.10.0.3',
+    ]);
+    expect((await raisedBy(REMOTE_DESKTOP, 'windows_event')).alerts).toEqual([]);
   });
 });
 

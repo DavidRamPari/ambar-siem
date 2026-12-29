@@ -28,6 +28,16 @@ export const WINDOWS_SSH = 'scripts/captures/fluent-bit/windows-openssh.ndjson';
 export const WINDOWS_TRIED = 'windows-openssh-tried-security.ndjson';
 export const WINDOWS_TRIED_SSH = 'windows-openssh-tried.ndjson';
 
+/**
+ * What the domain controller and two servers of a laboratory wrote, from the same collection (S85):
+ * two attacks on the passwords of the domain by Kerberos, an account that somebody put in three
+ * local groups, and a Remote Desktop that let nobody in.
+ */
+export const KERBEROS_ONE = 'windows-kerberos-one-account.ndjson';
+export const KERBEROS_MANY = 'windows-kerberos-many-accounts.ndjson';
+export const LOCAL_GROUPS = 'windows-local-groups.ndjson';
+export const REMOTE_DESKTOP = 'windows-remote-desktop-refused.ndjson';
+
 export const WEB_SERVERS = [
   ['nginx-1.24', 'nginx_access'],
   ['apache-2.4', 'apache_access'],
@@ -75,4 +85,10 @@ export const SEEN = [
   ['centinela-win-audit-log-cleared', WINDOWS_TRIED, 'windows_event'],
   ['centinela-ssh-auth-failure', WINDOWS_TRIED_SSH, 'windows_event'],
   ['centinela-ssh-unknown-user', WINDOWS_TRIED_SSH, 'windows_event'],
+  ['centinela-win-kerberos-failure', KERBEROS_ONE, 'windows_event'],
+  ['centinela-win-kerberos-bruteforce', KERBEROS_ONE, 'windows_event'],
+  ['centinela-win-kerberos-success', KERBEROS_MANY, 'windows_event'],
+  ['centinela-win-password-spraying', KERBEROS_MANY, 'windows_event'],
+  ['centinela-win-local-admin-group-member-added', LOCAL_GROUPS, 'windows_event'],
+  ['centinela-win-logon-failure-remote', REMOTE_DESKTOP, 'windows_event'],
 ] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;
