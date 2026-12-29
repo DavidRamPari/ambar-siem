@@ -94,6 +94,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S84 | The log where a Windows gathers the events of others | S73 | done (PR #138) |
 | S85 | What a Windows wrote, for the rules about Windows | S63, S83 | done (PR #141) |
 | S86 | The answer to a delivery that is not read to its end | S69 | done (PR #140) |
+| S88 | What others recorded of a tenant, a firewall and a router | S17, S64, S66, S85 | done (PR #143) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2351,3 +2352,23 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - With the line of a delivery stored and the rest of it still to come, there is no answer yet, and when it has come there is one.
 
 **Not in S86.** The answers that refuse a request before it is read.
+
+## S88 — What others recorded of a tenant, a firewall and a router
+
+**Depends on.** S17, S64 and S66, which have the rules, and S85 ([decisions/S88.md](decisions/S88.md)).
+
+**Owns.** `packages/server/test/connectors/m365-attacks*`, `packages/server/test/parsers/recorded/{fortigate,mikrotik}*.log`, and `docs/decisions/S88.md`.
+
+**Goal.** The rules about Microsoft 365, FortiGate and MikroTik have been given what those write, and not only what we wrote.
+
+**Build.**
+
+1. Records and lines that other projects published, with a licence that allows it, go through every rule in a test.
+2. A test that fails if one of them has the name, the address or the id of somebody.
+
+**Acceptance.**
+
+- Each of the nine rules about Microsoft 365 has fired with a record that Microsoft sent.
+- Whoever tries nine names in the VPN of a FortiGate raises one alert.
+
+**Not in S88.** New rules for what else is in those records.
