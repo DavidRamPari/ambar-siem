@@ -1,0 +1,355 @@
+/**
+ * What the programs themselves write (promises review). The lines of `test/parsers/recorded/`
+ * that this file reads were written on 28 December 2026 by OpenSSH 9.6p1, sudo 1.9.15p5,
+ * useradd, usermod and gpasswd 4.13, cron 3.0pl1 and rsyslog 8.2312 as Ubuntu 24.04 has them,
+ * and by nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 in front of a site, while
+ * somebody did to that machine what each rule of Ámbar looks for, and then what an office does
+ * on an ordinary day (`scripts/captures/README.md` says how). No line of them was written by
+ * us, so a rule that is raised here has been seen with the program that it is about. The same
+ * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17) and for the
+ * events that SigmaHQ recorded from a Windows for the samples of its rules, which are read too.
+ * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`
+ * (`test/samples/seen-rules.ts`), which `test/proof.test.ts` holds it to.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Alert, NormalizedEvent, SourceType } from '@centinela/shared';
+import { describe, expect, it } from 'vitest';
+import { createDetector, engineOf, loadRuleSet } from '../../src/detection/index.js';
+import { readRegressionSamples } from '../../src/detection/regression.js';
+import { IndicatorFilter } from '../../src/indicators/filter.js';
+import { createIndicatorMatcher } from '../../src/indicators/matcher.js';
+import { createParserRegistry } from '../../src/parsers/index.js';
+import { repoRoot } from '../../src/paths.js';
+import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
+import { envelope, recordedRecords } from '../connectors/m365-records.js';
+import { AUTH, SEEN, SIGMAHQ_SAMPLES, TENANT, WEB_SERVERS } from '../samples/seen-rules.js';
+
+const RECORDED = join(import.meta.dirname, '../parsers/recorded');
+const RULES_DIR = join(repoRoot, 'rules');
+/** Ámbar got them some minutes after they were written. */
+const RECEIVED_AT = new Date('2026-12-28T06:00:00Z');
+
+/** A file as `npm run ingest` takes it: every line an event, in the order of their times. */
+function eventsOf(file: string, source: SourceType): NormalizedEvent[] {
+  const parser = createParserRegistry().get(source);
+  if (!parser) throw new Error(`no parser for ${source}`);
+  const lines =
+    file === TENANT
+      ? recordedRecords().map((record) => envelope(record))
+      : file === SIGMAHQ_SAMPLES
+        ? readRegressionSamples(RULES_DIR).map((sample) => JSON.stringify(sample.object))
+        : readFileSync(join(RECORDED, file), 'utf8').trimEnd().split('\n');
+  const events = lines.map((line, i) => {
+    const parsed = parser.parse(line, {
+      source,
+      host: 'host01',
+      receivedAt: RECEIVED_AT,
+      timezone: 'UTC',
+    });
+    if (!parsed.ok) throw new Error(`${file}: ${parsed.reason}: ${line.slice(0, 160)}`);
+    const id = `01930f6e-8a4b-7c2d-9e1f-${i.toString(16).padStart(12, '0')}`;
+    return { ...parsed.event, id, ingestedAt: RECEIVED_AT.toISOString() };
+  });
+  return events.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+}
+
+const fileName = (path: string) =>
+  path
+    .split('/')
+    .pop()
+    ?.replace(/\.yml$/, '') ?? path;
+
+interface Raised {
+  /** `level name`, sorted: the name of a rule of Ámbar, or the file of one of SigmaHQ. */
+  alerts: string[];
+  /** The alerts of one rule, by that name. */
+  of: (name: string) => Alert[];
+}
+
+const raised = new Map<string, Promise<Raised>>();
+
+/** The alerts that a file raises, with every rule and correlation, as a server would. */
+function raisedBy(file: string, source: SourceType): Promise<Raised> {
+  const known = raised.get(file);
+  if (known) return known;
+  const run = (async () => {
+    const events = eventsOf(file, source);
+    const detector = createDetector({ rulesDir: RULES_DIR });
+    const sink = createMemoryAlertSink({ now: () => RECEIVED_AT });
+    const candidates = events.flatMap((event) => detector.process(event));
+    const last = events.at(-1);
+    if (last) candidates.push(...detector.flush(new Date(last.ts)));
+    await sink.upsert(candidates);
+    const nameOf = new Map(
+      detector.rules().map((rule) => [rule.id, rule.name ?? fileName(rule.path)]),
+    );
+    const named = sink.list().map((alert) => ({ alert, name: nameOf.get(alert.ruleId) ?? '' }));
+    return {
+      alerts: named.map(({ alert, name }) => `${alert.level} ${name}`).sort(),
+      of: (name: string) => named.filter((one) => one.name === name).map(({ alert }) => alert),
+    };
+  })();
+  raised.set(file, run);
+  return run;
+}
+
+/**
+ * How many lines of a file one of Ámbar's own rules matches, alone. A rule that a correlation
+ * counts raises no alert of its own, so its alerts do not say whether it matched.
+ */
+function matchesOf(rule: string, file: string, source: SourceType): number {
+  const engine = engineOf(loadRuleSet(RULES_DIR), (meta) => meta.name === rule);
+  return eventsOf(file, source).flatMap((event) => engine.process(event)).length;
+}
+
+/**
+ * The lines of a file that raise each rule about a list of threats, when a list has one
+ * address: the events say what they have of the list before the rules look at them (S27).
+ */
+async function listed(file: string, source: SourceType, address: string) {
+  const events = eventsOf(file, source);
+  const entry = { kind: 'address', value: address, list: 'Bots' } as const;
+  const matcher = createIndicatorMatcher({
+    read: () => Promise.resolve([entry]),
+    count: () => Promise.resolve(),
+    onError: (err) => {
+      throw err;
+    },
+  });
+  const filter = new IndicatorFilter();
+  filter.add(entry);
+  matcher.use(filter);
+  await matcher.complete(events);
+  const ruleSet = loadRuleSet(RULES_DIR);
+  const names = new Map(ruleSet.rules.map(({ meta }) => [meta.id, meta.name ?? meta.id]));
+  const engine = engineOf(ruleSet, (meta) => meta.path.includes('/threat/'));
+  const lines = new Map<string, string[]>();
+  for (const event of events) {
+    for (const { rule } of engine.process(event)) {
+      const name = names.get(rule.id) ?? rule.id;
+      lines.set(name, [...(lines.get(name) ?? []), event.message]);
+    }
+  }
+  return lines;
+}
+
+describe('the rules of Ámbar that a real program has made fire', () => {
+  const types = new Map(
+    loadRuleSet(RULES_DIR).rules.map(({ meta }) => [meta.name ?? fileName(meta.path), meta.type]),
+  );
+
+  it.each(SEEN)('%s, with the lines of %s', async (rule, file, source) => {
+    if (rule === 'centinela-threat-indicator-sign-in') {
+      expect((await listed(file, source, '203.0.113.1')).get(rule)?.length).toBeGreaterThan(0);
+    } else if (types.get(rule) === 'correlation') {
+      expect((await raisedBy(file, source)).of(rule).length).toBeGreaterThan(0);
+    } else {
+      expect(types.get(rule)).toBe('sigma');
+      expect(matchesOf(rule, file, source)).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('the rehearsals, as OpenSSH, sudo, useradd, usermod and gpasswd wrote them', () => {
+  const rehearsal = () => raisedBy(AUTH, 'linux_auth');
+  const from = (alerts: Alert[], ip: string) =>
+    alerts.filter(({ entities }) => entities.ips[0] === ip);
+
+  it('raise these alerts and no other', async () => {
+    expect((await rehearsal()).alerts).toEqual([
+      'critical centinela-ssh-bruteforce-success',
+      'critical centinela-ssh-bruteforce-success',
+      'critical centinela-ssh-password-spraying-success',
+      'critical centinela-ssh-password-spraying-success',
+      'critical centinela-ssh-password-spraying-success',
+      'high centinela-privileged-account-created',
+      'high centinela-ssh-bruteforce',
+      'high centinela-ssh-bruteforce',
+      'high centinela-ssh-bruteforce',
+      'high centinela-ssh-password-spraying',
+      'high centinela-ssh-password-spraying',
+      'high centinela-ssh-password-spraying',
+      'low centinela-sudo-auth-failure',
+      'low centinela-user-created',
+      'medium centinela-sudo-user-not-in-sudoers',
+      'medium centinela-user-added-to-privileged-group',
+      'medium centinela-user-added-to-privileged-group',
+      'medium centinela-user-added-to-privileged-group',
+      'medium centinela-user-added-to-privileged-group',
+      'medium centinela-user-added-to-privileged-group',
+    ]);
+  });
+
+  // GUIDE.md, "See that it works": `ssh -o BatchMode=yes nobody$n@web-01` ten times, six
+  // seconds apart, from another computer of the network. No password is asked for.
+  it('ten names that the server does not have, as the guide says, are a password spraying', async () => {
+    const [alert, ...others] = from(
+      (await rehearsal()).of('centinela-ssh-password-spraying'),
+      '10.10.0.1',
+    );
+    expect(others).toEqual([]);
+    expect(alert?.entities.users).toHaveLength(10);
+    expect(alert?.firstSeen).toBe('2026-12-28T05:11:33.621Z');
+    expect(alert?.lastSeen).toBe('2026-12-28T05:12:29.365Z');
+  });
+
+  // PILOT.md, "A rehearsal": the ten names from another machine, a sign-in with an account
+  // that is there, and then `sudo useradd` and `sudo usermod -aG sudo` of a new one.
+  it('the rehearsal of the pilot says it with several alerts', async () => {
+    const all = await rehearsal();
+    expect(from(all.of('centinela-ssh-password-spraying'), '10.10.0.2')).toHaveLength(1);
+    const [inside] = from(all.of('centinela-ssh-password-spraying-success'), '10.10.0.2');
+    expect(inside?.level).toBe('critical');
+    const [account] = all.of('centinela-privileged-account-created');
+    expect(account?.entities.users).toEqual(['user12']);
+    expect(all.of('centinela-user-created').map(({ entities }) => entities.users)).toEqual([
+      ['user12'],
+    ]);
+    // All of them within the minute in which it was done.
+    const made = Date.parse(account?.firstSeen ?? '');
+    expect(Math.abs(Date.parse(inside?.lastSeen ?? '') - made)).toBeLessThan(1000);
+  });
+
+  it('twelve wrong passwords and then the right one are a brute force that got in', async () => {
+    const all = await rehearsal();
+    expect(from(all.of('centinela-ssh-bruteforce'), '203.0.113.1')).toHaveLength(1);
+    const [inside] = from(all.of('centinela-ssh-bruteforce-success'), '203.0.113.1');
+    expect(inside?.entities.users).toEqual(['user13']);
+  });
+
+  // S75-05: six wrong passwords of one connection are two lines with rsyslog as Ubuntu has it,
+  // the second one `message repeated 5 times`. Until then these 24 raised nothing.
+  it('twenty-four wrong passwords that rsyslog wrote in eight lines are a brute force', async () => {
+    const lines = readFileSync(join(RECORDED, AUTH), 'utf8').split('\n');
+    const folded = lines.filter((line) =>
+      line.includes('message repeated 5 times: [ Failed password'),
+    );
+    expect(folded).toHaveLength(4);
+    const [alert] = from((await rehearsal()).of('centinela-ssh-bruteforce'), '203.0.113.3');
+    expect(alert?.entities.users).toEqual(['user14']);
+  });
+
+  it('sudo -l of who is not in sudoers is read as sudo writes it, without NOT in sudoers', async () => {
+    const lines = readFileSync(join(RECORDED, AUTH), 'utf8').split('\n');
+    expect(lines.filter((line) => line.includes('command not allowed ;'))).toHaveLength(1);
+    const [alert] = (await rehearsal()).of('centinela-sudo-user-not-in-sudoers');
+    expect(alert?.count).toBe(2);
+  });
+
+  // The rule says so among its false positives: `deluser USER GROUP` writes the list of those
+  // who stay, which is what `adduser USER GROUP` wrote on older systems.
+  it('taking somebody out of adm with deluser raises the alert of adding one, with no name', async () => {
+    const lines = readFileSync(join(RECORDED, AUTH), 'utf8').split('\n');
+    expect(
+      lines.filter((line) => line.includes('members of group adm set by root to')),
+    ).toHaveLength(1);
+    const added = (await rehearsal()).of('centinela-user-added-to-privileged-group');
+    expect(added.filter(({ entities }) => entities.users.length === 0)).toHaveLength(1);
+  });
+});
+
+describe('an ordinary day of an office, as the same programs wrote it', () => {
+  // Two wrong passwords and the right one, in one connection and in three; a user name with a
+  // typo; an administrator who signs in with a key and works with sudo, su and passwd; the copy
+  // of each night, which cron starts and rsync does over ssh with sudo; and nmap with its
+  // default scripts, run by the organization itself.
+  it('raises nothing above low', async () => {
+    expect((await raisedBy('ubuntu-24.04-office-auth.log', 'linux_auth')).alerts).toEqual([
+      'low centinela-sudo-auth-failure',
+      'low lnx_file_copy',
+    ]);
+  });
+
+  // DETECTION.md: "a member of staff who mistypes a password twice and then signs in never
+  // fires it".
+  it('two wrong passwords and then the right one are not a brute force that got in', async () => {
+    const lines = readFileSync(join(RECORDED, 'ubuntu-24.04-office-auth.log'), 'utf8').split('\n');
+    expect(lines.filter((line) => line.includes('Failed password for user'))).toHaveLength(4);
+    expect(lines.filter((line) => line.includes('Accepted password for user'))).toHaveLength(4);
+    const all = await raisedBy('ubuntu-24.04-office-auth.log', 'linux_auth');
+    expect(all.of('centinela-ssh-bruteforce-success')).toEqual([]);
+    expect(all.of('centinela-ssh-password-spraying-success')).toEqual([]);
+  });
+
+  // Open (promises review, PROMISES-R03): `apt-get install logcheck` makes an account for the
+  // program and puts it in `adm`, so that it reads the logs. So does the package of rsyslog
+  // with `syslog`. That is the high alert of an attacker who makes an administrator. When it is
+  // decided what to do with it, this is the test that changes.
+  it('installing packages raises a high alert today, for an account that reads the logs', async () => {
+    expect((await raisedBy('ubuntu-24.04-packages-auth.log', 'linux_auth')).alerts).toEqual([
+      'high centinela-privileged-account-created',
+      'low centinela-user-created',
+      'low centinela-user-created',
+      'low centinela-user-created',
+      'low centinela-user-created',
+      'medium centinela-user-added-to-privileged-group',
+    ]);
+  });
+});
+
+describe.each(WEB_SERVERS)('%s, in front of a site', (server, source) => {
+  const cuts = server.startsWith('caddy') || server.startsWith('traefik');
+
+  // Sixty pages that are not there, an address of 40,000 characters and what a scanner of the
+  // Internet asks for: an injection of SQL, a path out of the root, Log4Shell, a web shell.
+  it('raises its alerts when it is attacked', async () => {
+    expect((await raisedBy(`${server}-attacks.log`, source)).alerts).toEqual([
+      'high web_cve_2021_44228_log4j',
+      'high web_cve_2021_44228_log4j_fields',
+      'high web_jndi_exploit',
+      'high web_sql_injection_in_access_logs',
+      'high web_ssti_in_access_logs',
+      'high web_xss_in_access_logs',
+      // nginx and Apache answer 414 to such an address and write its first 8 KB.
+      ...(cuts ? ['medium centinela-web-request-cut'] : []),
+      'medium centinela-web-scanning-burst',
+      'medium web_path_traversal_exploitation_attempt',
+      'medium web_source_code_enumeration',
+      'medium web_susp_useragents',
+    ]);
+  });
+
+  // Three people, a telephone, a search engine and a monitor: pages, searches with accents, a
+  // sign-in that fails, an address of 1,300 characters that a provider sends back, links that
+  // are broken and twenty checks of health.
+  it('raises nothing when people visit the site', async () => {
+    expect((await raisedBy(`${server}-visits.log`, source)).alerts).toEqual([]);
+  });
+
+  it('raises two medium alerts for nmap with its default scripts', async () => {
+    expect((await raisedBy(`${server}-scanner.log`, source)).alerts).toEqual([
+      'medium web_source_code_enumeration',
+      'medium web_susp_useragents',
+    ]);
+  });
+
+  // Open (promises review, PROMISES-R04). SigmaHQ's rule takes `=select `, `order by ` and
+  // `union select` for an injection of SQL. A form sends `country=Select+a+country` when nobody
+  // chose, and people search for "how to order by phone". With `+` for a space this is so
+  // since S75; with `%20` it was always so. When it is decided, this is the test that changes.
+  it('raises a high alert today for forms and searches that are ordinary', async () => {
+    const lines = readFileSync(join(RECORDED, `${server}-forms.log`), 'utf8')
+      .trimEnd()
+      .split('\n');
+    expect(lines).toHaveLength(6);
+    const all = await raisedBy(`${server}-forms.log`, source);
+    expect(new Set(all.alerts)).toEqual(new Set(['high web_sql_injection_in_access_logs']));
+    const counted = all
+      .of('web_sql_injection_in_access_logs')
+      .reduce((n, { count }) => n + count, 0);
+    expect(counted).toBe(6);
+  });
+});
+
+describe('an address of a list of threats, in what OpenSSH wrote', () => {
+  // DETECTION.md, "Lists of threats": whoever gets in from an address of a list is an alert,
+  // and one that only tries passwords is not, because a server on the Internet has hundreds.
+  it('raises an alert for the sign-in that worked, and none for the twelve that failed', async () => {
+    const lines = await listed(AUTH, 'linux_auth', '203.0.113.1');
+    expect([...lines.keys()]).toEqual(['centinela-threat-indicator-sign-in']);
+    expect(lines.get('centinela-threat-indicator-sign-in')).toEqual([
+      expect.stringContaining('Accepted password for user13 from 203.0.113.1 port 58099 ssh2'),
+    ]);
+  });
+});

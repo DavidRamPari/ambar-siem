@@ -1,0 +1,29 @@
+2026-12-28T00:06:19.476907-05:00 host01 groupadd[24338]: group added to /etc/group: name=caddy, GID=994
+2026-12-28T00:06:19.484933-05:00 host01 groupadd[24338]: group added to /etc/gshadow: name=caddy
+2026-12-28T00:06:19.490897-05:00 host01 groupadd[24338]: new group: name=caddy, GID=994
+2026-12-28T00:06:19.505377-05:00 host01 useradd[24345]: new user: name=caddy, UID=996, GID=994, home=/var/lib/caddy, shell=/usr/sbin/nologin, from=none
+2026-12-28T00:06:19.531754-05:00 host01 usermod[24353]: add 'caddy' to group 'www-data'
+2026-12-28T00:06:19.531778-05:00 host01 usermod[24353]: add 'caddy' to shadow group 'www-data'
+2026-12-28T00:06:20.172068-05:00 host01 groupadd[24401]: group added to /etc/group: name=_ssh, GID=106
+2026-12-28T00:06:20.176944-05:00 host01 groupadd[24401]: group added to /etc/gshadow: name=_ssh
+2026-12-28T00:06:20.178267-05:00 host01 groupadd[24401]: new group: name=_ssh, GID=106
+2026-12-28T00:06:20.405662-05:00 host01 groupadd[24445]: group added to /etc/group: name=rdma, GID=107
+2026-12-28T00:06:20.412950-05:00 host01 groupadd[24445]: group added to /etc/gshadow: name=rdma
+2026-12-28T00:06:20.415715-05:00 host01 groupadd[24445]: new group: name=rdma, GID=107
+2026-12-28T00:06:21.525509-05:00 host01 useradd[24581]: new user: name=sshd, UID=104, GID=65534, home=/run/sshd, shell=/usr/sbin/nologin, from=none
+2026-12-28T00:33:26.930269-05:00 host01 groupadd[16503]: group added to /etc/group: name=postfix, GID=108
+2026-12-28T00:33:26.930883-05:00 host01 groupadd[16503]: group added to /etc/gshadow: name=postfix
+2026-12-28T00:33:26.931638-05:00 host01 groupadd[16503]: new group: name=postfix, GID=108
+2026-12-28T00:33:26.968838-05:00 host01 useradd[16514]: new user: name=postfix, UID=105, GID=108, home=/var/spool/postfix, shell=/usr/sbin/nologin, from=none
+2026-12-28T00:33:27.051176-05:00 host01 groupadd[16565]: group added to /etc/group: name=postdrop, GID=109
+2026-12-28T00:33:27.051851-05:00 host01 groupadd[16565]: group added to /etc/gshadow: name=postdrop
+2026-12-28T00:33:27.052633-05:00 host01 groupadd[16565]: new group: name=postdrop, GID=109
+2026-12-28T00:33:33.808173-05:00 host01 groupadd[16663]: group added to /etc/group: name=logcheck, GID=110
+2026-12-28T00:33:33.808666-05:00 host01 groupadd[16663]: group added to /etc/gshadow: name=logcheck
+2026-12-28T00:33:33.809675-05:00 host01 groupadd[16663]: new group: name=logcheck, GID=110
+2026-12-28T00:33:33.814813-05:00 host01 useradd[16670]: new user: name=logcheck, UID=106, GID=110, home=/var/lib/logcheck, shell=/usr/sbin/nologin, from=none
+2026-12-28T00:33:33.855858-05:00 host01 usermod[16687]: add 'logcheck' to group 'adm'
+2026-12-28T00:33:33.855887-05:00 host01 usermod[16687]: add 'logcheck' to shadow group 'adm'
+2026-12-28T00:33:33.867265-05:00 host01 chfn[16697]: changed user 'logcheck' information
+2026-12-28T00:33:33.991061-05:00 host01 sshd[28028]: Received SIGHUP; restarting.
+2026-12-28T00:33:33.999605-05:00 host01 sshd[28028]: Server listening on 0.0.0.0 port 22.

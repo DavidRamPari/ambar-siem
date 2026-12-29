@@ -5,6 +5,7 @@
  * alert (S4 repeats this through PostgreSQL). loggen is imported by relative path, as in
  * `test/samples/`, so the server's dependencies stay unchanged.
  */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Alert, NormalizedEvent, SourceType } from '@centinela/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -74,6 +75,17 @@ async function detect(small: boolean): Promise<Run> {
   return { result, sink, scenarioOf, nameOf, candidates: candidates.length };
 }
 
+const runs = new Map<boolean, Promise<Run>>();
+
+/** The run of a sample, which is made once: the default one takes half a minute. */
+function detected(small: boolean): Promise<Run> {
+  const known = runs.get(small);
+  if (known) return known;
+  const run = detect(small);
+  runs.set(small, run);
+  return run;
+}
+
 function alertsFor(run: Run, truth: ScenarioTruth, expected: string): Alert[] {
   const from = Date.parse(truth.start);
   const to = Date.parse(truth.end);
@@ -94,7 +106,7 @@ describe.each([
 ])('demo data: %s', (_label, small) => {
   let run: Run;
   beforeAll(async () => {
-    run = await detect(small);
+    run = await detected(small);
   });
 
   it('detects every ground-truth scenario with each expected rule', () => {
@@ -118,6 +130,29 @@ describe.each([
       .filter((alert) => run.sink.eventIds(alert.id).every((id) => run.scenarioOf.get(id) === null))
       .map((alert) => `${run.nameOf.get(alert.ruleId) ?? alert.ruleId} ${alert.firstSeen}`);
     expect(background).toEqual([]);
+  });
+});
+
+describe('demo data: what the documents say of it', () => {
+  // Both READMEs show how `npm run demo` ends, and docs/DETECTION.md says it in a table. The
+  // numbers were looked at by hand in two reviews; here they are held to what the demo raises
+  // (promises review). The demo of the command has the same attacks in the days before today.
+  it('raises as many alerts of each level as the documents say', async () => {
+    const alerts = (await detected(false)).sink.list();
+    const of = (level: Alert['level']) => alerts.filter((alert) => alert.level === level).length;
+    const levels = (['critical', 'high', 'medium', 'low', 'informational'] as const).map(
+      (level) => [level, of(level)] as const,
+    );
+    for (const readme of ['README.md', 'README.es.md']) {
+      const text = readFileSync(join(repoRoot, readme), 'utf8');
+      expect(text).toContain(`${alerts.length} alerts created`);
+      expect(text).toContain(
+        `alerts by level: ${levels.map(([level, count]) => `${level} ${count}`).join(', ')}`,
+      );
+    }
+    expect(readFileSync(join(repoRoot, 'docs/DETECTION.md'), 'utf8')).toContain(
+      `${alerts.length} alerts (${levels.map(([level, count]) => `${count} ${level}`).join(', ')})`,
+    );
   });
 });
 

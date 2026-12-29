@@ -1,0 +1,97 @@
+2026-12-28T00:23:27.123503-05:00 host01 sshd[30939]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=10.10.0.3  user=user13
+2026-12-28T00:23:28.747100-05:00 host01 sshd[30939]: Failed password for user13 from 10.10.0.3 port 34779 ssh2
+2026-12-28T00:23:30.578287-05:00 host01 sshd[30939]: Failed password for user13 from 10.10.0.3 port 34779 ssh2
+2026-12-28T00:23:32.223101-05:00 host01 sshd[30939]: Accepted password for user13 from 10.10.0.3 port 34779 ssh2
+2026-12-28T00:23:32.224409-05:00 host01 sshd[30939]: pam_unix(sshd:session): session opened for user user13(uid=30034) by user13(uid=0)
+2026-12-28T00:23:32.284495-05:00 host01 sshd[30960]: Received disconnect from 10.10.0.3 port 34779:11: disconnected by user
+2026-12-28T00:23:32.284607-05:00 host01 sshd[30960]: Disconnected from user user13 10.10.0.3 port 34779
+2026-12-28T00:23:32.285270-05:00 host01 sshd[30939]: pam_unix(sshd:session): session closed for user user13
+2026-12-28T00:23:32.461597-05:00 host01 sshd[30965]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=10.10.0.4  user=user22
+2026-12-28T00:23:33.769135-05:00 host01 sshd[30965]: Failed password for user22 from 10.10.0.4 port 58827 ssh2
+2026-12-28T00:23:33.899223-05:00 host01 sshd[30965]: Connection closed by authenticating user user22 10.10.0.4 port 58827 [preauth]
+2026-12-28T00:23:34.090108-05:00 host01 sshd[30970]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=10.10.0.4  user=user22
+2026-12-28T00:23:35.673428-05:00 host01 sshd[30970]: Failed password for user22 from 10.10.0.4 port 54937 ssh2
+2026-12-28T00:23:36.992830-05:00 host01 sshd[30970]: Connection closed by authenticating user user22 10.10.0.4 port 54937 [preauth]
+2026-12-28T00:23:37.185446-05:00 host01 sshd[30976]: Accepted password for user22 from 10.10.0.4 port 44007 ssh2
+2026-12-28T00:23:37.186428-05:00 host01 sshd[30976]: pam_unix(sshd:session): session opened for user user22(uid=30035) by user22(uid=0)
+2026-12-28T00:23:37.248961-05:00 host01 sshd[30987]: Received disconnect from 10.10.0.4 port 44007:11: disconnected by user
+2026-12-28T00:23:37.249143-05:00 host01 sshd[30987]: Disconnected from user user22 10.10.0.4 port 44007
+2026-12-28T00:23:37.249492-05:00 host01 sshd[30976]: pam_unix(sshd:session): session closed for user user22
+2026-12-28T00:23:42.409600-05:00 host01 sshd[31006]: Invalid user user23 from 10.10.0.5 port 52369
+2026-12-28T00:23:42.411551-05:00 host01 sshd[31006]: pam_unix(sshd:auth): check pass; user unknown
+2026-12-28T00:23:42.411579-05:00 host01 sshd[31006]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=10.10.0.5 
+2026-12-28T00:23:44.426555-05:00 host01 sshd[31006]: Failed password for invalid user user23 from 10.10.0.5 port 52369 ssh2
+2026-12-28T00:23:44.609733-05:00 host01 sshd[31006]: Connection closed by invalid user user23 10.10.0.5 port 52369 [preauth]
+2026-12-28T00:23:44.821185-05:00 host01 sshd[31012]: Accepted password for user13 from 10.10.0.5 port 54741 ssh2
+2026-12-28T00:23:44.822612-05:00 host01 sshd[31012]: pam_unix(sshd:session): session opened for user user13(uid=30034) by user13(uid=0)
+2026-12-28T00:23:44.880282-05:00 host01 sshd[31023]: Received disconnect from 10.10.0.5 port 54741:11: disconnected by user
+2026-12-28T00:23:44.880426-05:00 host01 sshd[31023]: Disconnected from user user13 10.10.0.5 port 54741
+2026-12-28T00:23:44.880976-05:00 host01 sshd[31012]: pam_unix(sshd:session): session closed for user user13
+2026-12-28T00:23:50.052367-05:00 host01 sshd[31043]: Accepted publickey for user11 from 10.10.0.3 port 35537 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000001
+2026-12-28T00:23:50.053419-05:00 host01 sshd[31043]: pam_unix(sshd:session): session opened for user user11(uid=30033) by user11(uid=0)
+2026-12-28T00:23:50.148926-05:00 host01 sudo: pam_unix(sudo:auth): authentication failure; logname=user11 uid=30033 euid=0 tty=/dev/pts/0 ruser=user11 rhost=  user=user11
+2026-12-28T00:23:51.627716-05:00 host01 sudo:   user11 : TTY=pts/0 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/sbin/nginx -t
+2026-12-28T00:23:51.628077-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user11(uid=30033)
+2026-12-28T00:23:51.634804-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:23:51.668498-05:00 host01 sudo:   user11 : TTY=pts/0 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/bin/tail -n 1 /var/log/syslog
+2026-12-28T00:23:51.668884-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user11(uid=30033)
+2026-12-28T00:23:51.670944-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:23:51.679418-05:00 host01 sudo:   user11 : TTY=pts/0 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+2026-12-28T00:23:51.679742-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user11(uid=30033)
+2026-12-28T00:23:51.681516-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:23:51.685542-05:00 host01 sudo:   user11 : TTY=pts/0 ; PWD=/home/user11 ; USER=root ; COMMAND=/usr/bin/ss -ltn
+2026-12-28T00:23:51.685867-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user11(uid=30033)
+2026-12-28T00:23:51.689900-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:23:51.690924-05:00 host01 sshd[31054]: Received disconnect from 10.10.0.3 port 35537:11: disconnected by user
+2026-12-28T00:23:51.691041-05:00 host01 sshd[31054]: Disconnected from user user11 10.10.0.3 port 35537
+2026-12-28T00:23:51.691614-05:00 host01 sshd[31043]: pam_unix(sshd:session): session closed for user user11
+2026-12-28T00:23:51.855215-05:00 host01 sshd[31076]: Accepted publickey for user11 from 10.10.0.3 port 58991 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000001
+2026-12-28T00:23:51.856470-05:00 host01 sshd[31076]: pam_unix(sshd:session): session opened for user user11(uid=30033) by user11(uid=0)
+2026-12-28T00:23:53.724267-05:00 host01 su[31088]: (to user13) user11 on pts/0
+2026-12-28T00:23:53.724689-05:00 host01 su[31088]: pam_unix(su-l:session): session opened for user user13(uid=30034) by user11(uid=30033)
+2026-12-28T00:23:55.712615-05:00 host01 su[31088]: pam_unix(su-l:session): session closed for user user13
+2026-12-28T00:23:55.713244-05:00 host01 sshd[31087]: Received disconnect from 10.10.0.3 port 58991:11: disconnected by user
+2026-12-28T00:23:55.713373-05:00 host01 sshd[31087]: Disconnected from user user11 10.10.0.3 port 58991
+2026-12-28T00:23:55.713731-05:00 host01 sshd[31076]: pam_unix(sshd:session): session closed for user user11
+2026-12-28T00:23:55.867775-05:00 host01 sshd[31104]: Accepted publickey for user11 from 10.10.0.3 port 36947 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000001
+2026-12-28T00:23:55.869058-05:00 host01 sshd[31104]: pam_unix(sshd:session): session opened for user user11(uid=30033) by user11(uid=0)
+2026-12-28T00:23:57.746619-05:00 host01 su: pam_unix(su-l:auth): authentication failure; logname=user11 uid=30033 euid=0 tty=/dev/pts/0 ruser=user11 rhost=  user=user22
+2026-12-28T00:23:59.545731-05:00 host01 su[31116]: FAILED SU (to user22) user11 on pts/0
+2026-12-28T00:24:00.546754-05:00 host01 sshd[31115]: Received disconnect from 10.10.0.3 port 36947:11: disconnected by user
+2026-12-28T00:24:00.546877-05:00 host01 sshd[31115]: Disconnected from user user11 10.10.0.3 port 36947
+2026-12-28T00:24:00.547337-05:00 host01 sshd[31104]: pam_unix(sshd:session): session closed for user user11
+2026-12-28T00:24:00.937448-05:00 host01 sshd[31124]: Accepted password for user22 from 10.10.0.4 port 57873 ssh2
+2026-12-28T00:24:00.938531-05:00 host01 sshd[31124]: pam_unix(sshd:session): session opened for user user22(uid=30035) by user22(uid=0)
+2026-12-28T00:24:04.804586-05:00 host01 passwd[31136]: pam_unix(passwd:chauthtok): password changed for user22
+2026-12-28T00:24:04.805853-05:00 host01 sshd[31135]: Received disconnect from 10.10.0.4 port 57873:11: disconnected by user
+2026-12-28T00:24:04.805984-05:00 host01 sshd[31135]: Disconnected from user user22 10.10.0.4 port 57873
+2026-12-28T00:24:04.806329-05:00 host01 sshd[31124]: pam_unix(sshd:session): session closed for user user22
+2026-12-28T00:25:01.819503-05:00 host01 CRON[31172]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T00:25:01.992789-05:00 host01 sshd[31177]: Accepted publickey for user14 from 10.10.0.6 port 52531 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000002
+2026-12-28T00:25:01.993711-05:00 host01 sshd[31177]: pam_unix(sshd:session): session opened for user user14(uid=30036) by user14(uid=0)
+2026-12-28T00:25:02.058460-05:00 host01 sudo:   user14 : PWD=/home/user14 ; USER=root ; COMMAND=/usr/bin/rsync --server --sender -logDtpre.iLsfxCIvu . /etc/nginx/
+2026-12-28T00:25:02.058728-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user14(uid=30036)
+2026-12-28T00:25:02.065357-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:25:02.065977-05:00 host01 sshd[31188]: Received disconnect from 10.10.0.6 port 52531:11: disconnected by user
+2026-12-28T00:25:02.066083-05:00 host01 sshd[31188]: Disconnected from user user14 10.10.0.6 port 52531
+2026-12-28T00:25:02.066494-05:00 host01 sshd[31177]: pam_unix(sshd:session): session closed for user user14
+2026-12-28T00:25:02.241540-05:00 host01 sshd[31194]: Accepted publickey for user14 from 10.10.0.6 port 51213 ssh2: ED25519 SHA256:fingerprint00000000000000000000000000000002
+2026-12-28T00:25:02.242487-05:00 host01 sshd[31194]: pam_unix(sshd:session): session opened for user user14(uid=30036) by user14(uid=0)
+2026-12-28T00:25:02.303599-05:00 host01 sudo:   user14 : PWD=/home/user14 ; USER=root ; COMMAND=/usr/bin/rsync --server --sender -logDtpre.iLsfxCIvu . /etc/apache2/
+2026-12-28T00:25:02.303867-05:00 host01 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by user14(uid=30036)
+2026-12-28T00:25:02.321284-05:00 host01 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-28T00:25:02.322035-05:00 host01 sshd[31205]: Received disconnect from 10.10.0.6 port 51213:11: disconnected by user
+2026-12-28T00:25:02.322150-05:00 host01 sshd[31205]: Disconnected from user user14 10.10.0.6 port 51213
+2026-12-28T00:25:02.322525-05:00 host01 sshd[31194]: pam_unix(sshd:session): session closed for user user14
+2026-12-28T00:25:02.345028-05:00 host01 CRON[31172]: pam_unix(cron:session): session closed for user root
+2026-12-28T00:25:47.469152-05:00 host01 sshd[31640]: Connection closed by 10.10.0.7 port 52242
+2026-12-28T00:25:53.713207-05:00 host01 sshd[31651]: error: Protocol major versions differ: 2 vs. 1
+2026-12-28T00:25:53.713236-05:00 host01 sshd[31652]: error: Protocol major versions differ: 2 vs. 1
+2026-12-28T00:25:53.713260-05:00 host01 sshd[31652]: banner exchange: Connection from 10.10.0.7 port 52256: could not read protocol version
+2026-12-28T00:25:53.713471-05:00 host01 sshd[31651]: banner exchange: Connection from 10.10.0.7 port 52248: could not read protocol version
+2026-12-28T00:25:54.034592-05:00 host01 sshd[31658]: Unable to negotiate with 10.10.0.7 port 52260: no matching host key type found. Their offer: ssh-dss [preauth]
+2026-12-28T00:25:54.298836-05:00 host01 sshd[31676]: Unable to negotiate with 10.10.0.7 port 53292: no matching host key type found. Their offer: ssh-rsa [preauth]
+2026-12-28T00:25:54.770038-05:00 host01 sshd[31688]: Connection closed by 10.10.0.7 port 53304 [preauth]
+2026-12-28T00:25:54.933789-05:00 host01 sshd[31715]: Unable to negotiate with 10.10.0.7 port 53318: no matching host key type found. Their offer: ecdsa-sha2-nistp384 [preauth]
+2026-12-28T00:25:55.190094-05:00 host01 sshd[31723]: Unable to negotiate with 10.10.0.7 port 53322: no matching host key type found. Their offer: ecdsa-sha2-nistp521 [preauth]
+2026-12-28T00:25:55.372941-05:00 host01 sshd[31732]: Connection closed by 10.10.0.7 port 53338 [preauth]
