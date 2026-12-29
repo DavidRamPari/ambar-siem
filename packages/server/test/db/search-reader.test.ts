@@ -95,30 +95,31 @@ describe('what searches read through', () => {
   });
 
   it('runs a few at the same moment, and the others in the order they came', async () => {
-    const limits = { ms: 30_000, atOnce: 2, waiting: 3 };
-    const reader = statementsOf(createSearches(db.pool, limits)());
-    const ended: string[] = [];
+    const run = createSearches(db.pool, { ms: 30_000, atOnce: 2, waiting: 3 })();
+    // Which one ends first is up to the machine. In which order they begin is not.
+    const begun: string[] = [];
     let most = 0;
-    const search = async (name: string) => {
-      const { rows } = await reader.query<{ n: number }>(
-        `SELECT pg_sleep(0.05), '${name}' AS turn, (SELECT count(*)::int FROM pg_stat_activity
-           WHERE state = 'active' AND query LIKE '%AS turn%') AS n`,
-      );
-      most = Math.max(most, rows[0]?.n ?? 0);
-      ended.push(name);
-    };
+    const search = (name: string) =>
+      run(async (reader) => {
+        begun.push(name);
+        const { rows } = await reader.query<{ n: number }>(
+          `SELECT pg_sleep(0.05), '${name}' AS turn, (SELECT count(*)::int FROM pg_stat_activity
+             WHERE state = 'active' AND query LIKE '%AS turn%') AS n`,
+        );
+        most = Math.max(most, rows[0]?.n ?? 0);
+      });
     const five = ['a', 'b', 'c', 'd', 'e'].map(search);
     // Two run and three wait, so there is no room for this one.
     await expect(search('f')).rejects.toThrow(TooManySearches);
+    expect(begun).toEqual(['a', 'b']);
     await Promise.all(five);
     expect(most).toBeLessThanOrEqual(2);
-    expect(ended.slice(0, 2).sort()).toEqual(['a', 'b']);
-    expect(ended.slice(2, 4).sort()).toEqual(['c', 'd']);
-    expect(ended[4]).toBe('e');
+    expect(begun).toEqual(['a', 'b', 'c', 'd', 'e']);
     // Everyone gave their place back, also after a failure.
-    await expect(reader.query('SELECT nothing_here')).rejects.toMatchObject({ code: '42703' });
+    const wrong = run((reader) => reader.query('SELECT nothing_here'));
+    await expect(wrong).rejects.toMatchObject({ code: '42703' });
     await Promise.all(['g', 'h', 'i', 'j', 'k'].map(search));
-    expect(ended).toHaveLength(10);
+    expect(begun).toHaveLength(10);
   });
 
   it('stops a statement that nobody waits for any more, and no other', async () => {
