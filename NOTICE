@@ -66,5 +66,5 @@ Other third-party material in this repository:
   packages/server/test/parsers/recorded/mikrotik-refused.log
   Lines of a firewall and of two routers, from the tests of CrowdSec's hub
   (https://github.com/crowdsecurity/hub), Copyright (c) 2025 CrowdSecurity,
-  under the MIT License, whose text is above. The second file was changed: its
-  public addresses and its hardware addresses were replaced.
+  under the MIT License, whose text is above. They were changed: addresses,
+  hardware addresses and the names of accounts were replaced.
