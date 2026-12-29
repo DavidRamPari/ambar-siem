@@ -80,7 +80,7 @@ describe('a file in pieces', () => {
       `${before}${names.join(separator)}\r\n${records
         .map((record) =>
           names
-            .map((name) => (/AuditData/.test(name) ? quoted(JSON.stringify(record)) : 'x'))
+            .map((name) => (/AuditData/i.test(name) ? quoted(JSON.stringify(record)) : 'x'))
             .join(separator),
         )
         .join('\r\n')}`;
@@ -89,6 +89,9 @@ describe('a file in pieces', () => {
       `\uFEFF${table(';', ['RecordId', 'AuditData'])}\r\n`,
       // What PowerShell writes, with every name between quotes.
       table(',', ['"UserIds"', '"AuditData"'], '#TYPE Selected.Deserialized\r\n'),
+      // What is written for Excel says what divides it, and some write the names in small letters.
+      table(';', ['RecordId', 'AuditData'], 'sep=;\r\n'),
+      `\uFEFF${table('\t', ['recordid', 'auditdata', 'operation'], '"sep=\t"\n')}`,
     ]) {
       const pieces = await all(new Blob([file]), 1_000);
       const lines = pieces
