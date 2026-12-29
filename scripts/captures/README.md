@@ -30,6 +30,8 @@ One of the captures of Windows is recorded: `windows-openssh.ndjson` has what th
 
 Two more files of a Windows are in `packages/server/test/parsers/recorded/`, and somebody else recorded them: `windows-openssh-tried.ndjson` and `windows-openssh-tried-security.ndjson`, what the log of OpenSSH and the Security log of a Windows Server wrote on 20 and 21 May 2021 while it was given ten wrong passwords by SSH, for an account that is not there and for one that is (S83). They are four of the event logs of [EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack) (`TA0006-Credential Access/T1110.xxx-Brut force/`), which its author gives with CC0 1.0, as the reader of the Ingest page writes them, and after the sanitizer.
 
+Four more are from the same collection (S85): what a domain controller wrote on 2 December 2021 of two attacks by Kerberos, `windows-kerberos-one-account.ndjson` (54 passwords for one account) and `windows-kerberos-many-accounts.ndjson` (one password for 51 names), what a server wrote on 12 July 2020 of an account that was put in three local groups, `windows-local-groups.ndjson`, and what another wrote on 23 October 2021 of a Remote Desktop that let nobody in, `windows-remote-desktop-refused.ndjson`.
+
 ## Record a capture with Fluent Bit
 
 Use a test machine, never one with real users' data.

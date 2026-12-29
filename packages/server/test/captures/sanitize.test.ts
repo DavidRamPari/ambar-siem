@@ -186,6 +186,15 @@ describe('capture sanitizer', () => {
     expect(jea).toContain('WinRM Virtual Users');
   });
 
+  it('does not take the S of a SID for a user who is called so (S85)', () => {
+    const line = JSON.stringify({
+      EventData: { TargetUserName: 's', TargetSid: 'S-1-0-0', SubjectUserSid: 'S-1-5-18' },
+    });
+    expect(sanitizeLines([line]).lines).toEqual([
+      '{"EventData":{"TargetUserName":"user01","TargetSid":"S-1-0-0","SubjectUserSid":"S-1-5-18"}}',
+    ]);
+  });
+
   it('keeps what OpenSSH calls an account that a Windows does not have (S83)', () => {
     const line = JSON.stringify({ EventData: { TargetUserName: 'NOUSER', Status: '0xc000006d' } });
     expect(sanitizeLines([line]).lines).toEqual([line]);
