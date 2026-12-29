@@ -85,6 +85,9 @@ export const SEEN = [
   ['centinela-m365-signin-failure', TENANT, 'm365_audit'],
   // Two programs of Windows that write a script and a program where they should not.
   ['centinela-win-lolbin-file-drop', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-threat-indicator-connection', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-threat-indicator-domain', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-threat-indicator-file', SIGMAHQ_SAMPLES, 'windows_event'],
   ['centinela-win-logon-success', WINDOWS_SSH, 'windows_event'],
   // Five wrong passwords for an account that is not there, and five for one that is.
   ['centinela-win-logon-failure', WINDOWS_TRIED, 'windows_event'],
