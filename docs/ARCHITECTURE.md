@@ -853,7 +853,7 @@ Reference semantics: the Sigma specification (https://github.com/SigmaHQ/sigma-s
 
 ### 5.1 Loading
 
-- One YAML document per file (`yaml` package, `uniqueKeys: true`); multi-document files are unsupported.
+- One YAML document per file (`yaml` package); multi-document files are unsupported. A key that a map has twice is an error. Each key is looked up once (`rules/yaml.ts`): a rule of the dashboard can be one map of 15,000 keys, and comparing each one with the others took three seconds each time that it was read.
 - YAML 1.2, but for one thing: a number that is written with zeros in front is the text that was written (S57, `rules/yaml.ts`). `00123456` is part of a name, and the version of YAML that pySigma reads keeps it too.
 - Required: `title`, `id` (UUID), `logsource` (not for correlations), `detection` with `condition` (or `correlation`).
 - Skip `status: deprecated` and `status: unsupported`.

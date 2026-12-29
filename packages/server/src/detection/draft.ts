@@ -8,7 +8,7 @@ import { isMap, isScalar, isSeq, parseDocument, type Pair, type YAMLMap } from '
 import { fieldsFor } from './check.js';
 import { asciiLower } from './event-view.js';
 import type { RuleRecord, RuleSet } from './rules/ruleset.js';
-import { RULE_YAML } from './rules/yaml.js';
+import { RULE_YAML, repeatedKeys } from './rules/yaml.js';
 import { writeLiteral } from './sigma/pattern.js';
 
 export interface DraftOptions {
@@ -199,7 +199,7 @@ export function draftFromRule(
   { meta, source }: RuleRecord,
   { id, author, today, language }: DraftOptions,
 ): string | null {
-  const document = parseDocument(source, RULE_YAML);
+  const document = repeatedKeys(parseDocument(source, RULE_YAML));
   if (document.errors.length > 0 || !isMap(document.contents)) return null;
   const map = document.contents as YAMLMap;
   const sigmahq = meta.origin === 'sigmahq';
