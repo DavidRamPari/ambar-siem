@@ -90,6 +90,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S80 | The logs that one already has, beside the live ones | S12, S72, S73 | done (PR #135) |
 | S81 | What takes the square of its length | S27, S73, S74 | done (PR #136) |
 | S82 | An account for each connection | S28, S55 | done (PR #137) |
+| S86 | The answer to a delivery that is not read to its end | S69 | done (PR #140) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2272,3 +2273,21 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - After as many connections as a delivery can bring, a new account is still noted.
 
 **Not in S82.** The rule of SigmaHQ that most of that noise comes from.
+
+## S86 — The answer to a delivery that is not read to its end
+
+**Depends on.** S69, which reads a long delivery as far as it can ([decisions/S86.md](decisions/S86.md)).
+
+**Owns.** `allSent` in `packages/server/src/ingest/read-text.ts`, and `docs/decisions/S86.md`.
+
+**Goal.** Whoever sends a delivery that is too long has their answer, and does not send it again.
+
+**Build.**
+
+1. The answer goes once all of the request has come.
+
+**Acceptance.**
+
+- With the line of a delivery stored and the rest of it still to come, there is no answer yet, and when it has come there is one.
+
+**Not in S86.** The answers that refuse a request before it is read.
