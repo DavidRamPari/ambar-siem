@@ -7,6 +7,8 @@
  * `example.org` and `example.onmicrosoft.com` for domains).
  */
 import { readFileSync } from 'node:fs';
+import { normalizedEventSchema, type NormalizedEvent } from '@centinela/shared';
+import { m365AuditParser } from '../../src/parsers/m365/index.js';
 
 export const TENANT_ID = '00000000-0000-4000-8000-00000000aaaa';
 export const CLIENT_ID = '00000000-0000-4000-8000-00000000bbbb';
@@ -14,17 +16,26 @@ export const DOMAINS = ['example.org', 'example.onmicrosoft.com'];
 
 export type AuditRecordJson = Record<string, unknown>;
 
+const recordsOf = (file: string): AuditRecordJson[] =>
+  readFileSync(new URL(file, import.meta.url), 'utf8')
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line) as AuditRecordJson);
+
 /**
  * The records of `m365-recorded.ndjson`, in the order they happened: what Microsoft sent
  * about one account that signs in with a second factor, reads and sends mail, and about
  * the tenant's own setup.
  */
-export function recordedRecords(): AuditRecordJson[] {
-  return readFileSync(new URL('./m365-recorded.ndjson', import.meta.url), 'utf8')
-    .trimEnd()
-    .split('\n')
-    .map((line) => JSON.parse(line) as AuditRecordJson);
-}
+export const recordedRecords = (): AuditRecordJson[] => recordsOf('./m365-recorded.ndjson');
+
+/**
+ * The records of `m365-attacks.ndjson` (S88): what Microsoft sent about four tenants of Splunk's
+ * laboratory while its team attacked them, between 2020 and 2024. The passwords of one account
+ * are guessed until one is right, and one password is tried with many accounts; somebody turns
+ * a second factor off, gives an account four roles, and has mail sent on to another address.
+ */
+export const attackRecords = (): AuditRecordJson[] => recordsOf('./m365-attacks.ndjson');
 
 let sequence = 0;
 
@@ -184,4 +195,24 @@ export function forwardingRule(at: Date, user: string, to: string, operation = '
 /** The connector's envelope around a record (the parser's input). */
 export function envelope(record: AuditRecordJson, domains: readonly string[] = DOMAINS): string {
   return JSON.stringify({ m365: record, domains });
+}
+
+const RECEIVED_AT = new Date('2026-12-16T12:00:00Z');
+
+/** Those records as the parser reads them, each checked as the pipeline checks an event. */
+export function events(records: readonly AuditRecordJson[]): NormalizedEvent[] {
+  return records.map((record, i) => {
+    const parsed = m365AuditParser.parse(envelope(record), {
+      source: 'm365_audit',
+      host: 'm365-andes',
+      receivedAt: RECEIVED_AT,
+      timezone: 'America/Lima',
+    });
+    if (!parsed.ok) throw new Error(`record ${i} rejected: ${parsed.reason}`);
+    return normalizedEventSchema.parse({
+      ...parsed.event,
+      id: `01930f6e-8a4b-7c2d-9e1f-${i.toString(16).padStart(12, '0')}`,
+      ingestedAt: RECEIVED_AT.toISOString(),
+    });
+  });
 }

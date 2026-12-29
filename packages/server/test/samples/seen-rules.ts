@@ -38,6 +38,15 @@ export const KERBEROS_MANY = 'windows-kerberos-many-accounts.ndjson';
 export const LOCAL_GROUPS = 'windows-local-groups.ndjson';
 export const REMOTE_DESKTOP = 'windows-remote-desktop-refused.ndjson';
 
+/**
+ * What tenants of Microsoft 365 wrote while Splunk's team attacked them for the tests of its own
+ * rules, and lines of a FortiGate and of two MikroTik that CrowdSec has in the tests of its own
+ * (S88). `NOTICE` says whose they are and what was changed in them.
+ */
+export const TENANTS_ATTACKED = 'm365-attacks.ndjson';
+export const FORTIGATE_VPN = 'fortigate-vpn-refused.log';
+export const MIKROTIK = 'mikrotik-refused.log';
+
 export const WEB_SERVERS = [
   ['nginx-1.24', 'nginx_access'],
   ['apache-2.4', 'apache_access'],
@@ -91,4 +100,14 @@ export const SEEN = [
   ['centinela-win-password-spraying', KERBEROS_MANY, 'windows_event'],
   ['centinela-win-local-admin-group-member-added', LOCAL_GROUPS, 'windows_event'],
   ['centinela-win-logon-failure-remote', REMOTE_DESKTOP, 'windows_event'],
+  ['centinela-m365-password-failure', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-bruteforce', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-bruteforce-success', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-password-spraying', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-mfa-removed', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-admin-role-granted', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-m365-mail-forwarding-external', TENANTS_ATTACKED, 'm365_audit'],
+  ['centinela-fortigate-vpn-login-failure', FORTIGATE_VPN, 'fortigate'],
+  ['centinela-vpn-password-spraying', FORTIGATE_VPN, 'fortigate'],
+  ['centinela-mikrotik-admin-login-failure', MIKROTIK, 'mikrotik'],
 ] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;

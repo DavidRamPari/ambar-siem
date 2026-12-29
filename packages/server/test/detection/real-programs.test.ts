@@ -9,8 +9,8 @@
  * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17), for the events
  * that SigmaHQ recorded from a Windows for the samples of its rules, for the ones that a Windows
  * Server 2025 of the lab sent (S82), and for the ones that somebody else recorded and published
- * of a Windows that was given wrong passwords by SSH (S83) and of a domain that was attacked
- * (S85), which are read too.
+ * of a Windows that was given wrong passwords by SSH (S83), of a domain that was attacked (S85)
+ * and of tenants of Microsoft 365, a FortiGate and two MikroTik (S88), which are read too.
  * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`
  * (`test/samples/seen-rules.ts`), which `test/proof.test.ts` holds it to.
  */
@@ -25,16 +25,19 @@ import { createIndicatorMatcher } from '../../src/indicators/matcher.js';
 import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
-import { envelope, recordedRecords } from '../connectors/m365-records.js';
+import { attackRecords, envelope, recordedRecords } from '../connectors/m365-records.js';
 import {
   AUTH,
+  FORTIGATE_VPN,
   KERBEROS_MANY,
   KERBEROS_ONE,
   LOCAL_GROUPS,
+  MIKROTIK,
   REMOTE_DESKTOP,
   SEEN,
   SIGMAHQ_SAMPLES,
   TENANT,
+  TENANTS_ATTACKED,
   WEB_SERVERS,
   WINDOWS_SSH,
   WINDOWS_TRIED,
@@ -46,18 +49,27 @@ const RULES_DIR = join(repoRoot, 'rules');
 /** Ámbar got them some minutes after they were written. */
 const RECEIVED_AT = new Date('2026-12-28T06:00:00Z');
 
+/** The lines of a file, as whoever sends them has them. */
+function linesOf(file: string): string[] {
+  switch (file) {
+    case TENANT:
+      return recordedRecords().map((record) => envelope(record));
+    case TENANTS_ATTACKED:
+      return attackRecords().map((record) => envelope(record));
+    case SIGMAHQ_SAMPLES:
+      return readRegressionSamples(RULES_DIR).map((sample) => JSON.stringify(sample.object));
+    default: {
+      const path = file === WINDOWS_SSH ? join(repoRoot, file) : join(RECORDED, file);
+      return readFileSync(path, 'utf8').trimEnd().split('\n');
+    }
+  }
+}
+
 /** A file as `npm run ingest` takes it: every line an event, in the order of their times. */
 function eventsOf(file: string, source: SourceType): NormalizedEvent[] {
   const parser = createParserRegistry().get(source);
   if (!parser) throw new Error(`no parser for ${source}`);
-  const lines =
-    file === TENANT
-      ? recordedRecords().map((record) => envelope(record))
-      : file === SIGMAHQ_SAMPLES
-        ? readRegressionSamples(RULES_DIR).map((sample) => JSON.stringify(sample.object))
-        : readFileSync(file === WINDOWS_SSH ? join(repoRoot, file) : join(RECORDED, file), 'utf8')
-            .trimEnd()
-            .split('\n');
+  const lines = linesOf(file);
   const events = lines.map((line, i) => {
     const parsed = parser.parse(line, {
       source,
@@ -371,6 +383,100 @@ describe('a domain that somebody attacks', () => {
       'windows_logon 10.10.0.3',
     ]);
     expect((await raisedBy(REMOTE_DESKTOP, 'windows_event')).alerts).toEqual([]);
+  });
+});
+
+// S88. The tenant of the lab has one account, and nobody has attacked it.
+describe('tenants of Microsoft 365 that somebody attacks', () => {
+  const attacked = () => raisedBy(TENANTS_ATTACKED, 'm365_audit');
+
+  it('raise these alerts and no other', async () => {
+    expect((await attacked()).alerts).toEqual([
+      'high centinela-m365-admin-role-granted',
+      'high centinela-m365-admin-role-granted',
+      'high centinela-m365-bruteforce',
+      'high centinela-m365-bruteforce-success',
+      'high centinela-m365-mail-forwarding-external',
+      'high centinela-m365-mail-forwarding-external',
+      'high centinela-m365-mail-forwarding-external',
+      'high centinela-m365-mfa-removed',
+      'high centinela-m365-password-spraying',
+      'high microsoft365_disabling_mfa',
+    ]);
+  });
+
+  // Eight wrong ones and the right one, and four minutes later nine and the right one again.
+  it('seventeen wrong passwords of one account in seven minutes are a brute force that got in', async () => {
+    const all = await attacked();
+    const [alert] = all.of('centinela-m365-bruteforce');
+    expect(alert?.entities).toMatchObject({
+      users: ['user01@example.onmicrosoft.com'],
+      ips: ['203.0.113.1'],
+    });
+    const [inside] = all.of('centinela-m365-bruteforce-success');
+    expect(inside?.entities.users).toEqual(['user01@example.onmicrosoft.com']);
+    expect(inside?.lastSeen).toBe('2020-12-15T19:00:00.000Z');
+  });
+
+  it('one password for twenty-eight accounts in seven seconds is a spraying', async () => {
+    const tried = eventsOf(TENANTS_ATTACKED, 'm365_audit').filter(
+      ({ srcIp }) => srcIp === '203.0.113.3',
+    );
+    expect(new Set(tried.map(({ user }) => user)).size).toBe(28);
+    expect(tried.every(({ outcome }) => outcome === 'failure')).toBe(true);
+    const seconds = tried.map(({ ts }) => Date.parse(ts) / 1000);
+    expect(Math.max(...seconds) - Math.min(...seconds)).toBe(7);
+    const [alert] = (await attacked()).of('centinela-m365-password-spraying');
+    expect(alert?.entities.ips).toEqual(['203.0.113.3']);
+  });
+
+  // Exchange writes the name of what was asked as whoever asked it typed it: `set-InboxRule`.
+  it('mail sent on is told when it leaves the organization, and not when it stays', async () => {
+    const forwards = eventsOf(TENANTS_ATTACKED, 'm365_audit').filter(
+      ({ fields }) => fields['m365.forward_external'] !== undefined,
+    );
+    expect(
+      forwards.map(({ fields }) => `${fields['Operation']} ${fields['m365.forward_external']}`),
+    ).toEqual([
+      'Set-Mailbox false',
+      'New-InboxRule true',
+      'New-InboxRule true',
+      'set-InboxRule true',
+      'New-InboxRule true',
+    ]);
+    const alerts = (await attacked()).of('centinela-m365-mail-forwarding-external');
+    expect(alerts.reduce((sum, { count }) => sum + count, 0)).toBe(4);
+  });
+});
+
+// S88. Nobody here has had a FortiGate or a MikroTik.
+describe('a FortiGate and a MikroTik that refuse whoever tries', () => {
+  // It writes `N/A` for a name that it does not have, which is no name: five of the nine have one.
+  it('nine names in fourteen seconds in the VPN of a FortiGate are a spraying', async () => {
+    const all = await raisedBy(FORTIGATE_VPN, 'fortigate');
+    expect(all.alerts).toEqual(['high centinela-vpn-password-spraying']);
+    const [alert] = all.of('centinela-vpn-password-spraying');
+    expect(alert?.entities.users).toEqual([
+      'sapservicecq1',
+      'gxdadmin',
+      'ithomas',
+      'Veeam2021',
+      'andrew',
+    ]);
+  });
+
+  it('a MikroTik says who was refused and what its firewall wrote down', async () => {
+    const events = eventsOf(MIKROTIK, 'mikrotik');
+    expect(events.map(({ action, srcIp }) => `${action} ${srcIp}`)).toEqual([
+      'firewall_traffic 203.0.113.1',
+      'firewall_traffic 203.0.113.3',
+      'admin_login 10.127.0.35',
+      'firewall_traffic 2001:db8:1234::1',
+      'firewall_traffic 2001:db8:1234::1',
+      'firewall_traffic 192.0.2.1',
+      'firewall_traffic 192.0.2.1',
+    ]);
+    expect((await raisedBy(MIKROTIK, 'mikrotik')).alerts).toEqual([]);
   });
 });
 

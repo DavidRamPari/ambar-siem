@@ -54,3 +54,17 @@ Other third-party material in this repository:
   Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono by the Braille
   Institute, under the SIL Open Font License 1.1. The license text is next to
   the font files.
+
+- packages/server/test/connectors/m365-attacks.ndjson
+  Audit records of attacks on tenants of Microsoft 365, from Splunk's
+  attack_data (https://github.com/splunk/attack_data), Copyright 2023 Splunk
+  Inc., under the Apache License, Version 2.0. The license text is next to the
+  file, in m365-attacks.LICENSE.txt. They were changed: 64 records of five of
+  its files were taken, and every name, domain, address and id was replaced.
+
+- packages/server/test/parsers/recorded/fortigate-vpn-refused.log
+  packages/server/test/parsers/recorded/mikrotik-refused.log
+  Lines of a firewall and of two routers, from the tests of CrowdSec's hub
+  (https://github.com/crowdsecurity/hub), Copyright (c) 2025 CrowdSecurity,
+  under the MIT License, whose text is above. The second file was changed: its
+  public addresses and its hardware addresses were replaced.

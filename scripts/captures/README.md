@@ -32,6 +32,8 @@ Two more files of a Windows are in `packages/server/test/parsers/recorded/`, and
 
 Four more are from the same collection (S85): what a domain controller wrote on 2 December 2021 of two attacks by Kerberos, `windows-kerberos-one-account.ndjson` (54 passwords for one account) and `windows-kerberos-many-accounts.ndjson` (one password for 51 names), what a server wrote on 12 July 2020 of an account that was put in three local groups, `windows-local-groups.ndjson`, and what another wrote on 23 October 2021 of a Remote Desktop that let nobody in, `windows-remote-desktop-refused.ndjson`.
 
+Three are not of a Windows (S88). `packages/server/test/connectors/m365-attacks.ndjson` has 64 audit records of four tenants of Microsoft 365 that Splunk's team attacked between 2020 and 2024 for the tests of its own rules ([attack_data](https://github.com/splunk/attack_data), Apache 2.0): 17 wrong passwords of one account and the right one, one password for 28 accounts, a second factor that is turned off, four roles given, and mail sent on, inside and out. `fortigate-vpn-refused.log` and `mikrotik-refused.log`, in `packages/server/test/parsers/recorded/`, are from the tests of [CrowdSec's hub](https://github.com/crowdsecurity/hub) (MIT): nine names tried in the VPN of a FortiGate, and what two routers write of who was refused and of their firewall. [NOTICE](../../NOTICE) says what was changed in them. The sanitizer does not know an audit record, so names, domains, addresses and ids were replaced by a script, each by the same everywhere, and what was left was read value by value.
+
 ## Record a capture with Fluent Bit
 
 Use a test machine, never one with real users' data.
