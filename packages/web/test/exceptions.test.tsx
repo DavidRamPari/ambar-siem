@@ -404,6 +404,31 @@ describe('what can be asked for', () => {
     });
   });
 
+  it('of an account that Windows makes for each session is what stays in the next one', () => {
+    const of = (field: string, value: string) => draftOf({ field, value, known: 'user' });
+    expect(of('user.name', 'sshd_4148')).toEqual({
+      field: 'user.name',
+      kind: 'starts',
+      value: 'sshd_',
+    });
+    expect(of('User', 'VIRTUAL USERS\\sshd_4148')).toEqual({
+      field: 'User',
+      kind: 'starts',
+      value: 'VIRTUAL USERS\\sshd_',
+    });
+    expect(of('user.name', 'WinRM VA_3_ANDES_maria')).toEqual({
+      field: 'user.name',
+      kind: 'ends',
+      value: '_ANDES_maria',
+    });
+    expect(of('user.name', 'sshd')).toEqual({ field: 'user.name', kind: 'is', value: 'sshd' });
+    expect(draftOf({ field: 'TaskName', value: 'sshd_4148', known: 'service' })).toEqual({
+      field: 'TaskName',
+      kind: 'is',
+      value: 'sshd_4148',
+    });
+  });
+
   it('is a network only when the value is an address', () => {
     expect(kindsFor('10.0.0.9')).toContain('network');
     expect(kindsFor('web-01')).not.toContain('network');

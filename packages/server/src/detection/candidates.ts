@@ -3,15 +3,22 @@
  *
  * - correlations: `ruleId|groupKey`;
  * - single-event rules: `ruleId|host|entity`, where the entity is the first present of
- *   `source.ip`, `user.name` and `Image`, otherwise empty. For the rules about threat
- *   indicators it is what the list has (S27): the same address is one alert, whoever asked.
+ *   `source.ip`, `user.name` and `Image`, otherwise empty. An account that Windows makes for one
+ *   session goes without the number of the session (S82), or each one would be another alert. For
+ *   the rules about threat indicators it is what the list has (S27): the same address is one
+ *   alert, whoever asked.
  *
  * A key that is too long for the index of the table has the digest of the whole (`dedupKeyOf`).
  *
  * Suppression (folding a candidate into an open alert with the same key) is the sink's job.
  */
 import { createHash } from 'node:crypto';
-import { THREAT_FIELDS, THREAT_INDICATOR_CATEGORY, type NormalizedEvent } from '@centinela/shared';
+import {
+  sessionAccount,
+  THREAT_FIELDS,
+  THREAT_INDICATOR_CATEGORY,
+  type NormalizedEvent,
+} from '@centinela/shared';
 import { networkOf } from '../context/addresses.js';
 import { normalizeIp, truncate } from '../parsers/common.js';
 import type { AlertCandidate } from '../pipeline/types.js';
@@ -109,6 +116,12 @@ export function entitiesOf(events: readonly EventRef[]): AlertCandidate['entitie
   return entities;
 }
 
+/** Whom the alerts of a rule are gathered by: the same in all the sessions of an account. */
+function gatheredBy(field: string, value: string): string {
+  const session = field === 'user.name' ? sessionAccount(value) : undefined;
+  return session === undefined ? value : `${session.before}#${session.after}`;
+}
+
 export function sigmaCandidate(
   rule: CompiledSigmaRule,
   event: NormalizedEvent,
@@ -120,7 +133,7 @@ export function sigmaCandidate(
   for (const field of aboutIndicators ? [THREAT_FIELDS.value] : DEDUP_ENTITY_FIELDS) {
     const value = view.text(field);
     if (value !== undefined) {
-      entity = value;
+      entity = gatheredBy(field, value);
       break;
     }
   }
