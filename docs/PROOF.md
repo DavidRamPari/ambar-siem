@@ -125,13 +125,13 @@ These are said in the documents as what they are. A sentence comes back to the t
 - **How many events of Sysmon a second Fluent Bit reads on a Windows.** “some 700” is worked out from its limit, which is in bytes. [SECURITY](SECURITY.md#hosts-and-their-fluent-bit-configuration) and the README say that nobody has measured it.
 - **An organization.** “none uses it yet”, says the README, and “nobody from outside has reviewed its security”.
 - **Safari itself**, which the README says too.
-- **50 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
+- **44 of the 77 rules of Ámbar with what their program or device writes.** The table below says which.
 
 ## The rules of Ámbar, and who has seen them fire
 
 Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 77: has it fired with a line that the program itself wrote?
 
-**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, those of a Windows Server 2025 while an administrator came in by SSH twice (S82), and those that somebody else recorded of a Windows that was given wrong passwords by SSH (S83). **no** has only been tried with lines that we wrote.
+**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, those of a Windows Server 2025 while an administrator came in by SSH twice (S82), and those that somebody else recorded of a Windows that was given wrong passwords by SSH (S83) and of a domain that was attacked (S85). **no** has only been tried with lines that we wrote.
 
 | Rule | Level | Seen | With |
 | --- | --- | --- | --- |
@@ -162,6 +162,12 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-win-logon-failure-ssh` | low | yes | the same |
 | `centinela-win-ntlm-failure` | low | yes | the same, for an account that is not there |
 | `centinela-win-audit-log-cleared` | high | yes | the same Windows, whose log was cleared before |
+| `centinela-win-kerberos-failure` | low | yes | a domain controller, recorded by somebody else (S85) |
+| `centinela-win-kerberos-success` | informational | yes | the same |
+| `centinela-win-kerberos-bruteforce` | high | yes | the same, with 54 passwords for one account |
+| `centinela-win-password-spraying` | high | yes | the same, with one password for 51 names |
+| `centinela-win-local-admin-group-member-added` | medium | yes | a server of that domain |
+| `centinela-win-logon-failure-remote` | low | yes | another one, whose Remote Desktop let nobody in |
 | `centinela-threat-indicator-connection` | high | no | the recorded connections of Sysmon for Linux are all to the machine itself |
 | `centinela-threat-indicator-domain` | high | no | |
 | `centinela-threat-indicator-file` | critical | no | |
@@ -172,16 +178,10 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-m365-bruteforce` | high | no | |
 | `centinela-m365-bruteforce-success` | high | no | |
 | `centinela-m365-password-spraying` | high | no | |
-| `centinela-win-logon-failure-remote` | low | no | the lab had a Windows Server 2025 for seven days, and which rules it raised was not written down (S63); the events of it that are here have no wrong password (S82) |
-| `centinela-win-kerberos-failure` | low | no | no domain controller of our own (S63) |
-| `centinela-win-kerberos-success` | informational | no | |
-| `centinela-win-local-admin-group-member-added` | medium | no | |
-| `centinela-win-lolbin-network-connection` | medium | no | |
-| `centinela-win-bruteforce` | high | no | |
-| `centinela-win-bruteforce-success` | critical | no | |
-| `centinela-win-password-spraying` | high | no | |
+| `centinela-win-lolbin-network-connection` | medium | no | it fires with five logs of [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES), which are not in the tests (S85) |
+| `centinela-win-bruteforce` | high | no | it fires with the passwords guessed by SMB that [DeepBlueCLI](https://github.com/sans-blue-team/DeepBlueCLI) recorded, which are not in the tests (S85) |
+| `centinela-win-bruteforce-success` | critical | no | nobody recorded it, that we know |
 | `centinela-win-password-spraying-no-address` | high | no | |
-| `centinela-win-kerberos-bruteforce` | high | no | |
 | `centinela-win-kerberos-bruteforce-success` | critical | no | |
 | `centinela-win-ssh-bruteforce-no-address` | high | no | the recorded passwords by SSH are five at a time, and it takes ten |
 | `centinela-fortigate-admin-login-failure` | low | no | no FortiGate was tried: the form of its manual (S64) |

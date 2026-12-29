@@ -359,6 +359,8 @@ const HEX_FINGERPRINT =
 const SID = /\bS-1-5-21-(\d{1,10})-(\d{1,10})-(\d{1,10})((?:-\d{1,10})?)\b/g;
 /** An Entra ID (Azure AD) account: its four numbers are the account's object id. */
 const ENTRA_SID = /\bS-1-12-1-(\d{1,10})-(\d{1,10})-(\d{1,10})-(\d{1,10})\b/g;
+/** The others are of nobody and stay whole: their `S` is not a user who is called so (S85). */
+const KNOWN_SID = /\bS-1(?:-\d{1,10}){2,15}\b/g;
 /**
  * Four numbers, not inside a longer dotted number (a version such as `5.1.2.3.4`). A dot
  * may follow when no digit does: the end of a sentence, or a reverse lookup name
@@ -637,6 +639,7 @@ export class Sanitizer {
       (t) => this.cutSysmonMachines(t),
       (t) => this.cutSids(t),
       (t) => this.cutEntraSids(t),
+      (t) => cut(t, KNOWN_SID, ([sid]) => [fixed(sid)]),
       (t) => this.cutEmails(t),
       (t) => this.cutMacs(t),
       // IPv6 before IPv4: an address that ends in dotted numbers (`64:ff9b::192.0.2.33`)
