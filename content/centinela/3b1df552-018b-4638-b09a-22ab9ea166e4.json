@@ -14,11 +14,11 @@
   },
   "playbook": {
     "es": {
-      "summary": "Falló un inicio de sesión en Windows que no llegó por la red: fue en el propio equipo. Es un bloque base para contar cuántas cuentas distintas se prueban ahí, y no genera alertas por sí solo.",
+      "summary": "Falló un inicio de sesión en Windows, y el evento no dice que llegara por la red: fue en el propio equipo, o por SSH. Es un bloque base para contar cuántas cuentas distintas se prueban ahí, y no genera alertas por sí solo.",
       "what_it_detects": "Eventos 4625 del registro Security sin IpAddress, o con la del propio equipo (127.0.0.1 o ::1). En Ámbar tienen event.action = windows_logon, event.outcome = failure y ninguna source.ip o una de esas. Los escribe el teclado del equipo, y también un programa que corre en él y pide entrar con otra cuenta. Las cuentas de equipo no cuentan.",
       "why_it_matters": "Quien ya controla un equipo puede probar desde ahí las contraseñas de las demás cuentas sin abrir ninguna conexión que lleve su dirección (MITRE ATT&CK T1110).",
       "triage_steps": [
-        "Lea LogonProcessName: User32 es una persona en la pantalla de entrada, y Advapi un programa que probó una cuenta. ProcessName y SubjectUserName dicen cuál y con qué cuenta corría.",
+        "Lea LogonProcessName: User32 es una persona en la pantalla de entrada, y Advapi un programa que probó una cuenta. ProcessName y SubjectUserName dicen cuál y con qué cuenta corría. Si es sshd.exe, alguien probó la cuenta por SSH, y su dirección está en el registro OpenSSH/Operational del equipo.",
         "Cuente cuántas cuentas distintas fallaron en ese equipo en los diez minutos anteriores y posteriores.",
         "Lea el SubStatus: 0xc0000064 es que la cuenta no existe y 0xc000006a que la contraseña no era esa.",
         "Si el programa no es de Windows, busque cómo llegó (Sysmon ID 11) y qué más hizo."
@@ -34,11 +34,11 @@
       "severity_rationale": "Nivel bajo: un fallo suelto es lo normal. Lo que importa es cuántas cuentas distintas son, y eso lo mira la correlación."
     },
     "en": {
-      "summary": "A sign-in to Windows failed that did not come over the network: it was on the machine itself. It is a building block to count how many different accounts are tried there, and it does not alert on its own.",
+      "summary": "A sign-in to Windows failed, and the event does not say that it came over the network: it was on the machine itself, or by SSH. It is a building block to count how many different accounts are tried there, and it does not alert on its own.",
       "what_it_detects": "Events 4625 of the Security log without an IpAddress, or with the one of the machine itself (127.0.0.1 or ::1). In Ámbar they have event.action = windows_logon, event.outcome = failure and no source.ip or one of those. The keyboard of the machine writes them, and so does a program that runs on it and asks to sign in with another account. Machine accounts do not count.",
       "why_it_matters": "Whoever already controls a machine can try the passwords of the other accounts from there without opening any connection that has its address (MITRE ATT&CK T1110).",
       "triage_steps": [
-        "Read LogonProcessName: User32 is a person at the sign-in screen, and Advapi a program that tried an account. ProcessName and SubjectUserName say which one and the account it ran as.",
+        "Read LogonProcessName: User32 is a person at the sign-in screen, and Advapi a program that tried an account. ProcessName and SubjectUserName say which one and the account it ran as. If it is sshd.exe, somebody tried the account by SSH, and their address is in the OpenSSH/Operational log of the machine.",
         "Count how many different accounts failed on that machine in the ten minutes before and after.",
         "Read the SubStatus: 0xc0000064 is that the account does not exist, and 0xc000006a that the password was not that one.",
         "If the program is not part of Windows, look for how it got there (Sysmon ID 11) and what else it did."

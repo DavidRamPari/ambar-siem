@@ -7,8 +7,9 @@
  * on an ordinary day (`scripts/captures/README.md` says how). No line of them was written by
  * us, so a rule that is raised here has been seen with the program that it is about. The same
  * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17), for the events
- * that SigmaHQ recorded from a Windows for the samples of its rules, and for the ones that a
- * Windows Server 2025 of the lab sent (S82), which are read too.
+ * that SigmaHQ recorded from a Windows for the samples of its rules, for the ones that a Windows
+ * Server 2025 of the lab sent (S82), and for the ones that somebody else recorded and published
+ * of a Windows that was given wrong passwords by SSH (S83), which are read too.
  * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`
  * (`test/samples/seen-rules.ts`), which `test/proof.test.ts` holds it to.
  */
@@ -31,6 +32,8 @@ import {
   TENANT,
   WEB_SERVERS,
   WINDOWS_SSH,
+  WINDOWS_TRIED,
+  WINDOWS_TRIED_SSH,
 } from '../samples/seen-rules.js';
 
 const RECORDED = join(import.meta.dirname, '../parsers/recorded');
@@ -293,6 +296,36 @@ describe('an ordinary day of an office, as the same programs wrote it', () => {
       'low centinela-user-created',
       'medium centinela-user-added-to-adm-group',
     ]);
+  });
+});
+
+// S83. Two connections of 2021, each with five wrong passwords: half of a brute force.
+describe('a Windows that was given wrong passwords by SSH', () => {
+  it('says so in its two logs, and raises only that somebody cleared one before', async () => {
+    expect((await raisedBy(WINDOWS_TRIED, 'windows_event')).alerts).toEqual([
+      'high centinela-win-audit-log-cleared',
+      'high win_security_audit_log_cleared',
+    ]);
+    expect((await raisedBy(WINDOWS_TRIED_SSH, 'windows_event')).alerts).toEqual([]);
+  });
+
+  it('writes each password in both, in the same millisecond, and only in one who it is from', () => {
+    const failed = (file: string) =>
+      eventsOf(file, 'windows_event').filter(
+        ({ action, outcome }) =>
+          outcome === 'failure' && (action === 'windows_logon' || action === 'ssh_login'),
+      );
+    const [security, openssh] = [failed(WINDOWS_TRIED), failed(WINDOWS_TRIED_SSH)];
+    const time = ({ ts }: NormalizedEvent) => Date.parse(ts);
+    expect(security).toHaveLength(10);
+    expect(openssh).toHaveLength(10);
+    for (const [n, event] of security.entries()) {
+      const same = openssh[n] as NormalizedEvent;
+      expect(Math.abs(time(event) - time(same))).toBeLessThanOrEqual(1);
+      expect([event.srcIp, same.srcIp]).toEqual([undefined, '10.10.0.1']);
+    }
+    // Of an account that is not there, only the log of OpenSSH says which one was tried.
+    expect([security[0]?.user, openssh[0]?.user]).toEqual(['NOUSER', 'user01']);
   });
 });
 

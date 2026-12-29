@@ -21,6 +21,13 @@ export const SIGMAHQ_SAMPLES = 'rules/sigma/regression';
 /** What a Windows Server 2025 wrote while an administrator came in by SSH twice (S82). */
 export const WINDOWS_SSH = 'scripts/captures/fluent-bit/windows-openssh.ndjson';
 
+/**
+ * What a Windows wrote in its Security log and in the one of OpenSSH while somebody gave it wrong
+ * passwords by SSH, which somebody else recorded in 2021 and published (S83).
+ */
+export const WINDOWS_TRIED = 'windows-openssh-tried-security.ndjson';
+export const WINDOWS_TRIED_SSH = 'windows-openssh-tried.ndjson';
+
 export const WEB_SERVERS = [
   ['nginx-1.24', 'nginx_access'],
   ['apache-2.4', 'apache_access'],
@@ -60,4 +67,12 @@ export const SEEN = [
   // Two programs of Windows that write a script and a program where they should not.
   ['centinela-win-lolbin-file-drop', SIGMAHQ_SAMPLES, 'windows_event'],
   ['centinela-win-logon-success', WINDOWS_SSH, 'windows_event'],
+  // Five wrong passwords for an account that is not there, and five for one that is.
+  ['centinela-win-logon-failure', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-logon-failure-local', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-logon-failure-ssh', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-ntlm-failure', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-win-audit-log-cleared', WINDOWS_TRIED, 'windows_event'],
+  ['centinela-ssh-auth-failure', WINDOWS_TRIED_SSH, 'windows_event'],
+  ['centinela-ssh-unknown-user', WINDOWS_TRIED_SSH, 'windows_event'],
 ] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;

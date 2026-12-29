@@ -111,14 +111,15 @@ describe('rules API', () => {
       expect(items.every(predicate)).toBe(true);
     });
 
-    it.each([['Fuerza bruta por SSH'], ['fuerza BRUTA por ssh'], ['sesion fallido por ssh']])(
-      'finds one of Ámbar by its title in Spanish: %s (S54)',
-      async (q) => {
-        const items = await all(`q=${encodeURIComponent(q)}`);
-        expect(items).toHaveLength(1);
-        expect(items[0]?.origin).toBe('centinela');
-      },
-    );
+    it.each([
+      ['Fuerza bruta por SSH desde'],
+      ['fuerza BRUTA por ssh desde'],
+      ['sesion fallido por ssh'],
+    ])('finds one of Ámbar by its title in Spanish: %s (S54)', async (q) => {
+      const items = await all(`q=${encodeURIComponent(q)}`);
+      expect(items).toHaveLength(1);
+      expect(items[0]?.origin).toBe('centinela');
+    });
 
     it('lists the unsupported rules, which are few, with what they ask for', async () => {
       const items = await all('supported=false');
@@ -127,11 +128,11 @@ describe('rules API', () => {
       expect(new Set(items.map((r) => r.unsupportedReason))).toEqual(new Set(['modifier:expand']));
     });
 
-    it('lists the seventy-two Centinela rules with their names', async () => {
+    it('lists the rules of Ámbar with their names', async () => {
       const names = (await all('origin=centinela')).map((r) => r.name).sort();
-      // Thirty-one, nine for Microsoft 365 (S17, S63), thirteen for the firewall (S64), fifteen for
+      // Thirty-three, nine for Microsoft 365 (S17, S63), thirteen for the firewall (S64), fifteen for
       // MikroTik (S66) and four for the lists of threats (S27).
-      expect(names).toHaveLength(75);
+      expect(names).toHaveLength(77);
       expect(names).toContain('centinela-m365-bruteforce-success');
       expect(names).toContain('centinela-win-bruteforce-success');
       expect(names).toContain('centinela-ssh-bruteforce-success');

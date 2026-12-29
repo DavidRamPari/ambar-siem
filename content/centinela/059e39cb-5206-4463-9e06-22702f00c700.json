@@ -1,0 +1,74 @@
+{
+  "rule": {
+    "id": "059e39cb-5206-4463-9e06-22702f00c700",
+    "title": "SSH brute force against a Windows, without an address",
+    "level": "high",
+    "status": "experimental",
+    "author": "DavidRamPari",
+    "path": "correlation/win_ssh_bruteforce_no_address.yml",
+    "url": null,
+    "license": "MIT",
+    "techniques": [
+      "T1110.001"
+    ]
+  },
+  "playbook": {
+    "es": {
+      "summary": "En cinco minutos fallaron al menos diez contraseñas dadas por SSH a un mismo Windows. Suele ser alguien que las adivina, y el registro de seguridad no dice desde qué dirección.",
+      "what_it_detects": "Correlación event_count sobre centinela-win-logon-failure-ssh (evento 4625 de sshd.exe o sshd-session.exe), agrupada por host.name: 10 o más fallos en 5 minutos. Esos eventos no tienen la dirección, así que se suman los de todos los que prueban a la vez. Si Ámbar recibe también el registro OpenSSH/Operational de ese equipo, el mismo ataque da otra alerta que sí la tiene, la de centinela-ssh-bruteforce. No ve a quien va más despacio, con menos de diez fallos en cinco minutos.",
+      "why_it_matters": "Quien acierta una contraseña por SSH queda con una consola en el equipo (MITRE ATT&CK T1110.001). OpenSSH viene con Windows desde Windows 10 y Windows Server 2019, y a veces se enciende para una tarea y se queda abierto.",
+      "triage_steps": [
+        "Busque la dirección. En Eventos, filtre por ese host y por action:ssh_login: salen del registro OpenSSH/Operational. Si Ámbar no lo recibe, ábralo en el equipo con el Visor de eventos: Registros de aplicaciones y servicios, OpenSSH, Operational.",
+        "Ahí mismo busque una línea que empiece por Accepted con esa dirección. Si está, alguien entró, y eso es lo primero.",
+        "Lea user.name en los eventos. NOUSER quiere decir que la cuenta no existe en ese equipo. De las que existen, vea si son de administrador.",
+        "Busque qué hicieron después esas cuentas en ese equipo: 4624, 4672 y los programas que se abrieron (4688 o Sysmon ID 1).",
+        "Vea si ese equipo tiene que atender SSH, y desde qué redes se llega a su puerto 22.",
+        "Busque la misma dirección en otras alertas y en otros equipos."
+      ],
+      "false_positives": [
+        "Una copia o una tarea automática que sigue con una contraseña vencida.",
+        "Un servidor abierto a Internet, donde siempre hay alguien que prueba. Es verdad, pero no es nuevo."
+      ],
+      "response_steps": [
+        "Bloquee la dirección en el firewall, y deje el puerto 22 solo para las redes desde las que se administra el equipo.",
+        "Si alguien entró, trate el equipo como comprometido: aíslelo, vea qué se hizo en esa sesión y cambie la contraseña de la cuenta.",
+        "Pida llaves en lugar de contraseñas: PasswordAuthentication no en C:\\ProgramData\\ssh\\sshd_config, y reinicie el servicio sshd.",
+        "Haga que Ámbar reciba OpenSSH/Operational de ese equipo, para tener la dirección la próxima vez.",
+        "Si nadie usa SSH ahí, detenga el servicio sshd y desactívelo."
+      ],
+      "severity_rationale": "Nivel alto: diez contraseñas falladas por SSH en cinco minutos casi nunca son una persona que se equivoca. No es crítico porque estos eventos no dicen si alguien entró."
+    },
+    "en": {
+      "summary": "At least ten passwords given by SSH to one Windows failed within five minutes. It is usually somebody who guesses them, and the Security log does not say from which address.",
+      "what_it_detects": "An event_count correlation over centinela-win-logon-failure-ssh (event 4625 of sshd.exe or sshd-session.exe), grouped by host.name: 10 or more failures within 5 minutes. Those events do not have the address, so the ones of everybody who tries at the same time are added up. If Ámbar also gets the OpenSSH/Operational log of that machine, the same attack raises another alert that does have it, the one of centinela-ssh-bruteforce. It does not see whoever goes slower, with fewer than ten failures in five minutes.",
+      "why_it_matters": "Whoever guesses a password by SSH has a console on the machine (MITRE ATT&CK T1110.001). OpenSSH comes with Windows since Windows 10 and Windows Server 2019, and sometimes it is turned on for a task and stays open.",
+      "triage_steps": [
+        "Look for the address. In Events, filter by that host and by action:ssh_login: they come from the OpenSSH/Operational log. If Ámbar does not get it, open it on the machine with Event Viewer: Applications and Services Logs, OpenSSH, Operational.",
+        "In the same place, look for a line that begins with Accepted and has that address. If it is there, somebody got in, and that comes first.",
+        "Read user.name in the events. NOUSER means that the account does not exist on that machine. Of the ones that do, see whether they are administrators.",
+        "Look for what those accounts did afterwards on that machine: 4624, 4672 and the programs that were started (4688 or Sysmon ID 1).",
+        "See whether that machine has to serve SSH, and from which networks its port 22 can be reached.",
+        "Look for the same address in other alerts and on other machines."
+      ],
+      "false_positives": [
+        "A backup or a scheduled task that goes on with an expired password.",
+        "A server that is open to the Internet, where somebody is always trying. It is true, and it is not new."
+      ],
+      "response_steps": [
+        "Block the address in the firewall, and leave port 22 only for the networks from which the machine is managed.",
+        "If somebody got in, treat the machine as compromised: isolate it, see what was done in that session and change the password of the account.",
+        "Ask for keys instead of passwords: PasswordAuthentication no in C:\\ProgramData\\ssh\\sshd_config, and restart the sshd service.",
+        "Have Ámbar get OpenSSH/Operational from that machine, to have the address the next time.",
+        "If nobody uses SSH there, stop the sshd service and disable it."
+      ],
+      "severity_rationale": "High level: ten passwords that fail by SSH within five minutes are hardly ever a person who makes mistakes. It is not critical because these events do not say whether somebody got in."
+    }
+  },
+  "generated": {
+    "tool": "session S83",
+    "model": "AI assistant",
+    "at": "2026-12-29T07:30:00+00:00",
+    "review": "unreviewed",
+    "notice": "AI-generated content. Review it before relying on it."
+  }
+}
