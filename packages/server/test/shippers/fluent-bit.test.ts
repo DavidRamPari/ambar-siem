@@ -500,7 +500,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
 
   it('reads the Windows channels with their data as named fields', () => {
     const file = read(fluentBitConfig(windows(['security', 'sysmon'])).text);
-    expect(file.service['storage.path']).toBe('C:\\ProgramData\\fluent-bit\\ambar');
+    expect(file.service['storage.path']).toBe('C:\\Program Files\\fluent-bit\\ambar');
     expect(file.pipeline.inputs).toEqual([
       {
         name: 'winevtlog',
@@ -512,7 +512,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
         interval_sec: 0,
         interval_nsec: 250_000_000,
         read_limit_per_cycle: 1_843_200,
-        db: 'C:\\ProgramData\\fluent-bit\\ambar\\winevtlog.sqlite',
+        db: 'C:\\Program Files\\fluent-bit\\ambar\\winevtlog.sqlite',
         event_data_as_map: 'on',
         string_inserts: 'off',
         read_existing_events: 'off',
@@ -560,7 +560,7 @@ describe('Fluent Bit configuration: what it tells Fluent Bit', () => {
     expect(files.flat().map((output) => output['tls.ca_file'])).toEqual([
       '/var/lib/fluent-bit/ambar/ambar-ca.crt',
       '/var/lib/fluent-bit/ambar/ambar-ca.crt',
-      'C:\\ProgramData\\fluent-bit\\ambar\\ambar-ca.crt',
+      'C:\\Program Files\\fluent-bit\\ambar\\ambar-ca.crt',
     ]);
     expect(files.flat().every((output) => output['tls.verify'] === 'on')).toBe(true);
     // Without one, Fluent Bit asks the machine whom it trusts.
