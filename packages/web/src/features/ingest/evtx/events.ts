@@ -139,9 +139,18 @@ class EventReader {
   }
 }
 
-/** How many events a chunk says that it has, by the numbers of the first and of the last. */
+/** What Windows writes where the number of an event goes, in a chunk that has none. */
+const NO_EVENT = 0xffff_ffff_ffff_ffffn;
+
+/**
+ * How many events a chunk says that it has, by the numbers of the first and of the last. One that
+ * Windows has not used says neither, and has none: most of the logs of a machine are empty, and
+ * each of them was told as a log with an event that could not be read (review of 0.4.4, R01).
+ */
 function eventsSaid(view: DataView): number {
-  const said = view.getBigUint64(32, true) - view.getBigUint64(24, true) + 1n;
+  const [first, last] = [view.getBigUint64(24, true), view.getBigUint64(32, true)];
+  if (first === NO_EVENT || last === NO_EVENT) return 0;
+  const said = last - first + 1n;
   return said > 0n && said <= BigInt(MAX_EVENTS) ? Number(said) : 0;
 }
 

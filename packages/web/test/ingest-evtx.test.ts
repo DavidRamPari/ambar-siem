@@ -134,6 +134,23 @@ describe('an .evtx that Windows wrote', () => {
     expect(await isEvtx(new Blob([]))).toBe(false);
   });
 
+  // Review of version 0.4.4, R01. Most of the logs of a Windows have nothing in them, and each of
+  // them said that it had one event that could not be read.
+  it('gives no line for a log that has no events', async () => {
+    const file = new Uint8Array(4096 + 65_536);
+    const view = new DataView(file.buffer);
+    file.set(new TextEncoder().encode('ElfFile\0'), 0);
+    view.setUint16(40, 4096, true);
+    file.set(new TextEncoder().encode('ElfChnk\0'), 4096);
+    // A chunk that Windows has not used, as it is in the 807 empty logs of four machines: the
+    // number of its first event, no last one, no identifier of either, and all of it free.
+    view.setBigUint64(4096 + 8, 1n, true);
+    for (const at of [16, 24, 32]) view.setBigUint64(4096 + at, 0xffff_ffff_ffff_ffffn, true);
+    view.setUint32(4096 + 40, 128, true);
+    view.setUint32(4096 + 48, 512, true);
+    expect(await linesOf(file)).toEqual([]);
+  });
+
   it('gives the oldest events first, wherever they are in the file', async () => {
     // A log that is full goes on from its beginning, over the oldest ones.
     const [newer, older] = [read('sysmon'), read('wmi')];
