@@ -26,6 +26,14 @@ const EVENT_HEAD = 24;
  */
 const MAX_NODES = 50_000;
 const MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * How much the events of one chunk can say together, in characters. Small events can share one
+ * long value, each as many times as an event may, so 64 kB of a file were gigabytes of text. The
+ * chunk that said the most in 278 real logs said 153,000 (before-next review, R07).
+ */
+const MAX_CHUNK_TEXT = 4 * 1024 * 1024;
+/** As many events as fit in a chunk, each with a byte after what is before its XML. */
+const MAX_EVENTS = Math.floor((CHUNK_SIZE - CHUNK_HEAD) / (EVENT_HEAD + 1));
 
 /** A line that is of no event. The server refuses it, says so and counts it. */
 const UNREADABLE = 'null';
@@ -131,20 +139,38 @@ class EventReader {
   }
 }
 
-/** The events of a chunk, each one in a line. */
+/** How many events a chunk says that it has, by the numbers of the first and of the last. */
+function eventsSaid(view: DataView): number {
+  const said = view.getBigUint64(32, true) - view.getBigUint64(24, true) + 1n;
+  return said > 0n && said <= BigInt(MAX_EVENTS) ? Number(said) : 0;
+}
+
+/**
+ * The events of a chunk, each one in a line. One that the chunk says it has and that is not
+ * reached is a line too, as one that cannot be read: an event whose length is not true took the
+ * rest of its chunk with it, or the ones after it that somebody wanted out of sight, and nothing
+ * said that they were there (before-next review, R08).
+ */
 function* linesOf(chunk: Uint8Array): Generator<string> {
   const view = new DataView(chunk.buffer, chunk.byteOffset, chunk.byteLength);
   const events = new EventReader(view);
   // Where what is free begins: past it there may be events of before, half written over.
   const free = view.getUint32(48, true);
   const end = free > CHUNK_HEAD && free < view.byteLength ? free : view.byteLength;
+  let given = 0;
+  let text = 0;
   let at = CHUNK_HEAD;
   while (at + EVENT_HEAD < end && view.getUint32(at, true) === EVENT_MARK) {
     const size = view.getUint32(at + 4, true);
-    if (size <= EVENT_HEAD || at + size > end) return;
-    yield events.lineAt(at + EVENT_HEAD);
+    if (size <= EVENT_HEAD || at + size > end) break;
+    // With all that a chunk can say said, the rest of its events are not read.
+    const line = text > MAX_CHUNK_TEXT ? UNREADABLE : events.lineAt(at + EVENT_HEAD);
+    text += line.length;
+    yield text > MAX_CHUNK_TEXT ? UNREADABLE : line;
+    given += 1;
     at += size;
   }
+  for (const said = eventsSaid(view); given < said; given += 1) yield UNREADABLE;
 }
 
 /** Where the chunks are, the one with the oldest events first. */
@@ -152,10 +178,13 @@ async function chunksOf(file: Blob): Promise<number[]> {
   const head = new DataView(await file.slice(0, 128).arrayBuffer());
   const chunks: { at: number; first: bigint }[] = [];
   for (let at = head.getUint16(40, true); at + CHUNK_HEAD < file.size; at += CHUNK_SIZE) {
-    const start = await file.slice(at, at + 32).arrayBuffer();
-    if (!startsWith(new Uint8Array(start), CHUNK_MARK)) continue;
+    const start = new DataView(await file.slice(at, at + CHUNK_HEAD + 4).arrayBuffer());
+    // One whose mark was written over still has its events, and the first of them says so.
+    const hasEvents =
+      start.byteLength === CHUNK_HEAD + 4 && start.getUint32(CHUNK_HEAD, true) === EVENT_MARK;
+    if (!startsWith(new Uint8Array(start.buffer), CHUNK_MARK) && !hasEvents) continue;
     // The number of its first event. A log that is full goes on from its beginning.
-    chunks.push({ at, first: new DataView(start).getBigUint64(24, true) });
+    chunks.push({ at, first: start.getBigUint64(24, true) });
   }
   return chunks
     .sort((a, b) => (a.first === b.first ? a.at - b.at : a.first < b.first ? -1 : 1))

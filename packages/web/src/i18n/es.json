@@ -2935,7 +2935,8 @@
       "halfway": "Se quedó en {{percent}} %",
       "taken_one": "{{value}} línea",
       "taken_other": "{{value}} líneas",
-      "before": "Ya subiste uno que empieza igual, {{date}}. Lo que se repita quedará dos veces.",
+      "takenOf": "Nuevas: {{value}}. Ya estaban: {{repeated}}.",
+      "before": "Ya subiste uno que empieza igual, {{date}}. Lo que ya está no se guarda dos veces.",
       "otherLog": "Ninguna de sus primeras líneas es de este log. Elige otro tipo y súbelo otra vez.",
       "useless": {
         "unreadable": "No se pudo leer. Si es una carpeta, elige los archivos que tiene dentro.",
@@ -2952,6 +2953,7 @@
     },
     "result": {
       "accepted": "Aceptadas: {{value}}",
+      "repeated": "Ya estaban: {{value}}",
       "rejected": "Rechazadas: {{value}}",
       "alerts": "Alertas nuevas: {{value}}",
       "rejections": "Primeras líneas rechazadas de {{name}}",
@@ -2960,6 +2962,8 @@
       "title_other": "{{count}} archivos procesados",
       "period": "Son del {{from}} al {{to}}.",
       "noAlerts": "Ninguna regla saltó con estas líneas.",
+      "noAlertsOfNew": "Ninguna regla saltó con las que son nuevas.",
+      "nothingNew": "Ya estaban todas, así que las reglas no las miraron otra vez: lo que encontraron entonces está en las alertas de esas fechas.",
       "demo": "Esta demo solo cuenta las líneas: no las analiza.",
       "seeAlerts": "Ver las alertas de esas fechas",
       "seeEvents": "Ver los eventos",
@@ -2998,6 +3002,8 @@
       "accepted": "Aceptadas",
       "rejected": "Rechazadas",
       "counts": "{{accepted}} aceptadas, {{rejected}} rechazadas",
+      "countsOf": "{{accepted}} aceptadas, {{repeated}} que ya estaban, {{rejected}} rechazadas",
+      "repeated": "{{value}} ya estaban",
       "eachLine": "Lo dice cada línea"
     }
   },

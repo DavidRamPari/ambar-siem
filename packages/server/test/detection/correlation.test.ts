@@ -5,6 +5,7 @@
  */
 import type { NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
+import { windowsOf } from '../../src/detection/correlation/index.js';
 import { CorrelationState } from '../../src/detection/correlation/state.js';
 import { createEngine } from '../../src/detection/engine.js';
 import type { AlertCandidate } from '../../src/pipeline/types.js';
@@ -209,7 +210,7 @@ describe('event_count', () => {
     expect(run(noIp).of('brute')).toHaveLength(0);
   });
 
-  it('accepts events up to 60 s older than the group’s newest and ignores older ones', () => {
+  it('accepts events up to 60 s older than the group’s newest, and older ones do not count with them', () => {
     const late = [...range(8, (i) => failed(100 + i)), failed(200), failed(141)];
     expect(run(late).of('brute')).toHaveLength(1);
     const tooLate = [...range(8, (i) => failed(100 + i)), failed(200), failed(139)];
@@ -463,6 +464,85 @@ describe('generate beside the correlation, where the specification has it (S57)'
       supported: false,
       unsupportedReason: 'correlation:invalid (generate: true or false)',
     });
+  });
+});
+
+describe('what comes long after something newer of its group (S80)', () => {
+  const DAY = 86_400;
+  /** An attack that gets in: ten failures, a minute later the password, and the next day more. */
+  const attack = (day: number) => [
+    ...range(10, (i) => failed(day * DAY + i * 5)),
+    accepted(day * DAY + 100, '203.0.113.45', 'root'),
+    ...range(4, (i) => failed((day + 1) * DAY - 100 + i)),
+  ];
+  const daysOf = (candidates: readonly AlertCandidate[]) =>
+    candidates.map(({ firstSeen, lastSeen }) => [firstSeen, lastSeen]);
+
+  it('raises what it does in order, whichever file goes first', () => {
+    const inOrder = run([...attack(1), ...attack(8), ...attack(15)]);
+    expect(inOrder.of('brute')).toHaveLength(3);
+    expect(inOrder.of('brute-success')).toHaveLength(3);
+    // The newest goes first, and then each one is older than all that came before it.
+    const newestFirst = run([...attack(15), ...attack(8), ...attack(1)]);
+    for (const rule of ['brute', 'brute-success']) {
+      expect(daysOf(newestFirst.of(rule)).reverse()).toEqual(daysOf(inOrder.of(rule)));
+    }
+    const eachWay = run([...attack(8), ...attack(15), ...attack(1)]);
+    expect(eachWay.of('brute-success')).toHaveLength(3);
+  });
+
+  it('does not count with what is of now, which goes on as if it had not come', () => {
+    const now = range(12, (i) => failed(30 * DAY + i));
+    const old = range(12, (i) => failed(DAY + i));
+    // One of each in turn, as when somebody uploads a log while the attack goes on.
+    const mixed = now.flatMap((event, i) => [event, old[i] ?? event]);
+    const { of } = run(mixed);
+    expect(of('brute')).toHaveLength(2);
+    expect(daysOf(of('brute'))).toEqual([
+      [at(30 * DAY), at(30 * DAY + 9)],
+      [at(DAY), at(DAY + 9)],
+    ]);
+    // Nine of each are eighteen that no window has.
+    const few = [...now.slice(0, 9), ...old.slice(0, 9)];
+    expect(run(few).of('brute')).toHaveLength(0);
+  });
+
+  it('is saved with the windows of now, and goes on after a restart', () => {
+    const before = createEngine(ruleSet);
+    for (const event of [failed(30 * DAY), ...range(6, (i) => failed(DAY + i))]) {
+      expect(before.process(event)).toEqual([]);
+    }
+    const saved: unknown = JSON.parse(JSON.stringify(before.snapshot()));
+    const after = createEngine(ruleSet);
+    after.restore(saved);
+    expect(after.snapshot()).toEqual(before.snapshot());
+    const raised = range(4, (i) => failed(DAY + 6 + i)).flatMap((event) => after.process(event));
+    expect(raised.map(({ rule }) => nameOf.get(rule.id))).toEqual(['brute']);
+    expect(raised[0]?.eventIds).toHaveLength(10);
+  });
+
+  it('is forgotten a timespan after the last of it, by the clock of the detector', () => {
+    const correlation = ruleSet.correlations.find((c) => c.meta.name === 'brute');
+    if (!correlation) throw new Error('missing');
+    const windows = windowsOf(correlation);
+    const match = (time: number) => ({
+      ruleId: idOf('fail'),
+      time,
+      value: (field: string) => ({ 'source.ip': '203.0.113.1', 'host.name': 'h' })[field],
+      events: [{ id: `e-${time}`, ts: new Date(time).toISOString(), time, host: 'h' }],
+    });
+    const now = 30 * DAY * 1000;
+    windows.add(match(now), now);
+    windows.add(match(0), now);
+    expect(windows.groupCount).toBe(2);
+    windows.evict(now + correlation.timespanMs);
+    expect(windows.groupCount).toBe(2);
+    windows.evict(now + correlation.timespanMs + 1);
+    expect(windows.groupCount).toBe(0);
+    windows.add(match(now), now);
+    windows.add(match(0), now);
+    windows.clear();
+    expect(windows.groupCount).toBe(0);
   });
 });
 

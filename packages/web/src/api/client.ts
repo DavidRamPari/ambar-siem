@@ -26,7 +26,6 @@ import {
   coverageResponseSchema,
   eventsPageSchema,
   healthResponseSchema,
-  ingestSummarySchema,
   normalizedEventSchema,
   problemSchema,
   recognizedLogSchema,
@@ -34,6 +33,7 @@ import {
   ruleMetaSchema,
   rulesPageSchema,
   statsOverviewResponseSchema,
+  uploadSummarySchema,
   type AlertBulkBody,
   type AlertPatchBody,
   type UploadQuery,
@@ -215,7 +215,7 @@ export const api = {
     apiRequest('/attack', attackResponseSchema, { params, signal }),
   coverage: (signal?: AbortSignal) => apiRequest('/coverage', coverageResponseSchema, { signal }),
   uploadLog: (query: UploadQuery, text: Uint8Array<ArrayBuffer>) =>
-    apiRequest('/ingest/upload', ingestSummarySchema, {
+    apiRequest('/ingest/upload', uploadSummarySchema, {
       method: 'POST',
       params: query,
       text,

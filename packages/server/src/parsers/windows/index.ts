@@ -44,6 +44,9 @@ import { auditFieldAliases, logonProcessName, outcomeByStatus, securityParts } f
 import { sysmonEcsFields } from './sysmon.js';
 
 export { SECURITY_EVENT_IDS } from './security.js';
+
+/** The logs whose rules look for a text anywhere in the data of an event, which they call `Data`. */
+const WHOLE_DATA: ReadonlySet<string> = new Set(['application', 'msexchange-management']);
 export { SYSMON_EVENT_IDS } from './sysmon.js';
 
 /** The parts of a line the three shapes reduce to. */
@@ -291,11 +294,14 @@ export function parseWindowsEvent(
   }
 
   // The rules for the Application log look for a text anywhere in the data, which they call `Data`
-  // or `Message`, and since Windows 10 some of its events give each value a name.
-  if (logsources.some(({ service }) => service === 'application')) {
+  // or `Message`, and since Windows 10 some of its events give each value a name. The ones for
+  // Exchange's log call it `Data` too, and Winlogbeat names what has no name by its place
+  // (`param1`, `param2`), so that log has it as well (before-next review, R09).
+  const services = logsources.map(({ service }) => service);
+  if (services.some((service) => service !== undefined && WHOLE_DATA.has(service))) {
     fields.Data ??= wholeData(record.fields);
-    fields.Message ??= record.message ?? fields.Data;
   }
+  if (services.includes('application')) fields.Message ??= record.message ?? fields.Data;
 
   // The envelope's values win over data keys of the same name, except `Channel` (above).
   fields.EventID = record.eventId;

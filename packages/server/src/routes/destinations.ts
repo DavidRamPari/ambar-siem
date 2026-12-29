@@ -286,7 +286,7 @@ export function createDestinationsRouter({ pool, notifier }: Pick<AppDeps, 'pool
           ? []
           : {
               id: messageId,
-              title: textOf(content, reader).title,
+              title: textOf(content, reader, createdAt).title,
               createdAt: createdAt.toISOString(),
               sentAt: sentAt?.toISOString() ?? null,
             },

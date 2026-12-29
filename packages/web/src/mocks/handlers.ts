@@ -9,7 +9,7 @@ import {
   alertPatchBodySchema,
   alertsQuerySchema,
   attackQuerySchema,
-  ingestQuerySchema,
+  uploadQuerySchema,
   inShortQuerySchema,
   playbookQuerySchema,
   ruleIdParamsSchema,
@@ -18,10 +18,10 @@ import {
   statsOverviewQuerySchema,
   uuidParamsSchema,
   type HealthResponse,
-  type IngestSummary,
   type RecognizedLog,
   type SourceType,
   type InShortResponse,
+  type UploadSummary,
 } from '@centinela/shared';
 import { http, HttpResponse } from 'msw';
 import { createArchiveHandlers, resetArchiveMock } from '../features/archive/mocks';
@@ -75,7 +75,7 @@ const LOOKS: ReadonlyArray<readonly [SourceType, RegExp]> = [
 ];
 
 /** When the lines that carry a whole date were. */
-function periodOf(lines: readonly string[]): IngestSummary['period'] {
+function periodOf(lines: readonly string[]): UploadSummary['period'] {
   const times = lines
     .map((line) => Date.parse(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/.exec(line)?.[0] ?? ''))
     .filter((time) => !Number.isNaN(time))
@@ -102,7 +102,7 @@ export function mockRecognize(text: string): RecognizedLog {
 }
 
 /** Mock "parser": counts lines that look like the chosen source, rejects the rest. */
-export function mockIngest(source: string, text: string): IngestSummary {
+export function mockIngest(source: string, text: string): UploadSummary {
   const started = performance.now();
   const lines = text.split('\n');
   const looksValid =
@@ -122,7 +122,7 @@ export function mockIngest(source: string, text: string): IngestSummary {
               : (line: string) => /^\S+ \S+ \S+ \[[^\]]+\] "/.test(line);
   const taken: string[] = [];
   let rejected = 0;
-  const rejections: IngestSummary['rejections'] = [];
+  const rejections: UploadSummary['rejections'] = [];
   lines.forEach((raw, index) => {
     const line = raw.replace(/\r$/, '');
     if (line.trim() === '') return;
@@ -148,6 +148,8 @@ export function mockIngest(source: string, text: string): IngestSummary {
     pending: 0,
     late: 0,
     period: periodOf(taken),
+    repeated: 0,
+    began: null,
   };
 }
 
@@ -304,7 +306,7 @@ export function createHandlers(getDb: () => MockDb) {
     ),
 
     http.post('/api/ingest/upload', async ({ request }) => {
-      const query = ingestQuerySchema.safeParse(queryObject(request));
+      const query = uploadQuerySchema.safeParse(queryObject(request));
       if (!query.success) return validationProblem(query.error);
       if (!(request.headers.get('content-type') ?? '').startsWith('text/plain')) {
         return problem(415, 'Unsupported Media Type', 'Send text/plain.');

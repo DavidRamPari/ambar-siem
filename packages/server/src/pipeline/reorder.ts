@@ -23,6 +23,8 @@ export interface Buffered {
   time: number;
   /** Sequence number of the ingest call that delivered it; 0 for events read back at start. */
   call: number;
+  /** It is of a file that somebody uploads. */
+  uploaded?: boolean;
 }
 
 export interface OrderKey {

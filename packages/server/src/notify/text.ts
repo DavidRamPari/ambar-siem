@@ -27,6 +27,12 @@ export interface Reader {
   dashboardUrl: string | null;
 }
 
+/**
+ * Ten months. From then on a day and its month can be of this year or of another, so the time of
+ * an alert says its year, as the lists of the dashboard do (S73-08; before-next review, R10).
+ */
+const NEEDS_ITS_YEAR_MS = 300 * 86_400_000;
+
 type Counted = Extract<Content, { kind: 'summary' }>;
 type Week = Extract<Content, { kind: 'week' }>;
 type Change = Extract<Content, { kind: 'cases' }>['changes'][number];
@@ -300,16 +306,22 @@ function summaryLines(content: Counted, words: Words): string[] {
  * What a message says to whoever reads it, with a mark on each side of the names that others wrote
  * (`splitNames`), for a program that makes links and mentions of what it finds in a text.
  */
-export function markedText(content: Content, { language, timeZone, dashboardUrl }: Reader): Text {
+export function markedText(
+  content: Content,
+  { language, timeZone, dashboardUrl }: Reader,
+  written: Date,
+): Text {
   const words = WORDS[language];
-  const time = new Intl.DateTimeFormat(words.locale, {
+  const near: Intl.DateTimeFormatOptions = {
     timeZone,
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-  });
+  };
+  const time = new Intl.DateTimeFormat(words.locale, near);
+  const timeAndYear = new Intl.DateTimeFormat(words.locale, { ...near, year: 'numeric' });
   const link = (label: string, path: string) =>
     dashboardUrl === null ? null : { label, url: `${dashboardUrl}${path}` };
 
@@ -320,7 +332,12 @@ export function markedText(content: Content, { language, timeZone, dashboardUrl 
         monitorMeta(alert.ruleId)?.title[language] ?? named(titleIn(language, alert));
       const hostOf = ({ host }: (typeof alerts)[number]) =>
         host === null ? null : named(host) || null;
-      const when = (alert: (typeof alerts)[number]) => time.format(new Date(alert.at));
+      // The alerts of a log that somebody uploads can be of years ago, and are told now.
+      const when = (alert: (typeof alerts)[number]) => {
+        const at = new Date(alert.at);
+        const far = Math.abs(written.getTime() - at.getTime()) >= NEEDS_ITS_YEAR_MS;
+        return (far ? timeAndYear : time).format(at);
+      };
       const [first] = alerts;
       if (total === 1 && first !== undefined) {
         return {
@@ -415,8 +432,8 @@ export function splitNames(marked: string): {
 }
 
 /** What a message says to whoever reads it. */
-export function textOf(content: Content, reader: Reader): Text {
-  const { title, lines, link } = markedText(content, reader);
+export function textOf(content: Content, reader: Reader, written: Date): Text {
+  const { title, lines, link } = markedText(content, reader, written);
   const without = (marked: string) => splitNames(marked).text;
   return { title: without(title), lines: lines.map(without), link };
 }

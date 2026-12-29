@@ -273,15 +273,162 @@ describe('an .evtx that nobody should trust', () => {
       seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
       return seed % max;
     };
+    let fewer = 0;
     for (let time = 0; time < 400; time += 1) {
       const broken = whole.slice();
-      for (let n = 0; n < 1 + (time % 20); n += 1) broken[4096 + next(8_000)] = next(256);
+      const places = Array.from({ length: 1 + (time % 20) }, () => next(8_000));
+      for (const place of places) broken[4096 + place] = next(256);
       const lines = await linesOf(broken);
-      expect(lines.length).toBeLessThanOrEqual(3);
       for (const line of lines) expect(() => JSON.parse(line) as Json).not.toThrow();
+      // The chunk says that it has three, where the numbers of its first and of its last event
+      // are, and its first event has to be one for it to be a chunk at all.
+      const head = places.some(
+        (place) => (place >= 24 && place < 40) || (place >= 512 && place < 516),
+      );
+      if (head) fewer += lines.length < 3 ? 1 : 0;
+      else expect(lines, `broken at ${places.join(', ')}`).toHaveLength(3);
     }
-    // And one that somebody cut.
-    expect(await linesOf(whole.slice(0, 5_000))).toEqual([]);
+    // With those numbers broken there is nothing to go by, and that is seldom.
+    expect(fewer).toBeLessThan(40);
+    // And one that somebody cut: its chunk says that it had three, and they are not there.
+    expect(await linesOf(whole.slice(0, 5_000))).toEqual(['null', 'null', 'null']);
     expect(await linesOf(whole.slice(0, 100))).toEqual([]);
+  });
+
+  // Before-next review, R08. The length of an event is in the file, and whoever wrote it chose it.
+  describe('an event whose length is not true', () => {
+    const whole = read('sysmon');
+    const view = (bytes: Uint8Array<ArrayBuffer>) => new DataView(bytes.buffer);
+    /** Where each of its three events begins, in the file. */
+    const starts = (() => {
+      const places: number[] = [];
+      for (let at = 4096 + 512; places.length < 3; at += view(whole).getUint32(at + 4, true)) {
+        places.push(at);
+      }
+      return places;
+    })();
+    const [first = 0, second = 0, third = 0] = starts;
+    const channels = (lines: string[]) =>
+      lines.map((line) =>
+        line === 'null' ? null : (JSON.parse(line) as { Event: Event }).Event.System.EventRecordID,
+      );
+
+    it('has three events as Windows wrote it', async () => {
+      expect(channels(await linesOf(whole))).toHaveLength(3);
+      expect(view(whole).getUint32(first, true)).toBe(0x2a2a);
+      expect(third).toBeGreaterThan(second);
+    });
+
+    it.each([0, 24, 0xffff_ffff, 60_000])(
+      'does not take the rest of its chunk with it: %d',
+      async (size) => {
+        const broken = whole.slice();
+        view(broken).setUint32(second + 4, size, true);
+        const [one, ...rest] = channels(await linesOf(broken));
+        expect(one).not.toBeNull();
+        expect(rest).toEqual([null, null]);
+      },
+    );
+
+    it('does not hide the event after it', async () => {
+      // As long as itself and the next one: what a tool that hides events writes.
+      const broken = whole.slice();
+      view(broken).setUint32(first + 4, third - first, true);
+      const before = channels(await linesOf(whole));
+      expect(channels(await linesOf(broken))).toEqual([before[0], before[2], null]);
+    });
+
+    it('is said of a chunk that lost its mark too', async () => {
+      const broken = whole.slice();
+      broken.fill(0, 4096, 4096 + 8);
+      expect(channels(await linesOf(broken))).toEqual(channels(await linesOf(whole)));
+      // And a part of the file that has nothing is no chunk.
+      const more = new Uint8Array(whole.length + 65_536);
+      more.set(whole);
+      expect(await linesOf(more)).toHaveLength(3);
+    });
+  });
+
+  // Before-next review, R07. Small events that share one long value.
+  describe('events that say more than their chunk has', () => {
+    /** `events` of them with the same template, which has one value `times` times. */
+    function sharing(events: number, times: number, value: (bytes: Uint8Array) => void) {
+      const file = new Uint8Array(4096 + 65_536);
+      const view = new DataView(file.buffer);
+      file.set(new TextEncoder().encode('ElfFile\0'), 0);
+      view.setUint16(40, 4096, true);
+      file.set(new TextEncoder().encode('ElfChnk\0'), 4096);
+      view.setBigUint64(4096 + 24, 1n, true);
+      view.setBigUint64(4096 + 32, BigInt(events), true);
+      let at = 4096 + 512;
+      let template = 0;
+      const sizes: number[] = [];
+      for (let n = 0; n < events; n += 1) {
+        const start = at;
+        view.setUint32(at, 0x2a2a, true);
+        const writer = new Writer(view, at + 24).u8(0x0f, 1, 1, 0).u8(0x0c, 1).u32(7);
+        if (n === 0) {
+          template = writer.place + 4;
+          writer.u32(template);
+          const head = writer.place;
+          const data = new Writer(view, 4096 + head + 24).u8(0x0f, 1, 1, 0).open('E');
+          for (let time = 0; time < times; time += 1) data.u8(0x0d).u16(0).u8(0x01);
+          data.u8(0x04, 0);
+          view.setUint32(4096 + head + 20, data.place - head - 24, true);
+          at = 4096 + data.place;
+        } else {
+          at = 4096 + writer.u32(template).place;
+        }
+        // One value, a text; how long it is comes below, when it is known where it ends.
+        view.setUint32(at, 1, true);
+        sizes.push(at + 4);
+        view.setUint8(at + 6, 0x01);
+        at += 8;
+        view.setUint32(start + 4, at - start, true);
+      }
+      view.setUint32(4096 + 48, at - 4096, true);
+      // What follows the last event is the value of each of them.
+      value(file.subarray(at));
+      for (const place of sizes) {
+        view.setUint16(place, Math.min(65_534, (file.length - place - 4) & ~1), true);
+      }
+      return file;
+    }
+    const zerosAndALetter = (bytes: Uint8Array) => {
+      bytes[bytes.length - 2] = 0x78;
+    };
+    const controlCharacters = (bytes: Uint8Array) => {
+      for (let at = 0; at < bytes.length; at += 2) bytes[at] = 1 + (at % 7);
+    };
+
+    it('reads what the test itself writes', async () => {
+      const file = sharing(3, 2, (bytes) => bytes.set([0x68, 0, 0x69, 0]));
+      const lines = await linesOf(file);
+      expect(lines).toHaveLength(3);
+      // The value of the last one is what comes after it, without the zeros that end it.
+      expect(JSON.parse(lines[2] ?? '')).toEqual({ E: 'hihi' });
+    });
+
+    it('are not read past what a chunk can say', async () => {
+      // 400 events of 40 bytes, each with up to 30,000 characters 64 times.
+      const lines = await linesOf(sharing(400, 64, controlCharacters));
+      expect(lines).toHaveLength(400);
+      expect(lines.join('').length).toBeLessThan(4 * 1024 * 1024 + 400 * 4);
+      expect(lines.filter((line) => line === 'null').length).toBeGreaterThan(390);
+    });
+
+    // Thirty chunks, each with one event that has 30,000 zeros and a letter 64 times. With the
+    // expression that was there each of them took twenty seconds, so this would not end in time.
+    it(
+      'take no longer for a text of zeros that ends with a letter',
+      { timeout: 60_000 },
+      async () => {
+        const one = sharing(1, 64, zerosAndALetter);
+        const file = new Uint8Array(4096 + 30 * 65_536);
+        file.set(one);
+        for (let n = 1; n < 30; n += 1) file.set(one.subarray(4096), 4096 + n * 65_536);
+        expect(await linesOf(file)).toHaveLength(30);
+      },
+    );
   });
 });

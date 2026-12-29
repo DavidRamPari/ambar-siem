@@ -33,7 +33,16 @@ const hexOf = (bytes: Uint8Array): string =>
     .join('')
     .toUpperCase();
 
-const withoutEnd = (text: string) => text.replace(/\0+$/, '');
+/**
+ * Without the zeros that end it. A loop and no expression: `/\0+$/` begins again at every zero
+ * of a text that has thousands of them and then a letter, and one event took twenty seconds
+ * (before-next review, R07).
+ */
+function withoutEnd(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 0) end -= 1;
+  return end === text.length ? text : text.slice(0, end);
+}
 const digits = (value: number, length = 2) => String(value).padStart(length, '0');
 
 /** As it is, unless a JSON would change it. */

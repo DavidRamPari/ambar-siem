@@ -122,7 +122,7 @@ describe('engine snapshot', () => {
     );
   });
 
-  it('holds only rules with open windows, and nothing once they fired', () => {
+  it('holds only rules with open windows, and of a group that fired when its last match was', () => {
     const engine = createEngine(ruleSet);
     expect(engine.snapshot()).toEqual({ watermark: null, lastSweep: null, correlations: [] });
     engine.process(failure(at(0)));
@@ -132,11 +132,14 @@ describe('engine snapshot', () => {
     const bruteForceId = ruleSet.correlations.find((c) => c.meta.title === BRUTE_FORCE)?.meta.id;
     expect(open.correlations.map((c) => c.id)).toContain(bruteForceId);
     for (let i = 1; i < 10; i += 1) engine.process(failure(at(i)));
-    // Brute force fired and cleared its window. Spraying (one user so far) is still
+    // Brute force fired and emptied its window. Spraying (one user so far) is still
     // counting, and the firing opened a window in the rule that waits for a login after it.
-    const afterFiring = engine.snapshot().correlations.map((c) => c.id);
-    expect(afterFiring).toHaveLength(2);
-    expect(afterFiring).not.toContain(bruteForceId);
+    const { correlations } = engine.snapshot();
+    expect(correlations).toHaveLength(3);
+    const last = Date.parse(at(9));
+    expect(correlations.find((c) => c.id === bruteForceId)?.groups).toMatchObject([
+      { newest: last, seen: last, entries: [] },
+    ]);
   });
 
   it('drops state saved for a rule that changed or is gone, and keeps the rest', () => {
@@ -414,12 +417,13 @@ describe('CorrelationState.read', () => {
 
   it('skips groups that do not fit the rule and sorts matches by time', () => {
     const state = new CorrelationState(rule);
+    const fired = { values: ['a', 'b'], newest: 5, seen: 5, entries: [] };
     state.read([
       group(['only-one-value'], [1]),
-      { values: ['a', 'b'], newest: 5, seen: 5, entries: [] },
+      fired,
       group(['203.0.113.1', 'web-01'], [30, 10, 20]),
     ])();
-    expect(state.export()).toEqual([group(['203.0.113.1', 'web-01'], [10, 20, 30])]);
+    expect(state.export()).toEqual([fired, group(['203.0.113.1', 'web-01'], [10, 20, 30])]);
   });
 
   it('keeps when a late group last took a match, and never before its newest match', () => {

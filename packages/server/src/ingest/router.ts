@@ -21,7 +21,13 @@
  * (`RATE_LIMIT_*_PER_MINUTE`, `INGEST_MAX_PENDING`, `INGEST_MAX_PENDING_PER_TOKEN`,
  * `DISK_RESERVE_GB`, `INGEST_TOKEN_GB_PER_DAY`).
  */
-import { ingestQuerySchema, recognizeQuerySchema, type IngestQuery } from '@centinela/shared';
+import {
+  ingestQuerySchema,
+  recognizeQuerySchema,
+  uploadQuerySchema,
+  type IngestQuery,
+  type UploadQuery,
+} from '@centinela/shared';
 import express, {
   Router,
   type ErrorRequestHandler,
@@ -101,7 +107,8 @@ export const FULL_RETRY_AFTER_SECONDS = 60;
 const ENCODINGS = new Set(['identity', 'gzip']);
 
 interface IngestLocals {
-  query: IngestQuery;
+  /** An upload has `since` and no `ack`. */
+  query: UploadQuery & Partial<Pick<IngestQuery, 'ack'>>;
   format: BodyFormat;
   gzip: boolean;
 }
@@ -113,21 +120,23 @@ interface Brought {
 }
 
 /** Validates `source`, `host` and `tz` (400), the content type and its encoding (415). */
-const checkRequest: RequestHandler = (req, res, next) => {
-  const query = validate(ingestQuerySchema, req.query, 'query');
-  const mediaType = (req.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-  const format = CONTENT_TYPES[mediaType];
-  if (format === undefined) {
-    throw new HttpError(415, 'Send the lines as text/plain or application/x-ndjson');
-  }
-  const encoding = (req.get('content-encoding') ?? 'identity').trim().toLowerCase();
-  if (!ENCODINGS.has(encoding)) {
-    throw new HttpError(415, 'Send the body uncompressed or with Content-Encoding: gzip');
-  }
-  const locals: IngestLocals = { query, format, gzip: encoding === 'gzip' };
-  res.locals.ingest = locals;
-  next();
-};
+const checkRequest =
+  (schema: typeof ingestQuerySchema | typeof uploadQuerySchema): RequestHandler =>
+  (req, res, next) => {
+    const query = validate(schema, req.query, 'query');
+    const mediaType = (req.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+    const format = CONTENT_TYPES[mediaType];
+    if (format === undefined) {
+      throw new HttpError(415, 'Send the lines as text/plain or application/x-ndjson');
+    }
+    const encoding = (req.get('content-encoding') ?? 'identity').trim().toLowerCase();
+    if (!ENCODINGS.has(encoding)) {
+      throw new HttpError(415, 'Send the body uncompressed or with Content-Encoding: gzip');
+    }
+    const locals: IngestLocals = { query, format, gzip: encoding === 'gzip' };
+    res.locals.ingest = locals;
+    next();
+  };
 
 /** A scoped token sends only its source types and hosts (403, before the body is read). */
 const checkScope: RequestHandler = (_req, res, next) => {
@@ -336,7 +345,8 @@ function runPipeline(deps: AppDeps, kind: StreamKind, before?: BeforeIngest): Re
       timezone: query.tz,
       receivedAt: new Date(),
       stream: { kind: kindOf(kind, credential), tokenId: credential?.id ?? null },
-      ack: kind === 'upload' ? 'evaluated' : query.ack,
+      ack: query.ack ?? 'evaluated',
+      ...(kind === 'upload' && { once: { since: query.since ?? null } }),
       undecoded: decoded.rejections,
       ...(decoded.files === undefined ? {} : { files: decoded.files }),
       // A line that names its own host is held to the token's hosts too (S10-07).
@@ -423,7 +433,7 @@ export function createIngestRouter(
     '/ingest',
     requireBearerToken(auth.verifyIngestToken, failures),
     limitPerToken,
-    checkRequest,
+    checkRequest(ingestQuerySchema),
     checkScope,
     needsRoom(deps, 'token'),
     inProgress.take,
@@ -437,7 +447,7 @@ export function createIngestRouter(
     auth.requireSession(),
     auth.requireCsrf,
     allow('analyst'),
-    checkRequest,
+    checkRequest(uploadQuerySchema),
     needsRoom(deps, 'upload'),
     ...takeUpload,
     runPipeline(deps, 'upload', auditUpload(deps)),

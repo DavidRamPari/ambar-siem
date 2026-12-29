@@ -165,6 +165,44 @@ describe('pipeline orchestrator', () => {
     expect(publisher.changes.map((c) => c.type)).toEqual(['alert.created', 'alert.updated']);
   });
 
+  it('says which alerts of an upload are told to nobody else: the ones of its old events (S80)', async () => {
+    const other = '01930f6e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
+    const told: Array<[string, boolean]> = [];
+    const pipeline = createPipeline({
+      parsers: new Map([['linux_auth', fakeParser()]]),
+      eventStore: recordingStore(),
+      detector: {
+        process(event) {
+          const own = { ...candidateFor(event), eventIds: [other, event.id] };
+          // Its clock ended something of another machine too, a rule that waits for a silence.
+          return [own, { ...own, groupKey: 'silence', eventIds: [other] }];
+        },
+        flush: () => [],
+      },
+      alertSink: {
+        upsert(candidates) {
+          for (const { groupKey, lastSeen, untold } of candidates) {
+            told.push([`${lastSeen.slice(11, 16)}${groupKey === null ? '' : ' silence'}`, !untold]);
+          }
+          return Promise.resolve({ created: [], updated: [] });
+        },
+      },
+      now: () => new Date('2026-10-25T12:00:00Z'),
+    });
+    const lines = ['2026-10-25T10:59:59Z a login', '2026-10-25T11:00:00Z b login'];
+    const upload = { kind: 'upload', tokenId: null } as const;
+    await pipeline.ingest(lines, { ...ctx, stream: upload });
+    expect(told.splice(0)).toEqual([
+      ['10:59', false],
+      ['10:59 silence', true],
+      ['11:00', true],
+      ['11:00 silence', true],
+    ]);
+    // What a host kept while it had no network.
+    await pipeline.ingest(lines, { ...ctx, stream: { kind: 'token', tokenId: null } });
+    expect(told.every(([, isTold]) => isTold)).toBe(true);
+  });
+
   it('flushes the detector once at the newest event time and stores its candidates', async () => {
     const eventStore = recordingStore();
     const { detector, watermarks } = actionDetector((watermark) => [

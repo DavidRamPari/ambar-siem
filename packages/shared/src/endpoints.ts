@@ -188,6 +188,7 @@ import {
   recognizeQuerySchema,
   recognizedLogSchema,
   uploadQuerySchema,
+  uploadSummarySchema,
   uuidParamsSchema,
   webhookBodySchema,
   weekReportQuerySchema,
@@ -263,13 +264,13 @@ export const AREAS: readonly Area[] = [
         who: 'analyst',
         noKeys: true,
         summary:
-          'A file that somebody uploads in the dashboard, with the session instead of a token',
+          'A file that somebody uploads in the dashboard, with the session instead of a token. A line that is stored already is not stored again',
         query: uploadQuerySchema,
         body: [
           { type: 'text/plain', what: 'One event in each line' },
           { type: NDJSON, what: 'One JSON value in each line' },
         ],
-        answer: ingestSummarySchema,
+        answer: uploadSummarySchema,
       },
       'POST /ingest/recognize': {
         who: 'analyst',

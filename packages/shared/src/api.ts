@@ -210,7 +210,14 @@ export const ingestQuerySchema = z.object({
 export type IngestQuery = z.infer<typeof ingestQuerySchema>;
 
 /** Uploads and the command line always wait for detection, so they take no `ack`. */
-export const uploadQuerySchema = ingestQuerySchema.omit({ ack: true });
+export const uploadQuerySchema = ingestQuerySchema.omit({ ack: true }).extend({
+  /**
+   * For the next pieces of a file, `began` of the answer to its first one: what is stored since
+   * then is of the same file, which can have a line several times (S80). Without it, whatever is
+   * stored already is of before.
+   */
+  since: z.uuid().optional(),
+});
 export type UploadQuery = z.infer<typeof uploadQuerySchema>;
 
 export const ingestSummarySchema = z.object({
@@ -229,6 +236,15 @@ export const ingestSummarySchema = z.object({
   period: z.object({ from: z.iso.datetime(), to: z.iso.datetime() }).nullable().default(null),
 });
 export type IngestSummary = z.infer<typeof ingestSummarySchema>;
+
+/** What an upload answers. Its `period` is also of the lines that were there. */
+export const uploadSummarySchema = ingestSummarySchema.extend({
+  /** Lines that were stored already, and are not stored again (S80). */
+  repeated: z.number().int().min(0).default(0),
+  /** What the next pieces of the same file say in `since`; null when no line of it was read. */
+  began: z.uuid().nullable().default(null),
+});
+export type UploadSummary = z.infer<typeof uploadSummarySchema>;
 
 /** The name of the file, which tells two servers that write the same line apart. */
 export const recognizeQuerySchema = z.object({ name: z.string().max(255).optional() });

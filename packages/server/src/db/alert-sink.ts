@@ -2,10 +2,11 @@
  * PostgreSQL `AlertSink` (ARCHITECTURE §2.3, §7) with the same deduplication and
  * suppression rules as the in-memory sink (S0-08):
  *
- * - a candidate folds into the open (`new` or `acknowledged`) alert with the same dedup
- *   key that was seen last, when `candidate.firstSeen - alert.lastSeen <= 15 minutes`
- *   (overlaps fold too): `count` + 1, `firstSeen`/`lastSeen` widened, entities merged
- *   (at most 100 of each kind, `alert-names.ts`), events linked (at most 100 per alert);
+ * - a candidate folds into the open (`new` or `acknowledged`) alert with the same dedup key
+ *   that is of the same run, no more than 15 minutes after or before it (`same-run.ts`), and
+ *   into the one that was seen last when there are several: `count` + 1,
+ *   `firstSeen`/`lastSeen` widened, entities merged (at most 100 of each kind,
+ *   `alert-names.ts`), events linked (at most 100 per alert);
  * - otherwise it creates a new alert.
  *
  * One `upsert` call is one transaction. A transaction-level advisory lock serializes
@@ -19,6 +20,7 @@ import { ALERT_SUPPRESSION_WINDOW_MS, MAX_ALERT_EVENTS, type Alert } from '@cent
 import type { Pool, PoolClient } from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import { queueAlerts } from '../notify/queue.js';
+import { isSameRun, lastSeenOf } from '../pipeline/same-run.js';
 import type { AlertCandidate, AlertSink } from '../pipeline/types.js';
 import { addNames, namesOf, namesToKeep, type AlertNames } from './alert-names.js';
 import { countLeftOut } from './exceptions.js';
@@ -46,61 +48,96 @@ interface Working {
   names: AlertNames;
   /** Created in this call (inserted at the end) rather than loaded. */
   isNew: boolean;
-  /** Event ids linked to the alert, at most `MAX_ALERT_EVENTS`. */
-  linked: Set<string>;
-  /** Links added in this call. */
-  added: string[];
+  /** Somebody has to be told of a new one: any of its candidates is of now. */
+  isTold: boolean;
+  /**
+   * Event ids of the candidates of this call, in order. Of those that it has no more than
+   * `MAX_ALERT_EVENTS` can be among them, so twice as many are enough to choose from.
+   */
+  offered: Set<string>;
 }
 
 const iso = (value: string) => new Date(value).toISOString();
 const earliest = (a: string, b: string) => (Date.parse(a) <= Date.parse(b) ? a : b);
 const latest = (a: string, b: string) => (Date.parse(a) >= Date.parse(b) ? a : b);
 
-function link(working: Working, eventIds: readonly string[]): void {
+function offer({ offered }: Working, eventIds: readonly string[]): void {
   for (const id of eventIds) {
-    if (working.linked.size >= MAX_ALERT_EVENTS) return;
-    if (working.linked.has(id)) continue;
-    working.linked.add(id);
-    working.added.push(id);
+    if (offered.size >= 2 * MAX_ALERT_EVENTS) return;
+    offered.add(id);
   }
 }
 
-/** The open alert seen last for each dedup key, locked until the transaction ends. */
+/** The events that each alert is given now: none that it has, and not more than it can have. */
+async function linksOf(
+  client: PoolClient,
+  touched: readonly Working[],
+): Promise<{ alertIds: string[]; eventIds: string[] }> {
+  const linked = new Map(touched.map(({ alert }) => [alert.id, new Set<string>()]));
+  const known = touched.filter(({ isNew }) => !isNew).map(({ alert }) => alert.id);
+  if (known.length > 0) {
+    const { rows } = await client.query<{ alert_id: string; event_id: string }>(
+      'SELECT alert_id, event_id FROM alert_events WHERE alert_id = ANY($1::uuid[])',
+      [known],
+    );
+    for (const { alert_id, event_id } of rows) linked.get(alert_id)?.add(event_id);
+  }
+  const alertIds: string[] = [];
+  const eventIds: string[] = [];
+  for (const { alert, offered } of touched) {
+    const has = linked.get(alert.id) ?? new Set();
+    const more = [...offered].filter((id) => !has.has(id));
+    for (const id of more.slice(0, Math.max(0, MAX_ALERT_EVENTS - has.size))) {
+      alertIds.push(alert.id);
+      eventIds.push(id);
+    }
+  }
+  return { alertIds, eventIds };
+}
+
+/**
+ * The open alerts that any of the candidates can fold into, by their dedup key and locked until
+ * the transaction ends.
+ */
 async function loadOpenAlerts(
   client: PoolClient,
-  dedupKeys: readonly string[],
-): Promise<Map<string, Working>> {
+  candidates: readonly AlertCandidate[],
+): Promise<Map<string, Working[]>> {
+  const from = candidates.map(({ firstSeen }) => firstSeen).reduce(earliest);
+  const to = candidates.some(({ lookedBack }) => lookedBack)
+    ? null
+    : candidates.map(({ lastSeen }) => lastSeen).reduce(latest);
+  const near = (time: string, by: number) => new Date(Date.parse(time) + by).toISOString();
   const { rows } = await client.query<AlertRow>(
-    `WITH held AS MATERIALIZED (
-       SELECT ${ALERT_COLUMNS} FROM alerts a
-        WHERE a.dedup_key = ANY($1::text[]) AND a.status <> 'closed'
-        ORDER BY a.id FOR NO KEY UPDATE
-     )
-     SELECT * FROM held ORDER BY last_seen DESC, id DESC`,
-    [dedupKeys],
+    `SELECT ${ALERT_COLUMNS} FROM alerts a
+      WHERE a.dedup_key = ANY($1::text[]) AND a.status <> 'closed'
+        AND a.last_seen >= $2 AND ($3::timestamptz IS NULL OR a.first_seen <= $3)
+      ORDER BY a.id FOR NO KEY UPDATE`,
+    [
+      [...new Set(candidates.map(({ dedupKey }) => dedupKey))],
+      near(from, -ALERT_SUPPRESSION_WINDOW_MS),
+      to === null ? null : near(to, ALERT_SUPPRESSION_WINDOW_MS),
+    ],
   );
-  const open = new Map<string, Working>();
+  const open = new Map<string, Working[]>();
   for (const row of rows) {
-    if (open.has(row.dedup_key)) continue;
     const alert = alertFromRow(row);
-    open.set(row.dedup_key, {
+    const working = {
       alert,
       names: namesOf(alert.entities),
       isNew: false,
-      linked: new Set(),
-      added: [],
-    });
-  }
-  if (open.size > 0) {
-    const ids = [...open.values()].map((w) => w.alert.id);
-    const links = await client.query<{ alert_id: string; event_id: string }>(
-      'SELECT alert_id, event_id FROM alert_events WHERE alert_id = ANY($1::uuid[])',
-      [ids],
-    );
-    const byId = new Map([...open.values()].map((w) => [w.alert.id, w]));
-    for (const { alert_id, event_id } of links.rows) byId.get(alert_id)?.linked.add(event_id);
+      isTold: false,
+      offered: new Set<string>(),
+    };
+    addTo(open, row.dedup_key, working);
   }
   return open;
+}
+
+function addTo(open: Map<string, Working[]>, dedupKey: string, working: Working): void {
+  const same = open.get(dedupKey);
+  if (same === undefined) open.set(dedupKey, [working]);
+  else same.push(working);
 }
 
 const INSERT_ALERTS = `
@@ -171,10 +208,10 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       },
       names: namesOf(candidate.entities),
       isNew: true,
-      linked: new Set(),
-      added: [],
+      isTold: candidate.untold !== true,
+      offered: new Set(),
     };
-    link(working, candidate.eventIds);
+    offer(working, candidate.eventIds);
     return working;
   }
 
@@ -189,14 +226,9 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       matchedAt: matchedAt(lastSeen, timestamp),
       updatedAt: timestamp,
     };
+    if (candidate.untold !== true) working.isTold = true;
     addNames(working.names, candidate.entities);
-    link(working, candidate.eventIds);
-  }
-
-  function canFold(working: Working | undefined, candidate: AlertCandidate): working is Working {
-    if (!working || working.alert.status === 'closed') return false;
-    const gap = Date.parse(candidate.firstSeen) - Date.parse(working.alert.lastSeen);
-    return gap <= ALERT_SUPPRESSION_WINDOW_MS;
+    offer(working, candidate.eventIds);
   }
 
   async function write(client: PoolClient, touched: readonly Working[]): Promise<void> {
@@ -214,19 +246,12 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
       }));
     if (inserted.length > 0) {
       await client.query(INSERT_ALERTS, [JSON.stringify(inserted)]);
-      const alerts = touched.filter((w) => w.isNew).map((w) => w.alert);
+      const alerts = touched.filter((w) => w.isNew && w.isTold).map((w) => w.alert);
       // In the same transaction: whoever has to know of an alert is never forgotten.
       await queueAlerts(client, alerts, now());
     }
     if (updated.length > 0) await client.query(UPDATE_ALERTS, [JSON.stringify(updated)]);
-    const alertIds: string[] = [];
-    const eventIds: string[] = [];
-    for (const working of touched) {
-      for (const eventId of working.added) {
-        alertIds.push(working.alert.id);
-        eventIds.push(eventId);
-      }
-    }
+    const { alertIds, eventIds } = await linksOf(client, touched);
     if (alertIds.length > 0) await client.query(INSERT_LINKS, [alertIds, eventIds]);
   }
 
@@ -238,18 +263,19 @@ export function createPgAlertSink(pool: Pool, options: PgAlertSinkOptions = {}):
         await client.query('SELECT pg_advisory_xact_lock($1)', [ALERT_SINK_LOCK_KEY.toString()]);
         if (leftOut.length > 0) await countLeftOut(client, leftOut);
         if (candidates.length === 0) return { created: [], updated: [] };
-        const dedupKeys = [...new Set(candidates.map((c) => c.dedupKey))];
-        const current = await loadOpenAlerts(client, dedupKeys);
+        const current = await loadOpenAlerts(client, candidates);
         /** Every alert this call changes, in order of first change (Set keeps insertion order). */
         const touched = new Set<Working>();
         for (const candidate of candidates) {
-          const working = current.get(candidate.dedupKey);
-          if (canFold(working, candidate)) {
+          const open = current.get(candidate.dedupKey) ?? [];
+          const near = open.filter(({ alert }) => isSameRun(alert, candidate));
+          const working = lastSeenOf(near, ({ alert }) => alert);
+          if (working !== undefined) {
             fold(working, candidate, timestamp);
             touched.add(working);
           } else {
             const created = create(candidate, timestamp);
-            current.set(candidate.dedupKey, created);
+            addTo(current, candidate.dedupKey, created);
             touched.add(created);
           }
         }

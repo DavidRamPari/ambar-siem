@@ -5,9 +5,9 @@
  * Matches are grouped by the `group-by` values; a match missing a group-by field does not
  * take part. Each group keeps its matches sorted by event time within
  * `[newest − timespan, newest]`. Matches more than 60 s older than the group's newest
- * match are ignored. The condition is evaluated after every new match; when it holds the
- * correlation fires once and the group's window is cleared, so the next alert needs a
- * fresh window.
+ * match have no place there, and `beside.ts` has one for them. The condition is evaluated
+ * after every new match; when it holds the correlation fires once and the group's window is
+ * emptied, so the next alert needs a fresh window. The group stays, to know what is of now.
  *
  * A group is evicted one timespan after it last took a match, measured on the detector's
  * clock (the watermark). For events evaluated in order that clock is the match's own time.
@@ -88,17 +88,27 @@ export interface CorrelationWindows {
   clear(): void;
   /** The live groups as plain data, in creation order (see `detection/snapshot.ts`). */
   export(): unknown[];
+  /** The same of the windows of what is behind (`beside.ts`), for those that have them. */
+  exportPast?(): unknown[];
   /**
    * Read saved groups, and return what puts them in the place of the ones there are. Throws
-   * when they are not what `export` gives.
+   * when they are not what `export` and `exportPast` give.
    */
-  read(groups: unknown): () => void;
+  read(groups: unknown, past?: unknown): () => void;
+}
+
+/** The windows of a correlation that a match decides. Each group has the one of its newest match. */
+export interface SlidingWindows extends Omit<CorrelationWindows, 'add'> {
+  /** Null when the match is so much older than the newest of its group that it has no place. */
+  add(match: CorrelationMatch, clock?: number): readonly CorrelationFiring[] | null;
+  /** The group of that match begins again with the next one. */
+  forget(match: CorrelationMatch): void;
 }
 
 /** Nothing fired, which is what nearly every match does. */
 export const NONE: readonly CorrelationFiring[] = [];
 
-/** Events older than this relative to their group's newest match are ignored. */
+/** How much older than the newest match of its group one can be, and still count with it. */
 export const LATE_TOLERANCE_MS = 60_000;
 /** Bound on the groups one correlation keeps (oldest-created dropped first). */
 export const MAX_GROUPS_PER_CORRELATION = 100_000;
@@ -117,6 +127,7 @@ interface Group {
   newest: number;
   /** The detector's clock when the group last took a match; never before `newest`. */
   seen: number;
+  /** None since it fired, until it takes the next one. */
   entries: Entry[];
 }
 
@@ -254,7 +265,7 @@ function longestSequence(
   return best.reduce(better, { length: 0, start: -1 });
 }
 
-export class CorrelationState implements CorrelationWindows {
+export class CorrelationState implements SlidingWindows {
   readonly rule: CompiledCorrelation;
   readonly nextEnd = Number.POSITIVE_INFINITY;
   private readonly groups = new Map<string, Group>();
@@ -278,6 +289,11 @@ export class CorrelationState implements CorrelationWindows {
     this.groups.clear();
   }
 
+  forget(match: CorrelationMatch): void {
+    const said = readMatch(this.rule, match);
+    if (said !== null) this.groups.delete(keyOf(said.group));
+  }
+
   export(): GroupSnapshot[] {
     return [...this.groups.values()].map((group) => ({
       values: [...group.values],
@@ -295,15 +311,14 @@ export class CorrelationState implements CorrelationWindows {
 
   /**
    * The bounds on groups and on matches per group hold whatever was saved (the newest are
-   * kept), and groups that do not have one value per `group-by` field or have no matches are
-   * skipped.
+   * kept), and groups that do not have one value per `group-by` field are skipped.
    */
   read(saved: unknown): () => void {
     const kept = groupsSchema.parse(saved).slice(-MAX_GROUPS_PER_CORRELATION);
     return () => {
       this.groups.clear();
       for (const { values, newest, seen, entries: all } of kept) {
-        if (values.length !== this.rule.groupBy.length || all.length === 0) continue;
+        if (values.length !== this.rule.groupBy.length) continue;
         const entries: Entry[] = all
           .slice(-MAX_KEPT)
           .map(({ ruleId, time, value, times = 1, events }) => ({
@@ -320,7 +335,7 @@ export class CorrelationState implements CorrelationWindows {
     };
   }
 
-  add(match: CorrelationMatch, clock: number = match.time): readonly CorrelationFiring[] {
+  add(match: CorrelationMatch, clock: number = match.time): readonly CorrelationFiring[] | null {
     const { rule } = this;
     const said = readMatch(rule, match);
     if (said === null) return NONE;
@@ -345,7 +360,7 @@ export class CorrelationState implements CorrelationWindows {
       };
       this.groups.set(key, group);
     }
-    if (match.time < group.newest - LATE_TOLERANCE_MS) return NONE;
+    if (match.time < group.newest - LATE_TOLERANCE_MS) return null;
 
     const { ruleId, time: happened, times = 1, events: refs } = match;
     const entry: Entry = { ruleId, time: happened, value, times, events: refs };
@@ -357,9 +372,9 @@ export class CorrelationState implements CorrelationWindows {
         group.entries.splice(same, 1);
       }
     }
-    insertSorted(group.entries, entry);
-    group.newest = Math.max(group.newest, match.time);
+    group.newest = group.entries.length === 0 ? match.time : Math.max(group.newest, match.time);
     group.seen = Math.max(group.seen, clock, match.time);
+    insertSorted(group.entries, entry);
 
     const windowStart = group.newest - rule.timespanMs;
     let expired = 0;
@@ -374,6 +389,7 @@ export class CorrelationState implements CorrelationWindows {
     const contributing = this.evaluate(group.entries);
     if (contributing === null) return NONE;
     this.groups.delete(key);
+    this.groups.set(key, { ...group, entries: [] });
     this.raised.add(key);
     const time = contributing.reduce((latest, e) => Math.max(latest, e.time), -Infinity);
     const events = newestEvents(contributing.flatMap((e) => e.events));
