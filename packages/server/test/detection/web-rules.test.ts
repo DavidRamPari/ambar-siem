@@ -415,6 +415,41 @@ describe('an attack that is asked for in another way', () => {
     expect(alertsOf('GET', target, 404)).not.toContain(PROBE);
   });
 
+  // Review of version 0.4.4, R09. What somebody writes by hand in a form to sign in, with a space
+  // before the comment. Each of the first four signed in as `admin` with no password on a careless
+  // page of PHP with MariaDB 10.11 behind nginx 1.24, and so did the sixth; nothing was raised.
+  // The last two are the texts of other lists than sqlmap's, with parentheses around each.
+  it.each([
+    "/login?user=admin'+--+&pass=x",
+    "/login?user=admin'%20%23&pass=x",
+    "/login?user=admin'+%23+&pass=x",
+    "/login?user=admin'+--+-&pass=x",
+    "/login?user=admin')%20--%20&pass=x",
+    "/login?user=x'+or+('x')=('x')+--+&pass=x",
+    "/login?user=x')+or+('x')=('x&pass=x",
+    '/login?user=x%22))+or+((%22x%22))=((%22x&pass=x',
+    // And where it is the last thing that is asked.
+    "/login?pass=x&user=admin'+--",
+    '/login?pass=x&user=admin%22+%23',
+  ])('is a probe with a space before what leaves the rest out: %s', (target) => {
+    expect(alertsOf('GET', target)).toContain(PROBE);
+    expect(alertsOf('POST', target)).toContain(PROBE);
+  });
+
+  // What has the same signs and words after them, as a search has.
+  it.each([
+    '/buscar?q=%22rock%22+--+los+90',
+    "/buscar?q='70s'+--+reissues",
+    '/buscar?q=3%22+%238+wood+screws',
+    "/buscar?q=20'+%234+rebar",
+    "/buscar?q='word'+%23hashtag",
+    "/buscar?q=it's+'--verbose'+flag",
+    "/api/items?filter=(status='open')+or+('closed'=status)",
+    "/api/items?filter=(name='a')+and+(('x')=(tag))",
+  ])('is not a probe with words after it: %s', (target) => {
+    expect(alertsOf('GET', target)).toEqual([]);
+  });
+
   // curl sends a quote or a `\` as it is. nginx 1.24 writes `\x22` and `\x5C` for them and Apache
   // 2.4 `\"` and `\\`, both answer 200, and PHP gets what was sent (S79).
   it.each(WEB_LOG_SOURCES)('is seen when its quotes were not escaped: %s', (source) => {
