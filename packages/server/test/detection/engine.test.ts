@@ -97,6 +97,20 @@ describe('single-event candidates', () => {
     );
   });
 
+  it('have one key for all the sessions of an account that Windows makes for each one (S82)', () => {
+    const engine = createEngine(ruleSet);
+    const keyOf = (user: string) =>
+      engine.process(sudoEvent(0, { user, host: 'win-01' }))[0]?.dedupKey;
+    expect(keyOf('sshd_4148')).toBe(`${SUDO_ID}|win-01|sshd_#`);
+    expect(keyOf('sshd_4264')).toBe(keyOf('sshd_4148'));
+    expect(keyOf('DWM-12')).toBe(keyOf('DWM-3'));
+    expect(keyOf('WinRM VA_41_ANDES_maria')).toBe(keyOf('WinRM VA_3_ANDES_maria'));
+    const others = ['sshd', 'sshd_', 'sshd_admin', 'sshd_4148x', 'UMFD-3', 'user01', 'user02'];
+    const admins = ['WinRM VA_3_ANDES_maria', 'WinRM VA_3_ANDES_luis', 'WinRM VA_3_'];
+    const names = ['sshd_4148', 'DWM-3', ...others, ...admins];
+    expect(new Set(names.map(keyOf)).size).toBe(names.length);
+  });
+
   it('have a key that the table can hold, however long the path of the program is (S69)', () => {
     const engine = createEngine(ruleSet);
     const keyOf = (path: string) =>

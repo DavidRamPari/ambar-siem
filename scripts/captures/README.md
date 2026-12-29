@@ -26,7 +26,7 @@ The lines of 28 December 2026 are recorded too, and did not come through Fluent 
 
 Three things about them. The accounts of that machine were called `user01` to `user04`, which is what the sanitizer calls the ones that it replaces, so two accounts came out with one name; they were given other names before it. `pam_limits` and `syslogin_perform_logout` wrote 55 lines that only that virtual machine writes, and they are left out. And the file of the packages did not go through the sanitizer, which would have called `caddy`, `sshd`, `postfix` and `logcheck` users of somebody: they are the same in every Ubuntu, and they are what the file is about. In the others a browser is `Chrome/203.0.113.4`, because its version has four parts (below).
 
-The capture of Windows is built from Fluent Bit's source (`"recorded": false`): the record its `winevtlog` input writes (`plugins/in_winevtlog/pack.c`). Replace it with a recorded one.
+One of the captures of Windows is recorded: `windows-openssh.ndjson` has what the Security log and Sysmon 15.22 of a Windows Server 2025 wrote on 29 December 2026 while an administrator came in by SSH twice and ran `wevtutil` each time, as Fluent Bit 5.2.1 sent it (S82). It is a machine of the lab with nobody's data. Of those ten seconds it has the 68 events that name OpenSSH, its accounts or that command. The other one, `windows-security-sysmon.ndjson`, is built from Fluent Bit's source (`"recorded": false`): the record its `winevtlog` input writes (`plugins/in_winevtlog/pack.c`). It has the keys of the recorded one, in the same order, and events that are not recorded yet (below).
 
 ## Record a capture with Fluent Bit
 
@@ -88,7 +88,7 @@ npx vitest run packages/server/test/captures
 From S13 and S14:
 
 - Fluent Bit on Linux: `/var/log/secure` on a Red Hat family system. What Ubuntu 24.04 writes is recorded.
-- Fluent Bit on Windows, with `event_data_as_map` on: Security events 4624, 4625, 4688 (with command line auditing on), 4720, 4732 and 1102; Sysmon events 1, 3, 11, 12 and 22. Event 1102 matters most: its data is in `UserData`, and how Fluent Bit names it is not documented. One capture with `event_data_as_map` off as well, to see the `StringInserts` fallback.
+- Fluent Bit on Windows, with `event_data_as_map` on: Security events 4625, 4720, 4732 and 1102; Sysmon events 11, 12 and 22. The ones of a sign-in that goes well and of a process are recorded (4624, 4634, 4648, 4672 and 4688, and Sysmon 1, 3, 13 and 17). Event 1102 matters most: its data is in `UserData`, and how Fluent Bit names it is not documented. One capture with `event_data_as_map` off as well, to see the `StringInserts` fallback.
 - Winlogbeat 8 for a failed and a successful sign-in, a 4688, a 1102 and Sysmon 1, 3, 12 and 22, and the same events from Windows Event Forwarding or an `evtx` export converted to JSON (S13-07).
 
 What S15 asked for (`docs/decisions/S15.md`, S15-12) is recorded: Sysmon for Linux in `/var/log/syslog`, in the journal and through Fluent Bit. The samples built in `packages/server/test/parsers/sysmon-linux-samples.ts` stay for what a recording cannot hold, such as hostile XML and an event cut at every place.

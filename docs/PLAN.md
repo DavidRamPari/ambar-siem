@@ -89,6 +89,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S79 | What the two reviews left to decide | S74, S75, S77 | done (PR #134) |
 | S80 | The logs that one already has, beside the live ones | S12, S72, S73 | done (PR #135) |
 | S81 | What takes the square of its length | S27, S73, S74 | done (PR #136) |
+| S82 | An account for each connection | S28, S55 | done (PR #137) |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2249,3 +2250,25 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - The search finds the reading of an address as it was before it was repaired, and nothing in what there is.
 
 **Not in S81.** Anything new.
+
+## S82 — An account for each connection
+
+**Depends on.** S28 and S55, which go by the name of the user ([decisions/S82.md](decisions/S82.md)).
+
+**Owns.** `sessionAccount` in `packages/shared/src/entities.ts`, `packages/server/src/context/seen.ts`, migration 042, `scripts/captures/fluent-bit/windows-openssh.ndjson`, and `docs/decisions/S82.md`.
+
+**Goal.** An account that Windows makes for one session is not somebody else each time.
+
+**Build.**
+
+1. The alerts of a rule about such an account add to the one that is open, whatever the number in its name.
+2. The inventory does not note them, and the ones that it had leave it. One that somebody made with such a name is noted.
+3. An exception for one asks for the part of the name that stays.
+4. Two connections to the OpenSSH of a Windows, recorded.
+
+**Acceptance.**
+
+- The recorded connections raise the alerts of one account and bring one user to the inventory, whoever came in.
+- After as many connections as a delivery can bring, a new account is still noted.
+
+**Not in S82.** The rule of SigmaHQ that most of that noise comes from.

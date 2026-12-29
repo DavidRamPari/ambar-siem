@@ -125,13 +125,13 @@ These are said in the documents as what they are. A sentence comes back to the t
 - **How many events of Sysmon a second Fluent Bit reads on a Windows.** “some 700” is worked out from its limit, which is in bytes. [SECURITY](SECURITY.md#hosts-and-their-fluent-bit-configuration) and the README say that nobody has measured it.
 - **An organization.** “none uses it yet”, says the README, and “nobody from outside has reviewed its security”.
 - **Safari itself**, which the README says too.
-- **54 of the 75 rules of Ámbar with what their program or device writes.** The table below says which.
+- **53 of the 75 rules of Ámbar with what their program or device writes.** The table below says which.
 
 ## The rules of Ámbar, and who has seen them fire
 
 Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar comes with events that we wrote, from what the manual of each program says. This table answers one question for each of the 75: has it fired with a line that the program itself wrote?
 
-**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, and the events that SigmaHQ recorded from a Windows. **no** has only been tried with lines that we wrote.
+**yes** has a test with those lines: [`real-programs.test.ts`](../packages/server/test/detection/real-programs.test.ts), which reads what OpenSSH 9.6p1, sudo 1.9.15p5, `useradd`, `usermod` and `gpasswd` 4.13, nginx 1.24.0, Apache 2.4.58, Caddy 2.10.2 and Traefik 3.8.3 wrote on 28 December 2026, what a tenant of Microsoft 365 sent to the lab, the events that SigmaHQ recorded from a Windows, and those of a Windows Server 2025 while an administrator came in by SSH twice (S82). **no** has only been tried with lines that we wrote.
 
 | Rule | Level | Seen | With |
 | --- | --- | --- | --- |
@@ -156,6 +156,7 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-m365-signin-success` | informational | yes | a tenant of Microsoft 365, December 2026 |
 | `centinela-m365-signin-failure` | low | yes | a tenant of Microsoft 365, December 2026 |
 | `centinela-win-lolbin-file-drop` | medium | yes | Sysmon on a Windows, in two samples of SigmaHQ |
+| `centinela-win-logon-success` | informational | yes | Windows Server 2025, whose OpenSSH let an administrator in |
 | `centinela-threat-indicator-connection` | high | no | the recorded connections of Sysmon for Linux are all to the machine itself |
 | `centinela-threat-indicator-domain` | high | no | |
 | `centinela-threat-indicator-file` | critical | no | |
@@ -166,10 +167,9 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-m365-bruteforce` | high | no | |
 | `centinela-m365-bruteforce-success` | high | no | |
 | `centinela-m365-password-spraying` | high | no | |
-| `centinela-win-logon-failure` | low | no | the lab had a Windows Server 2025 for seven days, and which rules it raised was not written down; no event of it is here (S63) |
+| `centinela-win-logon-failure` | low | no | the lab had a Windows Server 2025 for seven days, and which rules it raised was not written down (S63); the events of it that are here have no wrong password (S82) |
 | `centinela-win-logon-failure-local` | low | no | |
 | `centinela-win-logon-failure-remote` | low | no | |
-| `centinela-win-logon-success` | informational | no | |
 | `centinela-win-kerberos-failure` | low | no | no domain controller of our own (S63) |
 | `centinela-win-kerberos-success` | informational | no | |
 | `centinela-win-ntlm-failure` | low | no | |

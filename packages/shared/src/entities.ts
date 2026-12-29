@@ -100,11 +100,36 @@ const SHARED_ACCOUNTS: ReadonlySet<string> = new Set([
   '-',
 ]);
 
-/** One of them, a session of Windows itself (`DWM-1`, `UMFD-0`) or the account of a machine. */
+/**
+ * An account that Windows makes for one session, with the number of the session in its name, and
+ * throws away after it (S82):
+ *
+ * - `sshd_4148`: OpenSSH serves a connection as this one until somebody gets in, so there is one
+ *   for each connection, whoever it is that knocks;
+ * - `DWM-3` and `UMFD-3`: they draw the desktop of a session;
+ * - `WinRM VA_3_ANDES_maria`: what `ANDES\maria` works as when she comes in through JEA.
+ */
+const SESSION_ACCOUNT = /^(?:(dwm-|umfd-|sshd_)\d+|(winrm va_)\d+(_.+))$/i;
+
+export interface SessionAccount {
+  /** The name as far as the number: `sshd_`. */
+  before: string;
+  /** What comes after it, which is whose the session is; empty when it is nobody's. */
+  after: string;
+}
+
+/** The parts of the name that are the same in every session; undefined for any other account. */
+export function sessionAccount(name: string): SessionAccount | undefined {
+  const found = SESSION_ACCOUNT.exec(name.trim());
+  if (found === null) return undefined;
+  return { before: found[1] ?? found[2] ?? '', after: found[3] ?? '' };
+}
+
+/** One of the accounts of every machine, one of a session of nobody, or that of a machine. */
 export function isSharedAccount(name: string): boolean {
   const account = name.trim().toLowerCase();
   return (
-    SHARED_ACCOUNTS.has(account) || /^(?:dwm|umfd)-\d+$/.test(account) || account.endsWith('$')
+    SHARED_ACCOUNTS.has(account) || sessionAccount(account)?.after === '' || account.endsWith('$')
   );
 }
 

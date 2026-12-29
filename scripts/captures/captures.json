@@ -75,6 +75,19 @@
       }
     },
     {
+      "file": "fluent-bit/windows-openssh.ndjson",
+      "recorded": true,
+      "about": "Fluent Bit 5.2's winevtlog records of the Security log and Sysmon on Windows Server 2025: an administrator comes in by SSH twice, ten seconds in all, and runs wevtutil each time. Windows makes an account for each connection (sshd_3404 and sshd_4264).",
+      "system": "windows",
+      "source": "windows_event",
+      "host": "host01",
+      "expect": {
+        "accepted": 68,
+        "rejected": 0,
+        "alerts": ["Program Executed Using Proxy/Local Command Via SSH.EXE", "User Logoff Event"]
+      }
+    },
+    {
       "file": "fluent-bit/windows-security-sysmon.ndjson",
       "recorded": false,
       "about": "Fluent Bit's winevtlog records with event_data_as_map, built from its pack.c: ten failed network sign-ins from one address, an account added to Administrators and Sysmon's process start of whoami /priv.",
