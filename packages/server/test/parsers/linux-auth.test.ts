@@ -2,6 +2,7 @@ import { normalizedEventSchema, type FieldValue, type NormalizedEvent } from '@c
 import { describe, expect, it } from 'vitest';
 import { parseLinuxAuth } from '../../src/parsers/linux-auth.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
+import { LINEAR_MS } from '../helpers/time.js';
 
 const ctx: IngestContext = {
   source: 'linux_auth',
@@ -649,7 +650,7 @@ describe('linux_auth parser: malformed and hostile input', () => {
     const huge = `${H} sshd[1]: Failed password for ${' from x port 1'.repeat(200_000)}`;
     const started = performance.now();
     const result = parseLinuxAuth(huge, ctx);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(result.ok).toBe(true);
   });
 

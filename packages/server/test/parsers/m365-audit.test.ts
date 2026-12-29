@@ -34,6 +34,7 @@ import {
   roleGranted,
   signin,
 } from '../connectors/m365-records.js';
+import { LINEAR_MS } from '../helpers/time.js';
 
 const ctx: IngestContext = {
   source: 'm365_audit',
@@ -538,7 +539,7 @@ describe('m365_audit parser', () => {
       }));
       const started = performance.now();
       const event = parse(JSON.stringify(record));
-      expect(performance.now() - started).toBeLessThan(500);
+      expect(performance.now() - started).toBeLessThan(LINEAR_MS);
       const fromRecord = Object.keys(event.fields).filter((key) => !key.includes('.'));
       expect(fromRecord.length).toBe(256);
     });
@@ -547,7 +548,7 @@ describe('m365_audit parser', () => {
       const value = `${'a.'.repeat(4000)}@${'b-'.repeat(4000)}!`;
       const started = performance.now();
       const event = parse(envelope(forwardingRule(AT, 'ana@example.org', value)));
-      expect(performance.now() - started).toBeLessThan(200);
+      expect(performance.now() - started).toBeLessThan(LINEAR_MS);
       // Not a plain address, but it has an `@`: kept, cut, and outside (S17-R10).
       expect(event.fields['m365.forward_to']).toHaveLength(320);
       expect(event.fields['m365.forward_external']).toBe(true);
@@ -555,7 +556,7 @@ describe('m365_audit parser', () => {
       for (const domain of ['ä'.repeat(60_000), 'xn--'.repeat(15_000), '。'.repeat(60_000)]) {
         const long = performance.now();
         expect(looseAddressOf(`x@${domain}`)).toBeDefined();
-        expect(performance.now() - long).toBeLessThan(200);
+        expect(performance.now() - long).toBeLessThan(LINEAR_MS);
       }
     });
   });

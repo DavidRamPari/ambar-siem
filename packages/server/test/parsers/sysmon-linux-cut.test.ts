@@ -22,6 +22,7 @@ import { sysmonLinuxParser } from '../../src/parsers/sysmon-linux/index.js';
 import { readSysmonXml, type SysmonXmlEvent } from '../../src/parsers/sysmon-linux/xml.js';
 import { repoRoot } from '../../src/paths.js';
 import type { IngestContext, Parser } from '../../src/pipeline/types.js';
+import { LINEAR_MS } from '../helpers/time.js';
 import {
   JAVA_CHILD_RESOLVED,
   processCreate,
@@ -30,7 +31,6 @@ import {
   sysmonXml,
 } from './sysmon-linux-samples.js';
 
-const BOUND_MS = 250;
 /** rsyslog's default `maxMessageSize` is 8k; the header takes a part of it. */
 const RSYSLOG_CUT = 8_096;
 
@@ -189,7 +189,7 @@ describe('readSysmonXml: an event that ends early (S15-R01)', () => {
     expect(text.length).toBeLessThanOrEqual(MAX_LINE_LENGTH);
     const started = performance.now();
     const event = read(text);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(event.cut).toBe(true);
     expect(value(event, 'CommandLine')).toBe('&<Ax'.repeat(4_000));
   });
@@ -246,7 +246,7 @@ describe('sysmon_linux: an event rsyslog cut (S15-R01)', () => {
     const started = performance.now();
     // This line was rejected: 'line too long'.
     const event = parse(sysmonLinuxParser, huge);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(event.fields).toMatchObject({ Image: '/usr/bin/bash', 'log.flags': 'truncated' });
     expect(event.fields.CommandLine).toBe('a'.repeat(32_767));
     expect(event.message).toHaveLength(8_192);
@@ -281,7 +281,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
     const started = performance.now();
     // This entry was rejected: 'line too long'.
     const event = parse(journaldParser, entry);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(event.fields).toMatchObject({ Image: '/usr/bin/curl', 'log.flags': 'truncated' });
     expect(String(event.fields.CommandLine)).toHaveLength(32_767);
   });
@@ -296,7 +296,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
     expect(entry.length).toBeLessThan(MAX_JSON_LINE_LENGTH);
     const started = performance.now();
     const event = parse(journaldParser, entry);
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(event.fields).toMatchObject({ Image: '/usr/bin/curl', 'log.flags': 'truncated' });
   });
 
@@ -304,7 +304,7 @@ describe('journald: a Sysmon event that ends early (S15-R01)', () => {
     const entry = sysmonJournalEntry('a'.repeat(MAX_JSON_LINE_LENGTH));
     const started = performance.now();
     const result = journaldParser.parse(entry, { ...ctx, source: 'journald' });
-    expect(performance.now() - started).toBeLessThan(BOUND_MS);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
     expect(result).toEqual({ ok: false, reason: 'line too long' });
   });
 });
