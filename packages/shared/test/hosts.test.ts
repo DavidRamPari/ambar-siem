@@ -223,11 +223,18 @@ describe('Fluent Bit setup commands', () => {
       check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\Program Files\fluent-bit\ambar\ambar.yaml"`,
       service: [
         String.raw`if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*C:\ProgramData\fluent-bit\fluent-bit.yaml*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Move-Item "C:\ProgramData\fluent-bit\ambar\*" "C:\Program Files\fluent-bit\ambar" -Exclude ambar-ca.crt; Remove-Item -Recurse -Force "C:\ProgramData\fluent-bit\fluent-bit.yaml", "C:\ProgramData\fluent-bit\ambar" }`,
-        'if (Get-Service ambar-fluent-bit -ErrorAction Ignore) { Stop-Service ambar-fluent-bit; sc.exe delete ambar-fluent-bit }',
-        String.raw`New-Service ambar-fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\Program Files\fluent-bit\ambar\ambar.yaml"'`,
-        'Start-Service ambar-fluent-bit',
+        String.raw`if (Get-Service ambar-fluent-bit -ErrorAction Ignore) { Set-Service ambar-fluent-bit -StartupType Automatic } else { New-Service ambar-fluent-bit -StartupType Automatic -BinaryPathName '"C:\Program Files\fluent-bit\bin\fluent-bit.exe" -c "C:\Program Files\fluent-bit\ambar\ambar.yaml"' }`,
+        'Restart-Service ambar-fluent-bit',
       ].join('\n'),
     });
+  });
+
+  // Windows keeps the name of a service that was deleted until each program that has it open closes
+  // it, and the Services window is one. Adding a host again deleted it and made it again (S90).
+  it('delete on Windows only what they do not make again', () => {
+    const lines = fluentBitCommands('windows').service.split('\n');
+    expect(lines.filter((line) => /delete ambar-fluent-bit/.test(line))).toEqual([]);
+    expect(fluentBitRemoval('windows')).toContain('sc.exe delete ambar-fluent-bit');
   });
 
   it('name the logs that a Windows does not have, before Fluent Bit reads the file', () => {

@@ -476,10 +476,11 @@ export function fluentBitCommands(
     ].join('\n'),
     service: [
       takeOutTheOneOfBefore(system, true),
-      // It is there already when a host is added again.
-      `if (Get-Service ${service} -ErrorAction Ignore) { Stop-Service ${service}; sc.exe delete ${service} }`,
-      `New-Service ${service} -StartupType Automatic -BinaryPathName '"${FLUENT_BIT_WINDOWS_PROGRAM}" -c "${file}"'`,
-      `Start-Service ${service}`,
+      // It is there already when a host is added again, and what it does is the same. It is not made
+      // again: a service that is deleted stays until each program that has it open closes it, as the
+      // Services window, and meanwhile no other can be made with its name (S90).
+      `if (Get-Service ${service} -ErrorAction Ignore) { Set-Service ${service} -StartupType Automatic } else { New-Service ${service} -StartupType Automatic -BinaryPathName '"${FLUENT_BIT_WINDOWS_PROGRAM}" -c "${file}"' }`,
+      `Restart-Service ${service}`,
     ].join('\n'),
   };
 }
