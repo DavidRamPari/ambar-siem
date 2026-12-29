@@ -28,6 +28,8 @@ Three things about them. The accounts of that machine were called `user01` to `u
 
 One of the captures of Windows is recorded: `windows-openssh.ndjson` has what the Security log and Sysmon 15.22 of a Windows Server 2025 wrote on 29 December 2026 while an administrator came in by SSH twice and ran `wevtutil` each time, as Fluent Bit 5.2.1 sent it (S82). It is a machine of the lab with nobody's data. Of those ten seconds it has the 68 events that name OpenSSH, its accounts or that command. The other one, `windows-security-sysmon.ndjson`, is built from Fluent Bit's source (`"recorded": false`): the record its `winevtlog` input writes (`plugins/in_winevtlog/pack.c`). It has the keys of the recorded one, in the same order, and events that are not recorded yet (below).
 
+Two more files of a Windows are in `packages/server/test/parsers/recorded/`, and somebody else recorded them: `windows-openssh-tried.ndjson` and `windows-openssh-tried-security.ndjson`, what the log of OpenSSH and the Security log of a Windows Server wrote on 20 and 21 May 2021 while it was given ten wrong passwords by SSH, for an account that is not there and for one that is (S83). They are four of the event logs of [EVTX-to-MITRE-Attack](https://github.com/mdecrevoisier/EVTX-to-MITRE-Attack) (`TA0006-Credential Access/T1110.xxx-Brut force/`), which its author gives with CC0 1.0, as the reader of the Ingest page writes them, and after the sanitizer.
+
 ## Record a capture with Fluent Bit
 
 Use a test machine, never one with real users' data.

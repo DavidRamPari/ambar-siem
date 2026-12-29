@@ -3146,6 +3146,7 @@
         "system": "Registro del sistema",
         "powershell": "PowerShell",
         "defender": "Microsoft Defender",
+        "openssh": "OpenSSH (quién entra por SSH)",
         "sysmon": "Sysmon (se instala aparte)"
       },
       "channelsHint": "Marca Sysmon solo donde esté instalado. PowerShell guarda todos los scripts solo si activas el registro de bloques de script; sin él, solo los que le parecen sospechosos.",

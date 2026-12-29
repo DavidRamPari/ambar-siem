@@ -1,0 +1,29 @@
+title: Windows sign-in failure by SSH
+id: 324f58b6-bf96-43b9-be81-8eab24585a94
+name: centinela-win-logon-failure-ssh
+status: experimental
+description: A password that somebody gave to the OpenSSH of a Windows and that was refused (Security event 4625). Windows writes which program asked, and not from which address it was asked to. Of an account that does not exist it does not write the name either, only NOUSER. Building block for the SSH brute force without an address; it does not alert on its own.
+references:
+    - https://attack.mitre.org/techniques/T1110/
+    - https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+    - https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-overview
+author: DavidRamPari
+date: 2026-12-29
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        event.action: windows_logon
+        event.outcome: failure
+        ProcessName|endswith:
+            - '\sshd.exe'
+            - '\sshd-session.exe'
+    condition: selection
+falsepositives:
+    - Users mistyping their password
+    - Automation retrying with an expired password
+level: low

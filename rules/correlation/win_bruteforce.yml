@@ -2,11 +2,12 @@ title: Windows brute force from a single source
 id: 7fcb564b-6713-4021-8c07-7ae4de506a95
 name: centinela-win-bruteforce
 status: experimental
-description: Ten or more failed Windows sign-ins from one source IP against one host within five minutes. Only sign-ins over the network (file sharing, Remote Desktop, WinRM) carry a source address; failures at the console do not take part.
+description: Ten or more failed Windows sign-ins from one source IP against one host within five minutes. Only sign-ins over the network (file sharing, Remote Desktop, WinRM) carry a source address; failures at the console and by SSH do not take part.
 references:
     - https://attack.mitre.org/techniques/T1110/001/
 author: DavidRamPari
 date: 2026-11-28
+modified: 2026-12-29
 correlation:
     type: event_count
     rules:

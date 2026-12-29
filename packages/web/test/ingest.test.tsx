@@ -297,6 +297,7 @@ describe('ingest page', () => {
     expect(commands).toContain(
       'epl "Microsoft-Windows-Windows Defender/Operational" Defender.evtx',
     );
+    expect(commands).toContain('epl OpenSSH/Operational OpenSSH.evtx');
     await user.click(from.getByRole('button', { name: 'Microsoft 365' }));
     expect(screen.getByText(/In Microsoft Purview, open Audit/)).toBeInTheDocument();
   });

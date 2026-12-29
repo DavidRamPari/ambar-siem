@@ -8,7 +8,7 @@ pipeline:
   inputs:
     - name: winevtlog
       tag: "ambar.windows_event"
-      channels: "Microsoft-Windows-Windows Defender/Operational,Microsoft-Windows-PowerShell/Operational,Security,System"
+      channels: "OpenSSH/Operational"
       ignore_missing_channels: on
       interval_sec: 0
       interval_nsec: 250000000

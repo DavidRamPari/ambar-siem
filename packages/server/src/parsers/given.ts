@@ -75,7 +75,8 @@ export function feedOf(logsources: readonly LogSource[]): Feed | null {
       }
       case 'linux':
         if (category !== undefined) return 'linux_sysmon';
-        feed = 'linux_logs';
+        // The OpenSSH of a Windows is for the rules of the one of Linux too (S83).
+        feed ??= 'linux_logs';
         break;
       case 'fortigate':
       case 'mikrotik':

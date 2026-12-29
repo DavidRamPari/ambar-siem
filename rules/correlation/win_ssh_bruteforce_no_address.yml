@@ -1,0 +1,27 @@
+title: SSH brute force against a Windows, without an address
+id: 059e39cb-5206-4463-9e06-22702f00c700
+name: centinela-win-ssh-bruteforce-no-address
+status: experimental
+description: Ten or more passwords refused by the OpenSSH of one Windows within five minutes, whoever gave them, because the Security log does not say from which address. The log of OpenSSH itself (OpenSSH/Operational) does. With it, the rules for SSH raise this with the address and say whether whoever tried got in.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+    - https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh-overview
+author: DavidRamPari
+date: 2026-12-29
+correlation:
+    type: event_count
+    rules:
+        - centinela-win-logon-failure-ssh
+    group-by:
+        - host.name
+    timespan: 5m
+    condition:
+        gte: 10
+    generate: false
+level: high
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+falsepositives:
+    - Automation retrying with an expired password
+    - A server that is open to the Internet, where somebody is always trying

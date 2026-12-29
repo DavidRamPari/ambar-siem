@@ -1,7 +1,7 @@
 /** Which logsources an event can have here (S31): what decides the rules that are taken. */
 import type { Feed, LogSource } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
-import { feedsFor, givenLogsources, isGiven } from '../../src/parsers/given.js';
+import { feedOf, feedsFor, givenLogsources, isGiven } from '../../src/parsers/given.js';
 
 describe('the logsources of what is read', () => {
   it.each<[LogSource, boolean]>([
@@ -66,6 +66,21 @@ describe('the logsources of what is read', () => {
     [{ product: 'linux', service: 'auditd' }, []],
   ])('%j: %j', (logsource, feeds) => {
     expect(feedsFor(logsource)).toEqual(feeds);
+  });
+
+  // What somebody connected, which the page about coverage counts by machine.
+  it.each<[LogSource[], Feed]>([
+    [[{ product: 'linux', service: 'sshd' }], 'linux_logs'],
+    // The OpenSSH of a Windows has the logsource of the one of Linux too (S83).
+    [
+      [
+        { product: 'windows', service: 'openssh' },
+        { product: 'linux', service: 'sshd' },
+      ],
+      'windows_channels',
+    ],
+  ])('%j comes from %s', (logsources, feed) => {
+    expect(feedOf(logsources)).toBe(feed);
   });
 
   it('are each there once', () => {

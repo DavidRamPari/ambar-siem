@@ -42,6 +42,7 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   '31676788-6f81-4455-ad83-54ecaf558023': 'Inicio de sesión correcto en Windows',
   '3b1df552-018b-4638-b09a-22ab9ea166e4': 'Inicio de sesión fallido en el propio equipo de Windows',
   'bb7a287f-9e20-4801-bbe3-5b6bfd29550c': 'Inicio de sesión fallido en Windows desde otro equipo',
+  '324f58b6-bf96-43b9-be81-8eab24585a94': 'Contraseña fallida por SSH en Windows',
   'd77df773-98aa-4e3d-8e70-3eef33198b29':
     'Inicio de sesión fallido en el dominio de Windows (Kerberos)',
   'c46565b5-8847-40ef-be40-9b2182f5344a':
@@ -89,6 +90,8 @@ const IN_SPANISH: Readonly<Record<string, string>> = {
   '9b3f6a52-7d1e-4c08-a4f7-2e6d90b1c835': 'Muchas cuentas de Windows probadas desde una dirección',
   'ad4c728a-fb90-42cc-9952-b5f877114721':
     'Muchas cuentas de Windows probadas, sin saber desde qué dirección',
+  '059e39cb-5206-4463-9e06-22702f00c700':
+    'Fuerza bruta por SSH contra un Windows, sin saber desde qué dirección',
   '797f4576-7a02-437a-aece-007457bcba8c': 'Entrada en Windows después de una fuerza bruta',
   '5de94235-dad6-4a5f-af4f-b99a4628c0e0': 'Fuerza bruta por Kerberos contra una cuenta',
   '80887b71-8022-4b4f-8203-a3ea29da4ec9':
