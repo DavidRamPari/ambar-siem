@@ -206,6 +206,8 @@ function* linesOf(chunk: Uint8Array): Generator<string> {
 /** Where the chunks are, the one with the oldest events first. */
 async function chunksOf(file: Blob): Promise<number[]> {
   const head = new DataView(await file.slice(0, 128).arrayBuffer());
+  // Where the chunks begin is said in bytes 40 and 41. A file that was cut before them has none.
+  if (head.byteLength < 42) return [];
   const chunks: { at: number; first: bigint }[] = [];
   for (let at = head.getUint16(40, true); at + CHUNK_HEAD < file.size; at += CHUNK_SIZE) {
     const start = new DataView(await file.slice(at, at + CHUNK_HEAD + 4).arrayBuffer());

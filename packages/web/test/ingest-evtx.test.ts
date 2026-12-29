@@ -310,6 +310,8 @@ describe('an .evtx that nobody should trust', () => {
     // And one that somebody cut: its chunk says that it had three, and they are not there.
     expect(await linesOf(whole.slice(0, 5_000))).toEqual(['null', 'null', 'null']);
     expect(await linesOf(whole.slice(0, 100))).toEqual([]);
+    // Cut before the place that says where its chunks begin, it threw (review of 0.4.4, R06).
+    for (const size of [8, 20, 41, 42]) expect(await linesOf(whole.slice(0, size))).toEqual([]);
   });
 
   // Before-next review, R08. The length of an event is in the file, and whoever wrote it chose it.
