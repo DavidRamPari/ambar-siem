@@ -288,17 +288,24 @@ interface Seen {
 
 /**
  * Of the parts of a line, the one that has what the item looks for: first what the log has, and
- * then the ways of reading its address. All of them when it takes more than one.
+ * then the ways of reading it. All of them when it takes more than one.
+ *
+ * What the log has is the line as it is stored. A rule looks in the line as it says things, which
+ * is another text for a line of JSON, without its escapes, and for an entry of the journal, with
+ * its program in front (S76): that one is a reading too, and until the review of 0.4.4 it was
+ * shown as the line of the log (R08).
  */
 function seenInLine({ test }: RuleItem, event: EventView): Seen {
-  const { line, read, said } = event.lineParts();
-  if (read.length === 0 && said.length === 0) return { view: event, read: false };
+  const { line, stored, read, said } = event.lineParts();
+  if (stored === null && read.length === 0 && said.length === 0)
+    return { view: event, read: false };
   const only = (text: string) => event.withLine(text);
-  const written = [line, ...said].map(only).find(test);
+  const inLog = [stored ?? line, ...said];
+  const written = inLog.map(only).find(test);
   if (written !== undefined) return { view: written, read: false };
-  const reading = read.map(only).find(test);
+  const reading = [...(stored === null ? [] : [line]), ...read].map(only).find(test);
   if (reading !== undefined) return { view: reading, read: true };
-  return { view: event, read: !test(only([line, ...said].join('\n'))) };
+  return { view: event, read: !test(only(inLog.join('\n'))) };
 }
 
 /** The one of the values of a field that the item is about, and the one that the log has first. */

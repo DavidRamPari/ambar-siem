@@ -32,6 +32,17 @@ const MAX_BYTES = 4 * 1024 * 1024;
  * chunk that said the most in 278 real logs said 153,000 (before-next review, R07).
  */
 const MAX_CHUNK_TEXT = 4 * 1024 * 1024;
+/**
+ * How much the events of one chunk can ask to be read together: nodes, and the bytes of their
+ * values by the sixty-fourth. An event can say nothing and still ask for a lot, where the same
+ * value goes many times, or goes where nobody reads it, and a chunk has room for a thousand of
+ * those: a log of 70 kB with forty of them kept a tab busy for a minute and a half, in one step.
+ * The chunk that asked for the most in 1,549 real logs, 2.9 million events, asked for 19,500, and
+ * the event that asked for the most for 2,100 (review of 0.4.4, R05).
+ */
+const MAX_CHUNK_WORK = 2_000_000;
+/** A byte of a value is read some sixty times faster than a node is, and counts for that much. */
+const BYTES_UNIT = 64;
 /** As many events as fit in a chunk, each with a byte after what is before its XML. */
 const MAX_EVENTS = Math.floor((CHUNK_SIZE - CHUNK_HEAD) / (EVENT_HEAD + 1));
 
@@ -73,9 +84,16 @@ class EventReader {
     this.#xml = new BinaryXml(view);
   }
 
+  /** What the last event asked to be read, whether it was given or not. */
+  get work(): number {
+    return this.#nodes + (MAX_NODES - this.#xml.left) + this.#bytes / BYTES_UNIT;
+  }
+
   lineAt(at: number): string {
     this.#nodes = 0;
     this.#bytes = 0;
+    // What it asks for before anything is a node counts as nodes do.
+    this.#xml.left = MAX_NODES;
     try {
       const [event] = this.#contentOf(this.#xml.fragmentAt(at), 0).elements;
       return event === undefined ? UNREADABLE : JSON.stringify({ [event.name]: event.json });
@@ -139,9 +157,18 @@ class EventReader {
   }
 }
 
-/** How many events a chunk says that it has, by the numbers of the first and of the last. */
+/** What Windows writes where the number of an event goes, in a chunk that has none. */
+const NO_EVENT = 0xffff_ffff_ffff_ffffn;
+
+/**
+ * How many events a chunk says that it has, by the numbers of the first and of the last. One that
+ * Windows has not used says neither, and has none: most of the logs of a machine are empty, and
+ * each of them was told as a log with an event that could not be read (review of 0.4.4, R01).
+ */
 function eventsSaid(view: DataView): number {
-  const said = view.getBigUint64(32, true) - view.getBigUint64(24, true) + 1n;
+  const [first, last] = [view.getBigUint64(24, true), view.getBigUint64(32, true)];
+  if (first === NO_EVENT || last === NO_EVENT) return 0;
+  const said = last - first + 1n;
   return said > 0n && said <= BigInt(MAX_EVENTS) ? Number(said) : 0;
 }
 
@@ -159,12 +186,15 @@ function* linesOf(chunk: Uint8Array): Generator<string> {
   const end = free > CHUNK_HEAD && free < view.byteLength ? free : view.byteLength;
   let given = 0;
   let text = 0;
+  let work = 0;
   let at = CHUNK_HEAD;
   while (at + EVENT_HEAD < end && view.getUint32(at, true) === EVENT_MARK) {
     const size = view.getUint32(at + 4, true);
     if (size <= EVENT_HEAD || at + size > end) break;
-    // With all that a chunk can say said, the rest of its events are not read.
-    const line = text > MAX_CHUNK_TEXT ? UNREADABLE : events.lineAt(at + EVENT_HEAD);
+    // With all that a chunk can say said, or asked for, the rest of its events are not read.
+    const spent = text > MAX_CHUNK_TEXT || work > MAX_CHUNK_WORK;
+    const line = spent ? UNREADABLE : events.lineAt(at + EVENT_HEAD);
+    if (!spent) work += events.work;
     text += line.length;
     yield text > MAX_CHUNK_TEXT ? UNREADABLE : line;
     given += 1;
@@ -176,6 +206,8 @@ function* linesOf(chunk: Uint8Array): Generator<string> {
 /** Where the chunks are, the one with the oldest events first. */
 async function chunksOf(file: Blob): Promise<number[]> {
   const head = new DataView(await file.slice(0, 128).arrayBuffer());
+  // Where the chunks begin is said in bytes 40 and 41. A file that was cut before them has none.
+  if (head.byteLength < 42) return [];
   const chunks: { at: number; first: bigint }[] = [];
   for (let at = head.getUint16(40, true); at + CHUNK_HEAD < file.size; at += CHUNK_SIZE) {
     const start = new DataView(await file.slice(at, at + CHUNK_HEAD + 4).arrayBuffer());

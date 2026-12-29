@@ -56,18 +56,42 @@ const levelSchema = z
   .catch(undefined);
 
 const attributesOf = <T extends z.ZodType>(attributes: T) =>
-  z.object({ '#attributes': attributes.optional() }).optional();
+  z.object({ '#attributes': attributes.optional() }).nullish();
+
+/**
+ * An element with nothing in it is `null` for whoever reads a log, the reader of the upload page
+ * among them. A trace of ETW that was saved as a log has its channel so, and such an event is one
+ * that says less, not a line that is no event (review of 0.4.4, R02). Anything else that is not a
+ * text says nothing either: what an event is not is told by its event ID, its data and its time.
+ */
+const text = z.string().nullish().catch(undefined);
+
+/**
+ * The keywords of an event: `0x8010000000000000`, or the same as a number with a sign, which is how
+ * NXLog writes it (`-9218868437227405312`). Until the review of 0.4.4 a number there refused the
+ * whole record, with a reason that named its event ID (R03).
+ */
+const keywordsSchema = z.union([
+  z.string(),
+  // Not `int()`, which takes only what a number of JavaScript has to the unit, and a mask does not
+  // fit in that: the bits that say how an audit ended are among the ones that it does keep.
+  z
+    .number()
+    .refine(Number.isInteger)
+    .transform((mask) => `0x${BigInt.asUintN(64, BigInt(mask)).toString(16)}`),
+]);
+const keywords = keywordsSchema.nullish().catch(undefined);
 
 export const nestedEventSchema = z.object({
   Event: z.object({
     System: z.object({
       Provider: attributesOf(z.object({ Name: z.string().optional() })),
       EventID: eventIdSchema,
-      Channel: z.string().optional(),
-      Computer: z.string().optional(),
+      Channel: text,
+      Computer: text,
       Level: levelSchema,
       /** A bit mask in hexadecimal: `0x8010000000000000` is an audit failure. */
-      Keywords: z.string().optional(),
+      Keywords: keywords,
       TimeCreated: attributesOf(z.object({ SystemTime: z.string().optional() })),
     }),
     // Events without data carry `null` or an empty element in some exports.
@@ -80,12 +104,12 @@ export type NestedEvent = z.infer<typeof nestedEventSchema>;
 /** The flat shape's envelope; every key of the object (these included) is event data. */
 export const flatEnvelopeSchema = z.object({
   EventID: eventIdSchema,
-  Computer: z.string().optional(),
-  TimeCreated: z.string().optional(),
-  ProviderName: z.string().optional(),
-  Channel: z.string().optional(),
+  Computer: text,
+  TimeCreated: text,
+  ProviderName: text,
+  Channel: text,
   Level: levelSchema,
-  Keywords: z.string().optional(),
+  Keywords: keywords,
 });
 export type FlatEnvelope = z.infer<typeof flatEnvelopeSchema>;
 
@@ -102,11 +126,11 @@ export const winlogbeatEventSchema = z.object({
     .catch(undefined),
   winlog: z.object({
     event_id: eventIdSchema,
-    channel: z.string().optional(),
-    provider_name: z.string().optional(),
-    computer_name: z.string().optional(),
-    keywords: z.array(z.string()).optional(),
-    time_created: z.string().optional(),
+    channel: text,
+    provider_name: text,
+    computer_name: text,
+    keywords: z.array(z.string()).nullish().catch(undefined),
+    time_created: text,
     event_data: dataSchema.nullish(),
     user_data: dataSchema.nullish(),
   }),
@@ -120,7 +144,10 @@ export type WinlogbeatEvent = z.infer<typeof winlogbeatEventSchema>;
  */
 export const fluentBitEventSchema = flatEnvelopeSchema.extend({
   /** `0x` text, or the integer 0 that `pack.c` writes when the event has no keywords. */
-  Keywords: z.union([z.string(), z.literal(0).transform(() => undefined)]).optional(),
+  Keywords: z
+    .union([z.literal(0).transform(() => undefined), keywordsSchema])
+    .nullish()
+    .catch(undefined),
   EventData: dataSchema.nullish(),
   StringInserts: z.array(z.unknown()).nullish(),
 });

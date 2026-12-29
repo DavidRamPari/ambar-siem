@@ -1375,6 +1375,7 @@
         "utf16": "in UTF-16"
       },
       "read": "This is how the server reads the address. The log has it written in another way.",
+      "readLine": "This is how the line is read. The log has it written in another way.",
       "cut_one": "{{value}} character left out",
       "cut_other": "{{value}} characters left out",
       "exceptions": "The rule also has exceptions, and this event is none of them.",

@@ -115,6 +115,33 @@ describe('why an alert was triggered', () => {
     expect(screen.getByRole('listitem')).not.toHaveTextContent('how the server reads');
   });
 
+  // Review of version 0.4.4, R08. A word that is only in the line as it says things: an entry of the
+  // journal with its program in front, or a line of JSON without its escapes.
+  it('says it of a line too, which is no address', () => {
+    const line = {
+      field: null,
+      from: [],
+      kind: 'contains' as const,
+      wanted: ['pkexec'],
+      encoding: null,
+      said: [
+        { text: 'pkexec', hit: true },
+        { text: '[48213]: The value for the SHELL variable was not found', hit: false },
+      ],
+    };
+    const { unmount } = show(sigma({ ...line, read: true }));
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent(
+      'This is how the line is read. The log has it written in another way.',
+    );
+    expect(item).not.toHaveTextContent('the address');
+    unmount();
+    show(sigma({ ...line, read: true }), 'es');
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'Así se lee la línea. En el registro está escrita de otra forma.',
+    );
+  });
+
   it('says it in Spanish', () => {
     show(GIT, 'es');
     expect(screen.getByRole('heading', { name: 'Por qué se disparó' })).toBeInTheDocument();

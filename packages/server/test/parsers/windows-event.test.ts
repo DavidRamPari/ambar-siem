@@ -247,6 +247,44 @@ describe('windows_event: the three shapes', () => {
     expect(fromFlat.outcome).toBe('failure');
   });
 
+  // Review of version 0.4.4, R03. NXLog writes the keywords as a number with a sign, and the envelope
+  // took only a text: every record of it was refused, with a reason that named its event ID.
+  it('reads a flat record whose keywords are a number, and says what it does lack', () => {
+    const ofNxlog = {
+      EventID: 1,
+      Channel: SYSMON.channel,
+      Hostname: 'ws-0187.andes.example',
+      SourceName: SYSMON.provider,
+      EventTime: '2026-10-21 21:14:07',
+      Keywords: -9223372036854775808,
+      SeverityValue: 2,
+      ...SYSMON_PROCESS,
+    };
+    expect(parse(JSON.stringify(ofNxlog))).toMatchObject({
+      action: 'process_start',
+      ts: '2026-10-22T02:14:07.501Z',
+    });
+    // `0x8010000000000000`, a failed audit, as NXLog writes it.
+    const checked = parse(
+      JSON.stringify({
+        EventID: 4776,
+        Channel: 'Security',
+        TimeCreated: '2026-10-22T02:14:07Z',
+        Keywords: -9218868437227405312,
+        TargetUserName: 'administrador',
+        Status: '0x0',
+      }),
+    );
+    expect(checked.outcome).toBe('failure');
+    expect(checked.fields.Keywords).toBe('0x8010000000000000');
+    // Its time has a name that is not read, and the reason says that and not something else.
+    const { UtcTime: _, ...withoutTime } = ofNxlog;
+    expect(rejection(JSON.stringify(withoutTime))).toBe('missing timestamp');
+    // Anything else in the place of a text of the envelope says nothing.
+    const odd = { ...ofNxlog, Computer: 7, ProviderName: ['x'], Keywords: { mask: 1 } };
+    expect(parse(JSON.stringify(odd)).action).toBe('process_start');
+  });
+
   it('rejects what is not a Windows event', () => {
     expect(rejection('{"winlog": {"channel": "Security"}}')).toBe(
       'not a Windows event (invalid winlog)',
@@ -1071,6 +1109,57 @@ describe('windows_event: Sysmon, PowerShell and other channels', () => {
     expect(
       parse(nested(1, data, { provider: 'Someone', channel: 'Someone/Operational' })).logsources,
     ).toEqual([{ product: 'windows' }]);
+  });
+
+  // Review of version 0.4.4, R02. A trace of ETW that somebody saved as a log has an element for
+  // its channel with nothing in it, and a reader of logs writes that as `null`: the 29,524 events
+  // of two public samples of PetitPotam and Zerologon were refused as no event of Windows.
+  it('reads an event whose channel, computer or keywords are empty elements', () => {
+    const rpc = {
+      InterfaceUuid: '{4F32ADC8-6052-4A04-8701-293CCF2096F0}',
+      ProcNum: 14,
+      Endpoint: 'lsasspirpc',
+    };
+    const whole = JSON.parse(nested(6, rpc, { provider: 'Microsoft-Windows-RPC' })) as {
+      Event: { System: Record<string, unknown> };
+    };
+    for (const empty of ['Channel', 'Computer', 'Keywords']) {
+      const system = { ...whole.Event.System, [empty]: null };
+      const event = parse(JSON.stringify({ Event: { ...whole.Event, System: system } }));
+      expect(event.fields).toMatchObject({ EventID: 6, Endpoint: 'lsasspirpc' });
+      expect(event.fields).toMatchObject({ Provider_Name: 'Microsoft-Windows-RPC' });
+    }
+    const system = { ...whole.Event.System, Channel: null };
+    const event = parse(JSON.stringify({ Event: { ...whole.Event, System: system } }));
+    // What its provider is is all that says where it comes from, and no rule is for that one.
+    expect(event.logsources).toEqual([{ product: 'windows' }]);
+    expect(event.fields.Channel).toBeUndefined();
+    expect(event.host).toBe('ws-0187');
+  });
+
+  it('reads the same in the other shapes, when whoever sent it wrote `null` for what is not there', () => {
+    const data = { TargetUserName: 'administrador' };
+    const flat = { EventID: 4625, TimeCreated: '2026-10-22 02:14:07 +0000', ...data };
+    const ofWinlogbeat = JSON.parse(winlogbeat(4625, data)) as { winlog: object };
+    const lines = [
+      ...['Computer', 'ProviderName', 'Channel', 'Keywords'].map((empty) =>
+        JSON.stringify({ ...flat, [empty]: null }),
+      ),
+      ...['Computer', 'ProviderName', 'Channel', 'Keywords'].map((empty) =>
+        JSON.stringify({
+          EventID: 4625,
+          TimeCreated: flat.TimeCreated,
+          EventData: data,
+          [empty]: null,
+        }),
+      ),
+      ...['channel', 'provider_name', 'computer_name', 'keywords', 'time_created'].map((empty) =>
+        JSON.stringify({ ...ofWinlogbeat, winlog: { ...ofWinlogbeat.winlog, [empty]: null } }),
+      ),
+    ];
+    for (const line of lines) {
+      expect(parse(line).fields, line).toMatchObject({ EventID: 4625, ...data });
+    }
   });
 
   it('never folds characters other than A to Z when it reads channel names', () => {

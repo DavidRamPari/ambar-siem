@@ -93,8 +93,9 @@ detection:
             # A number with another, with what a function answers or with what a query does:
             # `or 1=1`, `and 2*3*8=6*8`, `case when (5=5)`, `or 5=abs(5)`, `and 5=(select`
             - '[ ''")(](and|or|xor|when|where|having)( not)? ?[(''"]*[0-9][0-9 +*/-]*[''"]? ?(=|<|>|r?like ) ?([(''"]*[0-9]|\(? ?select[ (]|[a-z_.$]+\()'
-            # Two texts, or a text and a function: `'' or ''a''=''a`
-            - '[0-9''")] ?\)? ?(and|or) ?\(?[''"][^''" ]*[''"]? ?= ?([''"]|[a-z_.$]+\()'
+            # Two texts, or a text and a function, with or without parentheses around each:
+            # `'' or ''a''=''a`, `'') or (''x'')=(''x`
+            - '[0-9''")][ )]*(and|or) ?\(*[''"][^''" ]*[''"]?\)* ?= ?\(*([''"]|[a-z_.$]+\()'
     selection_compares_inside:
         cs-uri-query|contains:
             - '(0'
@@ -189,8 +190,16 @@ detection:
             - '''#'
             - '"#'
             - ')#'
-        # A text that ends and a comment for the rest: `admin''--`
-        cs-uri-query|re|i: '[''"]\)*(--|#)([\s&]|$)'
+            - ''' --'
+            - '" --'
+            - ') --'
+            - ''' #'
+            - '" #'
+            - ') #'
+        # A text that ends and a comment for the rest: `admin''--`. With a space before the comment,
+        # as somebody writes it by hand, only where the value ends there: `admin'' -- `, `admin'' #`,
+        # `admin'' -- -`. A search has words after it: `"rock" -- los 90`, `3" #8 screws`.
+        cs-uri-query|re|i: '[''"]\)*((--|#)\s| ?(--|#)[ -]*(&|$))'
     selection_leaves_nothing_out:
         cs-uri-query|contains:
             # A comment that somebody sees the end of: `1-- -`
@@ -210,5 +219,6 @@ detection:
     condition: 1 of selection_* and not 1 of filter_main_*
 falsepositives:
     - An authorized vulnerability scan
-    - A site about databases, with a search for these words
+    - A site about databases or about programs, with a search for these words
+    - A calculator or a spreadsheet that takes a formula in its address, such as `IF(1=1,2,3)`
 level: medium
