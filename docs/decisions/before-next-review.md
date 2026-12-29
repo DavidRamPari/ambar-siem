@@ -1,6 +1,6 @@
 # What is new, before it goes out: review
 
-A session that wrote none of this code reviewed what `main` has and 0.4.3 does not: the rules of the web on what a web server writes (S75), the line that rsyslog folds (S75-05), the two fixes that came after the unseen review (R10 and R11, #128), the server that looks at itself (S74), and what is uploaded from the dashboard (S71 to S73). It began on `main` at `6ccc0abc` and took `main` in again at `824d0c09`, at `c38a596b`, at `76569d4d`, at `832a2b9d` and at `a6c2c43e`. S76, S77, S78 and the review of the promises (#133) came into `main` while it worked: they are merged here and the tests pass with them, and they were not reviewed. `832a2b9d` is the first part of this review as it came into `main` (#132), so what this branch has and `main` does not is the second part. Each file of `docs/decisions/` was read as a list of claims and none as proof. Every suspicion became a failing test or a measurement before any code changed; what could not be shown is at the end, apart. Nothing was added that the product did not do: each change is a fix with its regression test, in a commit of its own.
+A session that wrote none of this code reviewed what `main` has and 0.4.3 does not: the rules of the web on what a web server writes (S75), the line that rsyslog folds (S75-05), the two fixes that came after the unseen review (R10 and R11, #128), the server that looks at itself (S74), and what is uploaded from the dashboard (S71 to S73). It began on `main` at `6ccc0abc` and took `main` in again seven times, the last at `dc869efb`. S76, S77, S78, the review of the promises (#133) and what David did with what the reviews left to decide (S79 in #134, S80 in #135) came into `main` while it worked: they are merged here and the tests pass with them, and they were not reviewed. The fixes of this review came into `main` too, the first part with #132 and the second with #135, so what this branch has and `main` does not is the second part of this document. Each file of `docs/decisions/` was read as a list of claims and none as proof. Every suspicion became a failing test or a measurement before any code changed; what could not be shown is at the end, apart. Nothing was added that the product did not do: each change is a fix with its regression test, in a commit of its own.
 
 The first part is what goes out first: R01 to R06 and what follows them. The second part, about what is uploaded from the dashboard, comes after it with its own findings (R07 to R10), what was looked at, what was left to decide and what could not be shown.
 
@@ -112,7 +112,7 @@ What was done with each of them is in [S79.md](S79.md).
 
 ## The second part: what is uploaded from the dashboard
 
-S72 and S73 let somebody upload the logs that a machine already has, and the page itself reads an event log of Windows and the table that Microsoft 365 exports. This part tried them with files made to do harm, with real ones, and beside logs that arrive live. R07 to R10 are fixed here. Four more things have a measurement and no fix, because the fix changes what the product does. David has said since that those four, and the four of the first part, are settled in the branches `fix/what-the-reviews-left` and `fix/beside-the-live-ones`: nothing of them was done again here, and they are written as they were found.
+S72 and S73 let somebody upload the logs that a machine already has, and the page itself reads an event log of Windows and the table that Microsoft 365 exports. This part tried them with files made to do harm, with real ones, and beside logs that arrive live. R07 to R10 are fixed here. Four more things have a measurement and no fix here, because the fix changes what the product does. David settled those four in S80 and the four of the first part in S79, and both are in `main` now: nothing of them was done again here, and they are written as they were found.
 
 ## BEFORE-NEXT-R07 — An event log made for it hung the tab, or asked for gigabytes (2026-12-28, review)
 
@@ -169,6 +169,8 @@ Each of these has a measurement and no fix here. They are numbered after the fou
 **8. The same file twice is an attack that never happened.** S72-05 leaves a file that is uploaded twice there twice. Six wrong passwords in half a minute are under the ten of the rule. Uploaded twice, one after the other or from two tabs at once, they were an alert of _SSH brute force from a single source_ with ten events. The page says that the file begins as one that was uploaded and that what is in both will be there twice; it does not say that the rules count it twice, and it knows nothing of another browser.
 
 A session that ends in the middle of a file is the same matter. With 48,772 of 79,249 lines stored, the page went to the sign-in and came back with nothing, neither the file nor how far it got. Choosing the file again says that it begins as one that was uploaded, and the only way on is to upload all of it.
+
+What was done with each of them is in [S80.md](S80.md).
 
 ## The second part: what can be better, most useful first
 
