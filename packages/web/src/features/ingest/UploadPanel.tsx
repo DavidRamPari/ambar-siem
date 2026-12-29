@@ -23,7 +23,7 @@ const NAMELESS: ReadonlySet<SourceType> = new Set([...WEB_LOG_SOURCES, 'm365_aud
 
 const saidSchema = uploadQuerySchema.omit({ source: true });
 
-/** What comes after the list of files, for whoever goes past it with the keyboard. */
+/** What comes after the list of files, for whoever skips it with the keyboard. */
 const AFTER_FILES = 'after-files';
 
 export function UploadPanel() {

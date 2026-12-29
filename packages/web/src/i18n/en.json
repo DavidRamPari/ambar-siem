@@ -2921,7 +2921,7 @@
     },
     "files": {
       "title": "Files to upload",
-      "skip": "Go past the files",
+      "skip": "Skip the list of files",
       "total": "{{count}} files, {{size}}.",
       "going": "{{done}} of {{count}} files so far.",
       "unknownOnes_one": "One is not recognized: it is at the beginning.",

@@ -2241,7 +2241,7 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 
 1. The linter refuses an expression that can take more than the length of its text, in all that is shipped.
 2. A search, for a night, of the texts whose time grows more than they do, with the parsers and the rules.
-3. Three small things of the page that uploads: what a file that changed is told, two more ways of writing the table of Microsoft 365, and going past a long list with the keyboard.
+3. Three small things of the page that uploads: what a file that changed is told, two more ways of writing the table of Microsoft 365, and skipping a long list with the keyboard.
 
 **Acceptance.**
 

@@ -163,8 +163,8 @@ describe('ingest page', () => {
     expect(await screen.findByText('7 files, 385 B.')).toBeInTheDocument();
     // What does not scroll takes no turn of the keyboard.
     expect(files()).not.toHaveAttribute('tabindex');
-    const past = () => screen.queryByRole('link', { name: 'Go past the files' });
-    expect(past()).not.toBeInTheDocument();
+    const skip = () => screen.queryByRole('link', { name: 'Skip the list of files' });
+    expect(skip()).not.toBeInTheDocument();
     await choose(new File(['a b c\n'], 'x.log', { lastModified: Date.parse('2026-12-16') }));
     await typeOf('x.log');
     expect(screen.getByText('8 files, 391 B.')).toHaveTextContent(
@@ -172,7 +172,7 @@ describe('ingest page', () => {
     );
     expect(files()).toHaveAttribute('tabindex', '0');
     // Two presses of Tab for each file are many, and the button is after all of them (S81).
-    const after = document.getElementById(past()?.getAttribute('href')?.slice(1) ?? '');
+    const after = document.getElementById(skip()?.getAttribute('href')?.slice(1) ?? '');
     expect(after).toContainElement(screen.getByLabelText('Host'));
     expect(after).toHaveAttribute('tabindex', '-1');
     const names = () =>
