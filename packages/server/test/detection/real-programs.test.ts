@@ -6,8 +6,9 @@
  * somebody did to that machine what each rule of Ámbar looks for, and then what an office does
  * on an ordinary day (`scripts/captures/README.md` says how). No line of them was written by
  * us, so a rule that is raised here has been seen with the program that it is about. The same
- * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17) and for the
- * events that SigmaHQ recorded from a Windows for the samples of its rules, which are read too.
+ * holds for the 32 records that a tenant of Microsoft 365 sent to the lab (S17), for the events
+ * that SigmaHQ recorded from a Windows for the samples of its rules, and for the ones that a
+ * Windows Server 2025 of the lab sent (S82), which are read too.
  * `docs/PROOF.md` names these tests, and its table of rules has to agree with `SEEN`
  * (`test/samples/seen-rules.ts`), which `test/proof.test.ts` holds it to.
  */
@@ -23,7 +24,14 @@ import { createParserRegistry } from '../../src/parsers/index.js';
 import { repoRoot } from '../../src/paths.js';
 import { createMemoryAlertSink } from '../../src/pipeline/memory-sink.js';
 import { envelope, recordedRecords } from '../connectors/m365-records.js';
-import { AUTH, SEEN, SIGMAHQ_SAMPLES, TENANT, WEB_SERVERS } from '../samples/seen-rules.js';
+import {
+  AUTH,
+  SEEN,
+  SIGMAHQ_SAMPLES,
+  TENANT,
+  WEB_SERVERS,
+  WINDOWS_SSH,
+} from '../samples/seen-rules.js';
 
 const RECORDED = join(import.meta.dirname, '../parsers/recorded');
 const RULES_DIR = join(repoRoot, 'rules');
@@ -39,7 +47,9 @@ function eventsOf(file: string, source: SourceType): NormalizedEvent[] {
       ? recordedRecords().map((record) => envelope(record))
       : file === SIGMAHQ_SAMPLES
         ? readRegressionSamples(RULES_DIR).map((sample) => JSON.stringify(sample.object))
-        : readFileSync(join(RECORDED, file), 'utf8').trimEnd().split('\n');
+        : readFileSync(file === WINDOWS_SSH ? join(repoRoot, file) : join(RECORDED, file), 'utf8')
+            .trimEnd()
+            .split('\n');
   const events = lines.map((line, i) => {
     const parsed = parser.parse(line, {
       source,

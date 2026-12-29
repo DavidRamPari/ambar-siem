@@ -14,9 +14,12 @@ export const TENANT = 'm365-recorded.ndjson';
 
 /**
  * The events that SigmaHQ recorded from a Windows with Sysmon for the samples of its own rules
- * (`rules/sigma/regression/`). They are the only events in this repository that a Windows wrote.
+ * (`rules/sigma/regression/`).
  */
 export const SIGMAHQ_SAMPLES = 'rules/sigma/regression';
+
+/** What a Windows Server 2025 wrote while an administrator came in by SSH twice (S82). */
+export const WINDOWS_SSH = 'scripts/captures/fluent-bit/windows-openssh.ndjson';
 
 export const WEB_SERVERS = [
   ['nginx-1.24', 'nginx_access'],
@@ -56,4 +59,5 @@ export const SEEN = [
   ['centinela-m365-signin-failure', TENANT, 'm365_audit'],
   // Two programs of Windows that write a script and a program where they should not.
   ['centinela-win-lolbin-file-drop', SIGMAHQ_SAMPLES, 'windows_event'],
+  ['centinela-win-logon-success', WINDOWS_SSH, 'windows_event'],
 ] as const satisfies ReadonlyArray<readonly [string, string, SourceType]>;

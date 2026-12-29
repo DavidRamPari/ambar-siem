@@ -34,6 +34,7 @@
  */
 import { isUtf8 } from 'node:buffer';
 import { isIPv4, isIPv6 } from 'node:net';
+import { sessionAccount } from '@centinela/shared';
 
 export const SANITIZED_KINDS = [
   'user',
@@ -80,6 +81,8 @@ const KEPT_NAMES: ReadonlySet<string> = new Set([
   'workgroup',
   'window manager',
   'font driver host',
+  'virtual users',
+  'winrm virtual users',
   'defaultaccount',
   'wdagutilityaccount',
   'localhost',
@@ -768,6 +771,8 @@ export class Sanitizer {
   private learnUser(value: string): void {
     const name = value.trim();
     if (KEPT_NAMES.has(asciiLower(name)) || isIPv4(name) || isIPv6(name)) return;
+    // The account of a session of nobody (`sshd_4148`, `DWM-1`) says what it is, and not whose (S82).
+    if (sessionAccount(name)?.after === '') return;
     // A machine account (`PC-07$`) is its host's name.
     if (name.endsWith('$')) {
       this.learnHost(name.slice(0, -1));
