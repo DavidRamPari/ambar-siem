@@ -476,13 +476,7 @@ describe('a FortiGate and a MikroTik that refuse whoever tries', () => {
     const all = await raisedBy(FORTIGATE_VPN, 'fortigate');
     expect(all.alerts).toEqual(['high centinela-vpn-password-spraying']);
     const [alert] = all.of('centinela-vpn-password-spraying');
-    expect(alert?.entities.users).toEqual([
-      'sapservicecq1',
-      'gxdadmin',
-      'ithomas',
-      'Veeam2021',
-      'andrew',
-    ]);
+    expect(alert?.entities.users).toEqual(['user01', 'user02', 'user03', 'user04', 'user05']);
   });
 
   it('a MikroTik says who was refused and what its firewall wrote down', async () => {
@@ -490,7 +484,7 @@ describe('a FortiGate and a MikroTik that refuse whoever tries', () => {
     expect(events.map(({ action, srcIp }) => `${action} ${srcIp}`)).toEqual([
       'firewall_traffic 203.0.113.1',
       'firewall_traffic 203.0.113.3',
-      'admin_login 10.127.0.35',
+      'admin_login 10.10.0.3',
       'firewall_traffic 2001:db8:1234::1',
       'firewall_traffic 2001:db8:1234::1',
       'firewall_traffic 192.0.2.1',
