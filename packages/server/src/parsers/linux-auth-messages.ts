@@ -285,8 +285,12 @@ const MATCHERS: readonly Matcher[] = [
   },
   {
     programs: SSHD_PROGRAMS,
+    // What follows the address can be of whoever connects: the service or the user that it asked
+    // for next, in `Change of username or service not allowed`. A name has no colon for sshd, which
+    // takes what follows one for something else, so the first colon after the name is the one of
+    // sshd's own port, and the name ends before that address (after-0.4.4 review, R04).
     pattern:
-      /^Disconnecting (?:(authenticating|invalid) user (.*) )?([^ ]+) port (\d+): (.*?)(?: \[preauth\])?$/s,
+      /^Disconnecting (?:(authenticating|invalid) user ([^:]*) )?([^ ]+) port (\d+): (.*?)(?: \[preauth\])?$/s,
     classify: (m) =>
       sshEvent('ssh_disconnect', 'failure', 'session', m[2], m[3], m[4], {
         'ssh.invalid_user': m[1] === undefined ? undefined : m[1] === 'invalid',

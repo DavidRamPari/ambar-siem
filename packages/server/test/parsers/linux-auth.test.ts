@@ -659,6 +659,53 @@ describe('linux_auth parser: malformed and hostile input', () => {
     expect(event.user).toBe('a\uFFFDb\uFFFD');
   });
 
+  // A server ends the connection of whoever asks for another user or service halfway, and says
+  // both in its line after its own address. OpenSSH 9.6p1 wrote these: the service was typed by a
+  // client that had no account (after-0.4.4 review, R04).
+  it.each([
+    [
+      'an account that is there',
+      'Disconnecting authenticating user labuser 127.0.0.1 port 53286: Change of username or service not allowed: (labuser,ssh-connection) -> (labuser,x 10.6.6.6 port 1: ) [preauth]',
+      'labuser',
+      false,
+    ],
+    [
+      'one that is not',
+      'Disconnecting invalid user nouser9 127.0.0.1 port 51096: Change of username or service not allowed: (nouser9,ssh-connection) -> (nouser9,x 10.6.6.6 port 1: ) [preauth]',
+      'nouser9',
+      true,
+    ],
+  ])(
+    'takes the address of a connection that is ended from what sshd says, not from what %s asked for',
+    (_name, said, user, invalid) => {
+      const event = parse(`${H} sshd[4242]: ${said}`);
+      expect(event).toMatchObject({ action: 'ssh_disconnect', outcome: 'failure', user });
+      expect(event.srcIp).toBe('127.0.0.1');
+      expect(event.fields['ssh.invalid_user']).toBe(invalid);
+      expect(event.fields['ssh.reason']).toMatch(/^Change of username or service not allowed: /);
+    },
+  );
+
+  // A name has no colon for sshd, which takes what follows one for something else: the first
+  // colon after the name is the one of its own port. OpenSSH 9.6p1 wrote the first of these for a
+  // client that asked for `x 10.6.6.6 port 1: y`.
+  it.each([
+    [
+      'x 10.6.6.6 port 1',
+      '127.0.0.1',
+      'Disconnecting invalid user x 10.6.6.6 port 1 127.0.0.1 port 51102: Too many authentication failures [preauth]',
+    ],
+    [
+      'ANDES\\\\maria lopez',
+      '2001:db8::7',
+      'Disconnecting authenticating user ANDES\\\\maria lopez 2001:db8::7 port 51102: Too many authentication failures [preauth]',
+    ],
+  ])('still reads a name with spaces in it: %s', (user, address, said) => {
+    const event = parse(`${H} sshd[4242]: ${said}`);
+    expect(event).toMatchObject({ action: 'ssh_disconnect', user, srcIp: address });
+    expect(event.fields['ssh.reason']).toBe('Too many authentication failures');
+  });
+
   it('never throws on random bytes', () => {
     let seed = 1;
     const random = () => {
