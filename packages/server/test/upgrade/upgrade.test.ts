@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEV_ADMIN_PASSWORD_HASH, DEV_ADMIN_USERNAME } from '../../src/config.js';
 import { runMigrations } from '../../src/db/migrate.js';
 import { repoRoot } from '../../src/paths.js';
@@ -85,9 +85,28 @@ describe.each(versions)('from %s', (version) => {
     });
     return Object.fromEntries(await Promise.all(counts));
   }
-  const serverOn = (checkpoint = false) =>
+  /**
+   * Connections for which it is that moment: whoever asks the database for the time gets it. The
+   * keys that were recorded end a year after they were made, and the list of them says so by the
+   * clock of the database, so without this the test of each version failed a year later (S91).
+   */
+  async function poolAt(moment: string): Promise<pg.Pool> {
+    await pool.query('CREATE SCHEMA clock');
+    await pool.query(
+      `CREATE FUNCTION clock.now() RETURNS timestamptz LANGUAGE sql STABLE
+           RETURN ${pg.escapeLiteral(moment)}::timestamptz`,
+    );
+    const then = new pg.Pool({
+      connectionString: databaseUrl,
+      max: 5,
+      options: '-c search_path=clock,public,pg_catalog',
+    });
+    then.on('error', () => undefined);
+    return then;
+  }
+  const serverOn = (checkpoint = false, on = pool) =>
     createTestApp({
-      pool,
+      pool: on,
       env: {
         ...UPGRADE_ENV,
         ...RETENTION,
@@ -138,8 +157,10 @@ describe.each(versions)('from %s', (version) => {
 
   it('says of it what the version said', async () => {
     // In the moment in which it was asked.
+    const then = await poolAt(answers.at);
+    onTestFinished(() => then.end());
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(answers.at) });
-    const { app } = serverOn();
+    const { app } = serverOn(false, then);
     const changed: string[] = [];
     for (const { get, said } of answers.questions) {
       const answer = await request(app).get(`/api${get}`);

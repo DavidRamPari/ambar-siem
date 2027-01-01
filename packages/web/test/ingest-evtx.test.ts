@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { eventsOf, isEvtx } from '../src/features/ingest/evtx/events';
 
 const REGRESSION = join(import.meta.dirname, '../../../rules/sigma/regression');
@@ -249,6 +249,10 @@ class Writer {
       .u16(name.length);
     for (const letter of `${name}\0`) this.u16(letter.charCodeAt(0));
     return this.u8(0x02);
+  }
+  /** An element of a template once more, with the name that is written at `name`. */
+  again(name: number): this {
+    return this.u8(0x01).u16(0).u32(0).u32(name).u8(0x02);
   }
 }
 
@@ -585,6 +589,108 @@ describe('an .evtx that nobody should trust', () => {
       expect(lines).toHaveLength(400);
       expect(read(lines)).toBeGreaterThan(20);
       expect(read(lines)).toBeLessThan(80);
+    });
+  });
+
+  // After-0.4.4 review, R02. Small events that ask for little and say much: what a template has
+  // of its own, a text or the name of an element, is read once and is there each time that the
+  // template is used. A log of 70 kB with 140 of them took a minute, all of it in one step of the
+  // page, to give no line: each was more than a text can hold.
+  describe('events that say what a template has as many times as they use it', () => {
+    type Kind = 'text' | 'names';
+    const TOP = 4_096;
+    const MIDDLE = 5_120;
+    const INNER = 6_144;
+    /**
+     * `events` of them, each with the same three templates, one inside another: `<Event>` has
+     * its only value `times` times, which is `<m>` with its only value `times` times, which is:
+     * - `text`: `<a>` with a text of its own, of `letters` control characters;
+     * - `names`: 24 elements, one inside another, with the same name of `letters` letters.
+     */
+    function saying(
+      events: number,
+      times: number,
+      letters: number,
+      kind: Kind,
+    ): Uint8Array<ArrayBuffer> {
+      const file = new Uint8Array(4096 + 65_536);
+      const view = new DataView(file.buffer);
+      file.set(new TextEncoder().encode('ElfFile\0'), 0);
+      view.setUint16(40, 4096, true);
+      file.set(new TextEncoder().encode('ElfChnk\0'), 4096);
+      view.setBigUint64(4096 + 24, 1n, true);
+      view.setBigUint64(4096 + 32, BigInt(events), true);
+      const template = (place: number, name: string) =>
+        new Writer(view, 4096 + place + 24).u8(0x0f, 1, 1, 0).open(name);
+      for (const [place, name] of [
+        [TOP, 'Event'],
+        [MIDDLE, 'm'],
+      ] as const) {
+        const outer = template(place, name);
+        for (let time = 0; time < times; time += 1) outer.u8(0x0d).u16(0).u8(0x21);
+        outer.u8(0x04, 0);
+      }
+      if (kind === 'text') {
+        const inner = template(INNER, 'a').u8(0x05, 0x01).u16(letters);
+        for (let n = 0; n < letters; n += 1) inner.u16(1);
+        inner.u8(0x04, 0);
+      } else {
+        // The name is written after the first element that has it: 24 bytes of the template, four
+        // of what it is, and eleven of the element up to where its name is.
+        const inner = template(INNER, 'n'.repeat(letters));
+        for (let n = 1; n < 24; n += 1) inner.again(INNER + 24 + 4 + 11);
+        for (let n = 0; n < 24; n += 1) inner.u8(0x04);
+        inner.u8(0);
+      }
+      let at = 4096 + 512;
+      for (let n = 0; n < events; n += 1) {
+        const start = at;
+        view.setUint32(at, 0x2a2a, true);
+        // The first template with one value, which is the second one with one value, which is
+        // the third one with none.
+        const event = new Writer(view, at + 24).u8(0x0f, 1, 1, 0).u8(0x0c, 1).u32(7).u32(TOP);
+        event.u32(1).u16(40).u8(0x21, 0);
+        event.u8(0x0f, 1, 1, 0).u8(0x0c, 1).u32(8).u32(MIDDLE).u32(1).u16(18).u8(0x21, 0);
+        event.u8(0x0f, 1, 1, 0).u8(0x0c, 1).u32(9).u32(INNER).u32(0);
+        at = 4096 + event.place;
+        view.setUint32(start + 4, at - start, true);
+      }
+      if (at - 4096 > TOP) throw new Error('the events do not fit before the templates');
+      view.setUint32(4096 + 48, at - 4096, true);
+      return file;
+    }
+
+    it('reads what the test itself writes', async () => {
+      const a = ['\u0001\u0001', '\u0001\u0001'];
+      expect(
+        (await linesOf(saying(2, 2, 2, 'text'))).map((line) => JSON.parse(line) as Json),
+      ).toEqual(Array(2).fill({ Event: { m: [{ a }, { a }] } }));
+      const [line = ''] = await linesOf(saying(1, 1, 3, 'names'));
+      // One inside another, inside the two that are above them.
+      expect(line.match(/"nnn":/g)).toHaveLength(24);
+      expect(line.endsWith(`null${'}'.repeat(26)}`)).toBe(true);
+    });
+
+    // Each of these events says more than a text can hold. Making the line was what took the
+    // time, half a second for each one, so what is asked here is that nobody begins to make it.
+    it.each([
+      ['a text of 20,000 characters 4,489 times', 67, 'text'],
+      ['a name of 20,000 letters 38,400 times', 40, 'names'],
+    ] as const)('does not begin to write %s', async (_, times, kind) => {
+      const file = saying(3, times, 20_000, kind);
+      const written = vi.spyOn(JSON, 'stringify');
+      const lines = await linesOf(file);
+      const began = written.mock.calls.length;
+      written.mockRestore();
+      expect(lines).toEqual(['null', 'null', 'null']);
+      expect(began).toBe(0);
+    });
+
+    it('still gives an event that says as much as a real one does', async () => {
+      // A text of 2,000 characters a hundred times: 200,000, and the most that a chunk of 278
+      // real logs said with all its events was 153,000.
+      const lines = await linesOf(saying(2, 10, 2_000, 'text'));
+      expect(lines.map(({ length }) => length > 1_000_000)).toEqual([true, true]);
     });
   });
 });

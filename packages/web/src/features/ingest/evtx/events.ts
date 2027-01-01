@@ -43,6 +43,16 @@ const MAX_CHUNK_TEXT = 4 * 1024 * 1024;
 const MAX_CHUNK_WORK = 2_000_000;
 /** A byte of a value is read some sixty times faster than a node is, and counts for that much. */
 const BYTES_UNIT = 64;
+/**
+ * How much one event can say with what is not a value: the texts that its templates have of their
+ * own and the names of its elements, in characters. A template is read once and is there each time
+ * that something uses it, and so is a name, so what they say was counted by nothing: three
+ * templates, one inside another, said a text of 20,000 characters four thousand times for each
+ * event of ninety bytes. Writing that is more than a text can hold, and a log of 70 kB with 140 of
+ * them kept a tab busy for a minute, in one step (after-0.4.4 review, R02). An event that says
+ * more than its whole chunk may is never given, so that is the bound.
+ */
+const MAX_SAID = MAX_CHUNK_TEXT;
 /** As many events as fit in a chunk, each with a byte after what is before its XML. */
 const MAX_EVENTS = Math.floor((CHUNK_SIZE - CHUNK_HEAD) / (EVENT_HEAD + 1));
 
@@ -78,6 +88,7 @@ class EventReader {
   readonly #xml: BinaryXml;
   #nodes = 0;
   #bytes = 0;
+  #said = 0;
 
   constructor(view: DataView) {
     this.#view = view;
@@ -86,12 +97,21 @@ class EventReader {
 
   /** What the last event asked to be read, whether it was given or not. */
   get work(): number {
-    return this.#nodes + (MAX_NODES - this.#xml.left) + this.#bytes / BYTES_UNIT;
+    const read = this.#nodes + (MAX_NODES - this.#xml.left);
+    return read + (this.#bytes + this.#said) / BYTES_UNIT;
+  }
+
+  /** A text of a template or a name, which the event says as many times as it is there. */
+  #say(text: string): string {
+    this.#said += text.length;
+    if (this.#said > MAX_SAID) throw new RangeError('too much');
+    return text;
   }
 
   lineAt(at: number): string {
     this.#nodes = 0;
     this.#bytes = 0;
+    this.#said = 0;
     // What it asks for before anything is a node counts as nodes do.
     this.#xml.left = MAX_NODES;
     try {
@@ -108,7 +128,7 @@ class EventReader {
       this.#nodes += 1;
       if (depth > MAX_DEPTH || this.#nodes > MAX_NODES) throw new RangeError('too much');
       if ('text' in node) {
-        content.texts.push(node.text);
+        content.texts.push(this.#say(node.text));
       } else if ('name' in node) {
         content.elements.push(this.#elementOf(node, values, depth + 1));
       } else {
@@ -130,14 +150,14 @@ class EventReader {
   }
 
   #elementOf(element: Element, values: readonly Value[], depth: number): Named {
-    let { name } = element;
+    let name = this.#say(element.name);
     const attributes: Record<string, Json> = {};
     for (const { name: attribute, parts } of element.attributes) {
       const said = together(this.#contentOf({ nodes: parts, values }, depth).texts);
       if (said === undefined || attribute === 'xmlns') continue;
       // `<Data Name="Image">` is what the event calls `Image`.
       if (name === 'Data' && attribute === 'Name' && typeof said === 'string') name = said;
-      else attributes[attribute] = said;
+      else attributes[this.#say(attribute)] = said;
     }
     const hasAttributes = Object.keys(attributes).length > 0;
     const { elements, texts } = this.#contentOf({ nodes: element.children, values }, depth);

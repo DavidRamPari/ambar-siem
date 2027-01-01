@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { UnsupportedRuleError } from '../../src/detection/errors.js';
 import { compileDetection } from '../../src/detection/sigma/compile.js';
 import { encodeBase64Offsets } from '../../src/detection/sigma/encoding.js';
+import { LINEAR_MS } from '../helpers/time.js';
 import { fieldMatches, matches } from './helpers.js';
 
 const cmd = (CommandLine: string) => ({ fields: { CommandLine } });
@@ -264,7 +265,7 @@ describe('re', () => {
   it('runs in linear time on a classic ReDoS pattern', () => {
     const started = performance.now();
     expect(fieldMatches('CommandLine|re', '(a+)+$', cmd(`${'a'.repeat(8000)}!`))).toBe(false);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
   });
 
   it('rejects patterns RE2 cannot run (backreferences, lookaround)', () => {

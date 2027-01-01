@@ -2,6 +2,7 @@ import { normalizedEventSchema, type NormalizedEvent } from '@centinela/shared';
 import { describe, expect, it } from 'vitest';
 import { apacheAccessParser, decodeQuery, nginxAccessParser } from '../../src/parsers/web/index.js';
 import type { IngestContext } from '../../src/pipeline/types.js';
+import { LINEAR_MS } from '../helpers/time.js';
 
 const ctx: IngestContext = {
   source: 'nginx_access',
@@ -204,7 +205,7 @@ describe('web access parsers (combined format)', () => {
     const hostile = `1.2.3.4 - - [25/Oct/2026:14:03:12 -0500] "${'\\"'.repeat(30_000)}`;
     const started = performance.now();
     expect(nginxAccessParser.parse(hostile, ctx).ok).toBe(false);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(performance.now() - started).toBeLessThan(LINEAR_MS);
   });
 
   it('keeps hostile content as inert text', () => {

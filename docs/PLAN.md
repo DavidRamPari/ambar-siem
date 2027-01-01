@@ -98,6 +98,7 @@ Each session below is one Claude Code cloud session that ends with a pushed bran
 | S88 | What others recorded of a tenant, a firewall and a router | S17, S64, S66, S85 | done (PR #143) |
 | S89 | What others recorded and Ámbar read otherwise | S17, S64, S88 | done (PR #144) |
 | S90 | What the review of 0.4.4 left to decide | S74, S75, S79 | done (PR #147) |
+| S91 | What the review of S82 to S90 found and left to decide | S82 to S90 | in progress |
 
 Status values: `todo`, `in progress`, `done (PR #n)`, `partial (see notes)`. David updates this table when he merges a session; sessions do not edit it (parallel edits to adjacent rows conflict).
 
@@ -2439,3 +2440,26 @@ What the phase is for and its sessions are in the [roadmap](ROADMAP.md#phase-2--
 - Passwords that somebody has guessed for an hour and a half, uploaded in two files, are one message, and they are none when all of it is old.
 
 **Not in S90.** A reading that knows where a text of SQL begins and ends.
+
+## S91 — What the review of S82 to S90 found and left to decide
+
+**Depends on.** S82 to S90, and the review of them ([decisions/after-0.4.4-review.md](decisions/after-0.4.4-review.md), [decisions/S91.md](decisions/S91.md)).
+
+**Owns.** The lines that it changes in `packages/server/src/{context,detection,ingest,parsers}/`, `packages/web/src/features/{ingest,hosts}/` and `rules/correlation/win_ssh_bruteforce_no_address.yml`, migration 042, the tests that go by the day or by how busy the machine is, and `docs/decisions/S91.md`.
+
+**Goal.** What the review found is repaired, and what it would do with the small things that it left open is done.
+
+**Build.**
+
+1. A delivery of a closed log is answered before it is read, without the places or the requests of the other logs of its machine.
+2. An `.evtx` that says more than its chunk may is not written.
+3. Whose an account is goes by who wrote the event, and not by its name alone.
+4. The tests pass on any day, with the clock of Node and with the one of the database.
+
+**Acceptance.**
+
+- While a log is closed, the other logs of its machine are never told to wait because of it.
+- An account called `sshd_1` or `support$` on a Linux is in the inventory.
+- The whole suite passes with a clock 400 days ahead.
+
+**Not in S91.** Reading the lines of a log that was closed once in a thread that can be ended.

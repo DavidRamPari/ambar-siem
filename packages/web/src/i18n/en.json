@@ -3195,6 +3195,7 @@
       "asAdministrator": "These commands and the ones after them go in PowerShell, opened as an administrator.",
       "service": "Leave it on, also when the machine starts again:",
       "serviceText": "It is a service of its own, {{service}}. If Fluent Bit does something else in this machine already, that goes on as it is.",
+      "serviceMarked": "If it says that the service is marked for deletion, close the Services window and run this step again. It happens when Ámbar was taken out of this machine a moment ago.",
       "auditTitle": "Tell Windows what to write down",
       "auditText": "By itself it does not write everything that the rules look at. This asks for sign-ins that fail, changes in accounts and groups, and new services and tasks. On a domain controller, also for the sign-ins of the whole domain.",
       "auditPrograms": "You did not choose Sysmon, so it also asks for the programs that start and how they were called.",

@@ -10,7 +10,7 @@
  * | Operation | action | category |
  * | --- | --- | --- |
  * | `UserLoggedIn`, `UserLoginFailed` | `m365_signin` | authentication |
- * | `UserLoggedIn` whose `RequestType` is `OAuth2:Logout` | `m365_signout` | session |
+ * | `UserLoggedIn` whose `RequestType` is `OAuth2:Logout`, without an error | `m365_signout` | session |
  * | `Add member to role.` / `Remove member from role.` | `m365_role_member_added` / `_removed` | iam |
  * | `Add user.`, `Update user.`, `Reset user password.` | `m365_user_created`, `m365_user_changed`, `m365_password_reset` | iam |
  * | `Disable Strong Authentication.` | `m365_mfa_disabled` | iam |

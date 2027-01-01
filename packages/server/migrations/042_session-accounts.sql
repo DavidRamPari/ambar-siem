@@ -6,10 +6,16 @@
 
 -- Up Migration
 
--- Those that somebody spoke of stay.
-DELETE FROM entities
- WHERE kind = 'user' AND stated_at IS NULL
-   AND key ~ '^(sshd_[0-9]+|winrm va_[0-9]+_.+)$';
+-- Those that somebody spoke of stay. So do the ones of a host that no log of Windows came from:
+-- only a Windows makes them, and on a Linux `sshd_1` is an account that somebody made (S91).
+DELETE FROM entities e
+ WHERE e.kind = 'user' AND e.stated_at IS NULL
+   AND e.key ~ '^(sshd_[0-9]+|winrm va_[0-9]+_.+)$'
+   AND EXISTS (
+     SELECT FROM ingest_streams s
+      WHERE s.tenant_id = e.tenant_id AND lower(s.host) = e.seen_by
+        AND s.source IN ('windows_event', 'sysmon')
+   );
 
 -- Down Migration
 

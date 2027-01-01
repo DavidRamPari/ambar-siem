@@ -167,20 +167,18 @@ export function parseM365Audit(raw: string, ctx: IngestContext): ParseResult {
   if (ts === undefined) return reject('invalid timestamp');
 
   const own = recordFields(record);
+  const signin = signinOutcome({
+    operation: record.operation,
+    logonError: textOf(record.fields, 'LogonError'),
+    errorNumbers: [textOf(record.fields, 'ErrorNumber'), textOf(record.fields, 'ErrorCode')],
+  });
   const requestType = own['RequestType'];
-  const kind = classifyOperation(
-    record.operation,
-    typeof requestType === 'string' ? requestType : undefined,
-  );
+  // With an error it is a sign-in that failed, whatever it says that was asked for (S91).
+  const saysWhatItWas = signin !== 'failure' && typeof requestType === 'string';
+  const kind = classifyOperation(record.operation, saysWhatItWas ? requestType : undefined);
   const user = actingUser(record);
   const outcome =
-    kind.action === SIGNIN_ACTION
-      ? signinOutcome({
-          operation: record.operation,
-          logonError: textOf(record.fields, 'LogonError'),
-          errorNumbers: [textOf(record.fields, 'ErrorNumber'), textOf(record.fields, 'ErrorCode')],
-        })
-      : outcomeOfStatus(textOf(record.fields, 'ResultStatus'));
+    kind.action === SIGNIN_ACTION ? signin : outcomeOfStatus(textOf(record.fields, 'ResultStatus'));
   const srcIp =
     addressOf(textOf(record.fields, 'ClientIP')) ??
     addressOf(textOf(record.fields, 'ActorIpAddress')) ??

@@ -128,7 +128,7 @@ Centinela's correlation rules:
 | `centinela-win-bruteforce` | `event_count` | 10 or more failed Windows sign-ins from one IP to one host within 5 minutes | high |
 | `centinela-win-password-spraying` | `value_count` | 5 or more distinct accounts failing from one IP on any Windows host, or by Kerberos, within 5 minutes (S62, S63) | high |
 | `centinela-win-password-spraying-no-address` | `value_count` | 5 or more distinct accounts failing on one Windows host within 5 minutes, in events that do not say from where: by NTLM on a domain controller, or from a program of the machine itself (S63) | high |
-| `centinela-win-ssh-bruteforce-no-address` | `event_count` | 10 or more passwords refused by the OpenSSH of one Windows within 5 minutes, in its Security log, which does not say from where (S83) | high |
+| `centinela-win-ssh-bruteforce-no-address` | `event_count` | 10 or more passwords refused by the OpenSSH of one Windows within 5 minutes, in its Security log, which does not say from where (S83). The log of OpenSSH itself raises `centinela-ssh-bruteforce`, which does | medium |
 | `centinela-win-kerberos-bruteforce` | `event_count` | 20 or more failed Kerberos sign-ins for one account from one IP within 5 minutes (S63) | high |
 | `centinela-win-kerberos-bruteforce-success` | `temporal_ordered` | that, then a ticket for the same account from that IP within 30 minutes (S63) | critical |
 | `centinela-win-bruteforce-success` | `temporal_ordered` | a Windows brute force from an IP, then a successful sign-in from that IP within 30 minutes | critical |

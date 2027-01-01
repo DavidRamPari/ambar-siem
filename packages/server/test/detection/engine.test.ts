@@ -97,18 +97,47 @@ describe('single-event candidates', () => {
     );
   });
 
+  /** The key of what a Windows wrote of an account, which it says is of that domain. */
+  const keyOnWindows = (user: string, domain?: string) => {
+    const event = sudoEvent(0, { user, host: 'win-01' });
+    const fields = { ...event.fields, ...(domain !== undefined && { 'user.domain': domain }) };
+    const [candidate] = createEngine(ruleSet).process({
+      ...event,
+      source: 'windows_event',
+      fields,
+    });
+    return candidate?.dedupKey;
+  };
+
   it('have one key for all the sessions of an account that Windows makes for each one (S82)', () => {
-    const engine = createEngine(ruleSet);
-    const keyOf = (user: string) =>
-      engine.process(sudoEvent(0, { user, host: 'win-01' }))[0]?.dedupKey;
+    const keyOf = (user: string) => keyOnWindows(user);
     expect(keyOf('sshd_4148')).toBe(`${SUDO_ID}|win-01|sshd_#`);
     expect(keyOf('sshd_4264')).toBe(keyOf('sshd_4148'));
+    expect(keyOnWindows('sshd_4264', 'VIRTUAL USERS')).toBe(keyOf('sshd_4148'));
     expect(keyOf('DWM-12')).toBe(keyOf('DWM-3'));
     expect(keyOf('WinRM VA_41_ANDES_maria')).toBe(keyOf('WinRM VA_3_ANDES_maria'));
     const others = ['sshd', 'sshd_', 'sshd_admin', 'sshd_4148x', 'UMFD-3', 'user01', 'user02'];
     const admins = ['WinRM VA_3_ANDES_maria', 'WinRM VA_3_ANDES_luis', 'WinRM VA_3_'];
     const names = ['sshd_4148', 'DWM-3', ...others, ...admins];
     expect(new Set(names.map(keyOf)).size).toBe(names.length);
+  });
+
+  // After-0.4.4 review, R03. The name alone gathered them, so what somebody did as an account of
+  // their own that is called like those was added to the alert of the sessions of OpenSSH.
+  it('have a key of their own for an account that somebody called like those of a session', () => {
+    const ofWindows = `${SUDO_ID}|win-01|sshd_#`;
+    expect(keyOnWindows('sshd_4148', 'VIRTUAL USERS')).toBe(ofWindows);
+    // The account of a computer or of a domain: somebody made it.
+    expect(keyOnWindows('sshd_4148', 'WIN-01')).toBe(`${SUDO_ID}|win-01|sshd_4148`);
+    expect(keyOnWindows('sshd_9', 'ANDES')).toBe(`${SUDO_ID}|win-01|sshd_9`);
+    expect(keyOnWindows('DWM-3', 'ANDES')).toBe(`${SUDO_ID}|win-01|DWM-3`);
+    // No Linux makes an account for a session: there each of them is somebody.
+    const engine = createEngine(ruleSet);
+    const onLinux = (user: string) =>
+      engine.process(sudoEvent(0, { user, host: 'web-01' }))[0]?.dedupKey;
+    expect(onLinux('sshd_1')).toBe(`${SUDO_ID}|web-01|sshd_1`);
+    expect(onLinux('sshd_2')).toBe(`${SUDO_ID}|web-01|sshd_2`);
+    expect(onLinux('dwm-1')).toBe(`${SUDO_ID}|web-01|dwm-1`);
   });
 
   it('have a key that the table can hold, however long the path of the program is (S69)', () => {

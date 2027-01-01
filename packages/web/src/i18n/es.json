@@ -3195,6 +3195,7 @@
       "asAdministrator": "Estos comandos y los que siguen van en PowerShell, abierto como administrador.",
       "service": "Déjalo encendido, también cuando la máquina se reinicie:",
       "serviceText": "Es un servicio propio, {{service}}. Si Fluent Bit ya hace otra cosa en esta máquina, eso sigue como está.",
+      "serviceMarked": "Si dice que el servicio está marcado para eliminarse, cierra la ventana Servicios y repite este paso. Pasa cuando se quitó Ámbar de esta máquina hace un momento.",
       "auditTitle": "Dile a Windows qué anotar",
       "auditText": "De fábrica no anota todo lo que miran las reglas. Esto le pide los inicios de sesión que fallan, los cambios en cuentas y grupos, y los servicios y las tareas nuevas. En un controlador de dominio, también los inicios de sesión de todo el dominio.",
       "auditPrograms": "Como no elegiste Sysmon, también qué programas se abren y con qué órdenes.",
