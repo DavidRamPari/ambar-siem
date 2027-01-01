@@ -138,10 +138,16 @@ describe('m365_audit parser', () => {
     });
     expect(event.user).toBeUndefined();
     // A failure is a failure whatever was asked for, and `None` is no reason in any other record.
-    expect(parse(JSON.stringify({ ...out, Operation: 'UserLoginFailed' }))).toMatchObject({
-      action: 'm365_signin',
-      outcome: 'failure',
-    });
+    for (const failed of [
+      { Operation: 'UserLoginFailed' },
+      { LogonError: 'InvalidUserNameOrPassword' },
+      { ErrorNumber: '50126' },
+    ]) {
+      expect(parse(JSON.stringify({ ...out, ...failed })), JSON.stringify(failed)).toMatchObject({
+        action: 'm365_signin',
+        outcome: 'failure',
+      });
+    }
     const signedIn = signin({ at: AT, user: 'ana@example.org', ip: '198.51.100.7', failed: false });
     expect(parse(JSON.stringify({ ...signedIn, LogonError: 'None' }))).toMatchObject({
       action: 'm365_signin',

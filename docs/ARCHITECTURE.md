@@ -813,7 +813,7 @@ Operations are compared without regard to case, spaces around them or a final pe
 | Operation | action | category | outcome |
 | --- | --- | --- | --- |
 | `UserLoggedIn`, `UserLoginFailed` | `m365_signin` | authentication | `failure` for `UserLoginFailed`, any `LogonError` but `None` (S89), or an AADSTS code other than `0` (`ErrorNumber` in a tenant's records, `ErrorCode` in the schema; S17-T03); `success` otherwise. `ResultStatus` is not used: for these records it says only that the HTTP operation succeeded |
-| `UserLoggedIn` whose `RequestType` is `OAuth2:Logout`: somebody signs out (S89) | `m365_signout` | session | from `ResultStatus` |
+| `UserLoggedIn` whose `RequestType` is `OAuth2:Logout` and that has no error: somebody signs out (S89). With one it is a sign-in that failed (S91) | `m365_signout` | session | from `ResultStatus` |
 | `Add member to role.`, `Remove member from role.` | `m365_role_member_added`, `m365_role_member_removed` | iam | from `ResultStatus` |
 | `Add user.`, `Update user.`, `Reset user password.` | `m365_user_created`, `m365_user_changed`, `m365_password_reset` | iam | from `ResultStatus` |
 | `Disable Strong Authentication.` | `m365_mfa_disabled` | iam | from `ResultStatus` |
