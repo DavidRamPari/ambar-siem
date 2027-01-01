@@ -28,7 +28,8 @@
       "false_positives": [
         "Un escáner de vulnerabilidades autorizado.",
         "Un sitio sobre bases de datos o programación, o su buscador, donde alguien escribe estas palabras.",
-        "Una herramienta de informes que manda la consulta entera en la dirección."
+        "Una herramienta de informes que manda la consulta entera en la dirección.",
+        "Una calculadora o una hoja de cálculo que recibe una fórmula en su dirección, como IF(1=1,2,3)."
       ],
       "response_steps": [
         "Si la página no contestó distinto, no hay más que hacer: bloquee la dirección si insiste.",
@@ -54,7 +55,8 @@
       "false_positives": [
         "An authorized vulnerability scanner.",
         "A site about databases or programming, or its search, where somebody writes these words.",
-        "A reporting tool that sends the whole query in the address."
+        "A reporting tool that sends the whole query in the address.",
+        "A calculator or a spreadsheet that takes a formula in its address, such as IF(1=1,2,3)."
       ],
       "response_steps": [
         "If the page did not answer in another way, there is nothing more to do: block the address if it goes on.",

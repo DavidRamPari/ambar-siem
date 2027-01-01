@@ -1263,7 +1263,7 @@ Correlation rules (`rules/correlation/`):
 | `centinela-win-bruteforce` | `event_count` | `centinela-win-logon-failure` | `source.ip`, `host.name` | 5m | `gte: 10` | false | high | T1110.001 |
 | `centinela-win-password-spraying` | `value_count` (`field: user.name`) | `centinela-win-logon-failure-remote`, `centinela-win-kerberos-failure` | `source.ip` | 5m | `gte: 5` | false | high | T1110.003 |
 | `centinela-win-password-spraying-no-address` | `value_count` (`field: user.name`) | `centinela-win-ntlm-failure`, `centinela-win-logon-failure-local` | `host.name` | 5m | `gte: 5` | false | high | T1110.003 |
-| `centinela-win-ssh-bruteforce-no-address` | `event_count` | `centinela-win-logon-failure-ssh` | `host.name` | 5m | `gte: 10` | false | high | T1110.001 |
+| `centinela-win-ssh-bruteforce-no-address` | `event_count` | `centinela-win-logon-failure-ssh` | `host.name` | 5m | `gte: 10` | false | medium | T1110.001 |
 | `centinela-win-kerberos-bruteforce` | `event_count` | `centinela-win-kerberos-failure` | `source.ip`, `user.name` | 5m | `gte: 20` | false | high | T1110.001 |
 | `centinela-win-kerberos-bruteforce-success` | `temporal_ordered` | `centinela-win-kerberos-bruteforce`, `centinela-win-kerberos-success` | `source.ip`, `user.name` | 30m | — | false | critical | T1110.001, T1078.002 |
 | `centinela-win-bruteforce-success` | `temporal_ordered` | `centinela-win-bruteforce`, `centinela-win-logon-success` | `source.ip` | 30m | — | false | critical | T1110.001, T1078 |

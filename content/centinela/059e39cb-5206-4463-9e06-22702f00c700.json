@@ -2,7 +2,7 @@
   "rule": {
     "id": "059e39cb-5206-4463-9e06-22702f00c700",
     "title": "SSH brute force against a Windows, without an address",
-    "level": "high",
+    "level": "medium",
     "status": "experimental",
     "author": "DavidRamPari",
     "path": "correlation/win_ssh_bruteforce_no_address.yml",
@@ -36,7 +36,7 @@
         "Haga que Ámbar reciba OpenSSH/Operational de ese equipo, para tener la dirección la próxima vez.",
         "Si nadie usa SSH ahí, detenga el servicio sshd y desactívelo."
       ],
-      "severity_rationale": "Nivel alto: diez contraseñas falladas por SSH en cinco minutos casi nunca son una persona que se equivoca. No es crítico porque estos eventos no dicen si alguien entró."
+      "severity_rationale": "Nivel medio: diez contraseñas falladas por SSH en cinco minutos suelen ser de alguien que las adivina, pero estos eventos no dicen desde dónde, ni si son de una sola persona, ni si alguien entró. El registro de OpenSSH sí lo dice, y con él la misma prueba levanta una alerta alta, y una crítica si alguien entra."
     },
     "en": {
       "summary": "At least ten passwords given by SSH to one Windows failed within five minutes. It is usually somebody who guesses them, and the Security log does not say from which address.",
@@ -61,7 +61,7 @@
         "Have Ámbar get OpenSSH/Operational from that machine, to have the address the next time.",
         "If nobody uses SSH there, stop the sshd service and disable it."
       ],
-      "severity_rationale": "High level: ten passwords that fail by SSH within five minutes are hardly ever a person who makes mistakes. It is not critical because these events do not say whether somebody got in."
+      "severity_rationale": "Medium level: ten passwords that fail by SSH within five minutes are usually of somebody who guesses them, but these events do not say from where, nor whether they are all of one person, nor whether somebody got in. The log of OpenSSH does, and with it the same attempt raises a high alert, and a critical one if somebody gets in."
     }
   },
   "generated": {

@@ -237,7 +237,7 @@ Sysmon for Linux logs a process started by a thread other than its parent's firs
 | `centinela-win-kerberos-bruteforce-success` | correlation | critical | T1110.001, T1078.002 | no | yes |
 | `centinela-win-password-spraying` | correlation | high | T1110.003 | no | yes |
 | `centinela-win-password-spraying-no-address` | correlation | high | T1110.003 | no | yes |
-| `centinela-win-ssh-bruteforce-no-address` | correlation | high | T1110.001 | no | yes |
+| `centinela-win-ssh-bruteforce-no-address` | correlation | medium | T1110.001 | no | yes |
 
 ### Correlations
 
@@ -267,7 +267,7 @@ Sysmon for Linux logs a process started by a thread other than its parent's firs
 | `centinela-win-kerberos-bruteforce-success` | temporal_ordered | centinela-win-kerberos-bruteforce, centinela-win-kerberos-success | source.ip, user.name | 30m | — | false | critical |
 | `centinela-win-password-spraying` | value_count | centinela-win-logon-failure-remote, centinela-win-kerberos-failure | source.ip | 5m | gte 5, field user.name | false | high |
 | `centinela-win-password-spraying-no-address` | value_count | centinela-win-ntlm-failure, centinela-win-logon-failure-local | host.name | 5m | gte 5, field user.name | false | high |
-| `centinela-win-ssh-bruteforce-no-address` | event_count | centinela-win-logon-failure-ssh | host.name | 5m | gte 10 | false | high |
+| `centinela-win-ssh-bruteforce-no-address` | event_count | centinela-win-logon-failure-ssh | host.name | 5m | gte 10 | false | medium |
 
 ## SigmaHQ regression samples
 

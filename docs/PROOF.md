@@ -187,7 +187,7 @@ Many rules of SigmaHQ come with events that a Windows wrote. A rule of Ámbar co
 | `centinela-win-bruteforce-success` | critical | no | nobody recorded it, that we know |
 | `centinela-win-password-spraying-no-address` | high | no | |
 | `centinela-win-kerberos-bruteforce-success` | critical | no | |
-| `centinela-win-ssh-bruteforce-no-address` | high | no | the recorded passwords by SSH are five at a time, and it takes ten |
+| `centinela-win-ssh-bruteforce-no-address` | medium | no | the recorded passwords by SSH are five at a time, and it takes ten |
 | `centinela-fortigate-admin-login-failure` | low | no | it fires with lines of FortiOS 6.2 to 7.4 in the tests of [Elastic](https://github.com/elastic/integrations), whose licence keeps them out of these (S88) |
 | `centinela-fortigate-admin-login-success` | informational | no | the same |
 | `centinela-fortigate-admin-login-from-internet` | high | no | the same |

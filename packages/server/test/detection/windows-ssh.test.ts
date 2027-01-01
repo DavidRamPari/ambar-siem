@@ -80,7 +80,7 @@ describe('passwords guessed by SSH on a Windows', () => {
   ])('raise an alert with its Security log alone: %s', async (_, line) => {
     expect(await raisedBy(times(9, line))).toEqual([]);
     expect(await raisedBy(times(10, line))).toEqual([
-      'high centinela-win-ssh-bruteforce-no-address: no address',
+      'medium centinela-win-ssh-bruteforce-no-address: no address',
     ]);
   });
 
@@ -110,7 +110,7 @@ describe('passwords guessed by SSH on a Windows', () => {
         line.replace(String.raw`\\sshd.exe`, String.raw`\\sshd-session.exe`),
     }));
     expect(await raisedBy(newer)).toEqual([
-      'high centinela-win-ssh-bruteforce-no-address: no address',
+      'medium centinela-win-ssh-bruteforce-no-address: no address',
     ]);
   });
 
@@ -149,7 +149,7 @@ describe('passwords guessed by SSH on a Windows', () => {
     const both = times(20, REFUSED, 10).flatMap((one) => [one, { ...one, line: FAILED }]);
     expect(await raisedBy(both)).toEqual([
       'high centinela-ssh-bruteforce: 10.10.0.1',
-      'high centinela-win-ssh-bruteforce-no-address: no address',
+      'medium centinela-win-ssh-bruteforce-no-address: no address',
     ]);
   });
 });
