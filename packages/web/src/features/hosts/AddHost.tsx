@@ -459,6 +459,9 @@ function HostReady({
             {t('hosts.ready.serviceText', { service: FLUENT_BIT_SERVICE })}
           </p>
           <Commands text={commands.service} />
+          {system === 'windows' ? (
+            <p className="text-small text-muted">{t('hosts.ready.serviceMarked')}</p>
+          ) : null}
         </Step>
         {audit === null ? null : (
           <Step letter={authority === null ? 'f' : 'g'} title={t('hosts.ready.auditTitle')}>

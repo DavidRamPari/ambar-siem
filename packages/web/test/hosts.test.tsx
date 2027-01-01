@@ -270,6 +270,7 @@ describe('hosts page', () => {
     });
     const config = screen.getByLabelText('Fluent Bit configuration for app-01');
     expect(config.textContent).toContain('source=journald&host=app-01&ack=stored');
+    expect(screen.queryByText(/marked for deletion/)).not.toBeInTheDocument();
   });
 
   it('says in Spanish why the journal and auth.log are one or the other', async () => {
@@ -434,6 +435,7 @@ describe('hosts page', () => {
     );
     // What to ask Windows for goes by the logs that were chosen (S63).
     expect(screen.getByText(/go in PowerShell, opened as an administrator/)).toBeInTheDocument();
+    expect(screen.getByText(/marked for deletion, close the Services window/)).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Tell Windows what to write down' }),
     ).toBeInTheDocument();
