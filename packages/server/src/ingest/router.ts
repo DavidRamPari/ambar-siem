@@ -342,6 +342,22 @@ function closedAnswer({ until }: LogClosedError): HttpError {
   );
 }
 
+/**
+ * A delivery of a log that is closed is told so here, before any of it is read and without one of
+ * the places or of the requests a minute that its token has (after-0.4.4 review, R05). Whoever
+ * sends that log asks again and again until it opens, with the token of its machine, and the other
+ * logs of that machine have the same token: they were the ones told to wait. The pipeline says it
+ * too, for a connector and for a file that somebody uploads.
+ */
+const closedFirst =
+  (guard: Guard | undefined): RequestHandler =>
+  (_req, res, next) => {
+    const { source, host } = (res.locals.ingest as IngestLocals).query;
+    const until = guard?.closedUntil(source, host);
+    if (until !== undefined) throw closedAnswer(new LogClosedError(until));
+    next();
+  };
+
 /** What is done before any of the `lines` is stored. */
 type BeforeIngest = (req: Request, res: Response, lines: number) => Promise<void>;
 
@@ -441,14 +457,17 @@ export function createIngestRouter(
   const failures = createWindowCounter(rateLimits.auth);
   const perToken = createWindowCounter(rateLimits.ingest);
   const limitPerToken: RequestHandler = (req, res, next) => {
-    const key = budgetKey(req, res.locals);
-    const wait = perToken.wait(key);
+    const wait = perToken.wait(budgetKey(req, res.locals));
     if (wait > 0) {
       deps.health.toldToWait();
       sendRateLimited(res, wait, RATE_LIMITED);
       return;
     }
-    perToken.add(key);
+    next();
+  };
+  /** One more of the requests of its minute, once it is not of a log that is closed. */
+  const countPerToken: RequestHandler = (req, res, next) => {
+    perToken.add(budgetKey(req, res.locals));
     next();
   };
   const inProgress = limitInProgress(ingest.maxPending, ingest.maxPendingPerToken, () =>
@@ -461,6 +480,8 @@ export function createIngestRouter(
     limitPerToken,
     checkRequest(ingestQuerySchema),
     checkScope,
+    closedFirst(deps.pipeline.components.guard),
+    countPerToken,
     needsRoom(deps, 'token'),
     inProgress.take,
     takeDelivery,
