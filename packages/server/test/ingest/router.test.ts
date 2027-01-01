@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import { connect, type AddressInfo } from 'node:net';
 import { gzipSync } from 'node:zlib';
 import { ingestSummarySchema, problemSchema } from '@centinela/shared';
 import request from 'supertest';
@@ -458,12 +460,12 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
 
   describe('a log of which nothing is read for a while (S90)', () => {
     const LINE = 'Oct 25 14:03:12 closed-host sshd[1]: Invalid user x from 192.0.2.1 port 1\n';
-    const closedFor = (ms: number) => {
+    const closedFor = (ms: number, env: Record<string, string> = {}) => {
       const until = new Date(Date.now() + ms);
       const guard = guardOf((source, host) =>
         source === 'linux_auth' && host === 'closed-host' ? until : undefined,
       );
-      const { app: closing, deps } = createTestApp({ pool: db.pool, pipeline: { guard } });
+      const { app: closing, deps } = createTestApp({ pool: db.pool, pipeline: { guard }, env });
       const send = (host: string) =>
         request(closing)
           .post(`/api/ingest?source=linux_auth&host=${host}&ack=stored`)
@@ -500,6 +502,53 @@ describe('POST /api/ingest and /api/ingest/upload', () => {
       const wait = Number(res.headers['retry-after']);
       expect(wait).toBeGreaterThan(0);
       expect(wait).toBeLessThanOrEqual(90);
+    });
+
+    // Whoever sends that log asks again and again until it opens, with the token of its machine,
+    // and the other logs of that machine have the same token (after-0.4.4 review, R05).
+    it('is not one of the requests that its machine may make in a minute', async () => {
+      const { send } = closedFor(3_600_000, { RATE_LIMIT_INGEST_PER_MINUTE: '2' });
+      for (let asked = 0; asked < 5; asked += 1) expectProblem(await send('closed-host'), 503);
+      await send('open-host').expect(200);
+      await send('open-host').expect(200);
+      expectProblem(await send('open-host'), 429);
+    });
+
+    it('is answered before any of it is read, and takes no place of its machine', async () => {
+      const { closing, send } = closedFor(3_600_000, { INGEST_MAX_PENDING_PER_TOKEN: '2' });
+      const server = createServer(closing);
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      onTestFinished(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+      });
+      const { port } = server.address() as AddressInfo;
+      // As many as the token may have in progress, each with a body that is announced and never
+      // comes: so a delivery waits while the ones before it are looked at.
+      const answers = [1, 2].map(
+        () =>
+          new Promise<number>((resolve) => {
+            const socket = connect(port, '127.0.0.1');
+            let received = '';
+            socket.setEncoding('latin1');
+            socket.on('error', () => undefined);
+            socket.on('data', (chunk: string) => {
+              received += chunk;
+              const status = /^HTTP\/1\.1 (\d{3})/.exec(received);
+              if (status) resolve(Number(status[1]));
+            });
+            socket.on('close', () => resolve(0));
+            // Only for a server that waits for the body: it would wait for as long as the test.
+            setTimeout(() => resolve(0), 10_000).unref();
+            socket.write(
+              'POST /api/ingest?source=linux_auth&host=closed-host&ack=stored HTTP/1.1\r\n' +
+                `Host: centinela.test\r\nAuthorization: ${AUTH}\r\n` +
+                'Content-Type: text/plain\r\nContent-Length: 1000\r\n\r\n',
+            );
+          }),
+      );
+      expect(await Promise.all(answers)).toEqual([503, 503]);
+      await send('open-host').expect(200);
     });
 
     it('is told to whoever uploads it too', async () => {
