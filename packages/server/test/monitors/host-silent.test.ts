@@ -8,7 +8,7 @@
 import { alertDetailResponseSchema, alertsPageSchema, type Alert } from '@centinela/shared';
 import request from 'supertest';
 import { v7 as uuidv7 } from 'uuid';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPgAlertSink } from '../../src/db/alert-sink.js';
 import {
   addHost,
@@ -122,6 +122,7 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     await db.pool.query('DELETE FROM hosts');
     published.length = 0;
   });
+  afterEach(() => void vi.useRealTimers());
 
   /** A runner that raises from its first run: these tests are about what it raises. */
   function runner() {
@@ -341,6 +342,10 @@ describe('centinela-host-silent: with the database and an injected clock', () =>
     const [created] = published;
     if (!created) throw new Error('no alert published');
     const { app } = createTestApp({ pool: db.pool });
+    // Asked at the time of the alert. What the answer says of who the alert is about counts the
+    // open alerts of the last thirty days by the clock of the server, so with the clock of the
+    // machine this failed from 31 December 2026 on (after-0.4.4 review, R01).
+    vi.useFakeTimers({ toFake: ['Date'], now: clock });
     const res = await request(app).get(`/api/alerts/${created.alert.id}`).expect(200);
     const detail = alertDetailResponseSchema.parse(res.body);
     expect(detail).toEqual({
