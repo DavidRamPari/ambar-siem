@@ -22,13 +22,26 @@ describe('provenUser', () => {
     expect(got({ source: 'apache_access' })).toBeUndefined();
   });
 
-  it.each(['root', 'SYSTEM', 'Système', 'Servicio de red', 'WS-0142$', 'www-data'])(
+  it.each(['root', 'SYSTEM', 'Système', 'Servicio de red', 'www-data'])(
     'leaves out %s, which every machine has',
     (user) => {
       expect(got({ user })).toBeUndefined();
       expect(got({ user, source: 'windows_event' })).toBeUndefined();
     },
   );
+
+  // Ending a name in $ is an old way of not being in a list. A Linux has no account of a computer,
+  // so there it is an account that somebody made, and it was never noted (S91).
+  it('leaves out the account of a computer, but for what a Linux says of its own accounts', () => {
+    expect(got({ user: 'WS-0142$', source: 'windows_event' })).toBeUndefined();
+    expect(got({ user: 'WS-0142$', source: 'sysmon' })).toBeUndefined();
+    // A firewall says who is behind each address, and the computers of a domain are there too.
+    expect(got({ user: 'WS-0142$', source: 'fortigate' })).toBeUndefined();
+    for (const source of ['linux_auth', 'journald', 'sysmon_linux'] as const) {
+      expect(got({ user: 'support$', source }), source).toBe('support$');
+      expect(got({ user: 'support$', source, outcome: 'failure' }), source).toBeUndefined();
+    }
+  });
 
   it('leaves out an account that Windows made for one session', () => {
     const of = (user: string, domain: string) =>
@@ -90,18 +103,20 @@ describe('provenUser', () => {
       userOf('sshd[7]: Failed password for invalid user oracle from 203.0.113.9 port 50022 ssh2'),
     ).toBe(undefined);
     expect(userOf('sudo[9]:   ana : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/ls')).toBe('ana');
-    // An account that somebody made on a Linux and called like those of a session of Windows.
-    expect(
-      userOf(
-        'useradd[9]: new user: name=sshd_1, UID=1001, GID=1001, home=/home/sshd_1, shell=/bin/bash, from=/dev/pts/0',
-      ),
-    ).toBe('sshd_1');
-    expect(userOf('sshd[7]: Accepted password for sshd_1 from 203.0.113.9 port 50022 ssh2')).toBe(
-      'sshd_1',
-    );
-    expect(userOf('sudo[9]:   sshd_1 : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/bash')).toBe(
-      'sshd_1',
-    );
+    // An account that somebody made on a Linux and called like those of Windows.
+    for (const user of ['sshd_1', 'support$']) {
+      expect(
+        userOf(
+          `useradd[9]: new user: name=${user}, UID=1001, GID=1001, home=/home/${user}, shell=/bin/bash, from=/dev/pts/0`,
+        ),
+      ).toBe(user);
+      expect(
+        userOf(`sshd[7]: Accepted password for ${user} from 203.0.113.9 port 50022 ssh2`),
+      ).toBe(user);
+      expect(userOf(`sudo[9]:   ${user} : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/bash`)).toBe(
+        user,
+      );
+    }
   });
 });
 

@@ -39,6 +39,8 @@ const COMPUTER_NAME_LENGTH = 15;
 
 /** The logs that a Windows writes. */
 const OF_WINDOWS: ReadonlySet<SourceType> = new Set(['windows_event', 'sysmon']);
+/** The ones that a Linux writes of its own accounts. */
+const OF_LINUX: ReadonlySet<SourceType> = new Set(['linux_auth', 'journald', 'sysmon_linux']);
 
 /** The domain that an event says its account is of, in lower case; empty when it says none. */
 function domainOf(fields: Said['fields']): string {
@@ -70,15 +72,17 @@ export function sessionOf(
  * can call theirs `sshd_4148` or `support$`, which `net user` does not list:
  *
  * - one that is called like those of a session is somebody's unless Windows made it (`sessionOf`);
- * - the account of a computer is of its domain, and never of the computer itself.
+ * - the account of a computer is of its domain, and never of the computer itself. A Linux has none
+ *   of them: one that ends in `$` there is an account that somebody made (S91).
  */
 function isDisguised(event: Said & { user: string }): boolean {
-  const { user, host, fields } = event;
+  const { source, user, host, fields } = event;
   if (sessionAccount(user) !== undefined) return sessionOf(event, user) === undefined;
-  const domain = domainOf(fields);
-  if (domain === '') return false;
+  if (!user.trim().endsWith('$')) return false;
+  if (OF_LINUX.has(source)) return true;
   const [computer = ''] = host.toLowerCase().split('.');
-  return user.trim().endsWith('$') && domain === computer.slice(0, COMPUTER_NAME_LENGTH);
+  const domain = domainOf(fields);
+  return domain !== '' && domain === computer.slice(0, COMPUTER_NAME_LENGTH);
 }
 
 /** Whose account the event proves to exist, if it does. */
