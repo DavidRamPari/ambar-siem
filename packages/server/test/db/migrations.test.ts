@@ -1617,21 +1617,33 @@ describe('migration 042: the accounts of one session (S82)', () => {
   });
   afterAll(() => db.cleanup());
 
-  it('forgets the ones that were noted, and nobody else', async () => {
+  it('forgets the ones that a Windows brought, and nobody else', async () => {
     await downPast(db, '042_session-accounts');
-    const note = (kind: string, name: string, stated = false) =>
+    const note = (kind: string, name: string, stated = false, by: string | null = 'win-01') =>
       db.pool.query(
         `INSERT INTO entities (tenant_id, kind, key, name, known_since, last_seen, seen_by,
                                stated_by, stated_at)
-         SELECT t.id, $1, lower($2), $2, now(), now(), 'win-01',
+         SELECT t.id, $1, lower($2), $2, now(), now(), $4,
                 CASE WHEN $3 THEN 'ana' END, CASE WHEN $3 THEN now() END
            FROM tenants t`,
-        [kind, name, stated],
+        [kind, name, stated, by],
       );
+    const sends = (host: string, source: string) =>
+      db.pool.query(
+        `INSERT INTO ingest_streams (id, kind, source, host) VALUES (gen_random_uuid(), 'token', $1, $2)`,
+        [source, host],
+      );
+    await sends('WIN-01', 'windows_event');
+    await sends('win-02', 'sysmon');
+    await sends('web-01', 'linux_auth');
     await note('user', 'sshd_4148');
     await note('user', 'SSHD_12');
     await note('user', 'WinRM VA_3_ANDES_maria');
+    await note('user', 'sshd_77', false, 'win-02');
     await note('user', 'sshd_4264', true);
+    // On a Linux it is an account that somebody made, and of this one nobody says where it was.
+    await note('user', 'sshd_1', false, 'web-01');
+    await note('user', 'sshd_2', false, null);
     await note('user', 'sshd');
     await note('user', 'sshd_admin');
     await note('user', 'maria');
@@ -1644,6 +1656,8 @@ describe('migration 042: the accounts of one session (S82)', () => {
       'host sshd_4148',
       'user maria',
       'user sshd',
+      'user sshd_1',
+      'user sshd_2',
       'user sshd_4264',
       'user sshd_admin',
     ]);

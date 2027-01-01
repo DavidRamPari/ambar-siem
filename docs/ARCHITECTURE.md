@@ -1973,7 +1973,7 @@ A row is there because Ámbar received something of it or because somebody spoke
 - **What somebody says of it** is its importance, who answers for it and a note, for 20,000 names at most. Each change is a row in the audit log (`entity.update`), and a file that goes in is one row (`entity.import`).
 - **As a file** (`context/inventory-file.ts`). CSV with a row of titles, in English or in Spanish. It goes in whole or not at all, and before that it says what it would change.
 
-Migration 042 took out the accounts of one session that earlier versions had noted, but for those that somebody spoke of. Going down from migration 020 drops the table with everything that was said. The rows of the audit log stay.
+Migration 042 took out the accounts of one session that earlier versions had noted, but for those that somebody spoke of and those of a host that no log of Windows came from. Going down from migration 020 drops the table with everything that was said. The rows of the audit log stay.
 
 ### 8.12 Threat indicators (S27, migration 021)
 
