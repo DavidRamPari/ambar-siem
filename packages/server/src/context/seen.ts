@@ -14,6 +14,7 @@ import {
   isSharedAccount,
   sessionAccount,
   type NormalizedEvent,
+  type SessionAccount,
   type SourceType,
 } from '@centinela/shared';
 import type { SeenName } from '../pipeline/types.js';
@@ -36,20 +37,46 @@ type Said = Pick<NormalizedEvent, 'source' | 'outcome' | 'user' | 'host' | 'fiel
 /** What Windows keeps of the name of a computer, where the name of a domain goes. */
 const COMPUTER_NAME_LENGTH = 15;
 
+/** The logs that a Windows writes. */
+const OF_WINDOWS: ReadonlySet<SourceType> = new Set(['windows_event', 'sysmon']);
+
+/** The domain that an event says its account is of, in lower case; empty when it says none. */
+function domainOf(fields: Said['fields']): string {
+  const said = fields['user.domain'];
+  return typeof said === 'string' ? said.trim().toLowerCase() : '';
+}
+
+/**
+ * The account that Windows made for one session, when it is what the event says (S82), and
+ * undefined for any other. The name is not enough: anybody can call an account of theirs
+ * `sshd_4148`, and what tells is who wrote the event and the domain of the account.
+ *
+ * - Only a Windows makes them. In the log of a Linux, of a firewall or of anything else,
+ *   `sshd_1` is an account that somebody made (after-0.4.4 review, R03).
+ * - Windows puts its own in domains whose name has a space (`VIRTUAL USERS`, `Window Manager`,
+ *   `Font Driver Host`), and those of computers and domains do not have one.
+ */
+export function sessionOf(
+  { source, fields }: Pick<Said, 'source' | 'fields'>,
+  user: string,
+): SessionAccount | undefined {
+  if (!OF_WINDOWS.has(source)) return undefined;
+  const domain = domainOf(fields);
+  return domain === '' || domain.includes(' ') ? sessionAccount(user) : undefined;
+}
+
 /**
  * Whether somebody made the account, although it is called like those of Windows (S82). Anybody
- * can call theirs `sshd_4148` or `support$`, which `net user` does not list, and the domain tells
- * them apart:
+ * can call theirs `sshd_4148` or `support$`, which `net user` does not list:
  *
- * - Windows puts those of a session in names with a space (`VIRTUAL USERS`, `Window Manager`,
- *   `Font Driver Host`), and those of computers and domains do not have one;
+ * - one that is called like those of a session is somebody's unless Windows made it (`sessionOf`);
  * - the account of a computer is of its domain, and never of the computer itself.
  */
-function isDisguised({ user, host, fields }: Said & { user: string }): boolean {
-  const said = fields['user.domain'];
-  const domain = typeof said === 'string' ? said.trim().toLowerCase() : '';
+function isDisguised(event: Said & { user: string }): boolean {
+  const { user, host, fields } = event;
+  if (sessionAccount(user) !== undefined) return sessionOf(event, user) === undefined;
+  const domain = domainOf(fields);
   if (domain === '') return false;
-  if (sessionAccount(user) !== undefined) return !domain.includes(' ');
   const [computer = ''] = host.toLowerCase().split('.');
   return user.trim().endsWith('$') && domain === computer.slice(0, COMPUTER_NAME_LENGTH);
 }
