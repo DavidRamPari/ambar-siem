@@ -29,6 +29,7 @@ import { useFormat } from '../../lib/format';
 import { ownTimeZone } from '../../lib/time-zone';
 import { TechniqueList } from '../attack/TechniqueList';
 import { useCan } from '../auth/hooks';
+import { Until } from '../cases/CaseTimeline';
 import { didText, writtenIn } from '../cases/did';
 import { casePath, personName } from '../cases/links';
 import { useCountryName } from '../entities/country-name';
@@ -435,7 +436,10 @@ function Step({
         className="flex justify-between gap-3 text-muted max-sm:justify-start"
       >
         <span className="whitespace-nowrap">{newDay ? format.date(step.at) : ''}</span>
-        <span className="font-mono">{format.timeWithSeconds(step.at)}</span>
+        <span className="flex flex-col items-end font-mono max-sm:flex-row max-sm:gap-2">
+          <span>{format.timeWithSeconds(step.at)}</span>
+          {step.kind === 'alerts' ? <Until from={step.at} until={step.until} /> : null}
+        </span>
       </time>
       <div className="min-w-0">
         {step.kind === 'alerts' ? (

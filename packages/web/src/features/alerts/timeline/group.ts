@@ -13,13 +13,11 @@ export interface TimelineGroup {
  * may differ, so a password spray (one source, many accounts) folds into one line.
  */
 function sameKind(a: NormalizedEvent, b: NormalizedEvent): boolean {
-  return (
-    a.host === b.host &&
-    a.action === b.action &&
-    a.outcome === b.outcome &&
-    (a.srcIp ?? '') === (b.srcIp ?? '')
-  );
+  return a.host === b.host && sameDeed(a, b);
 }
+
+const sameDeed = (a: NormalizedEvent, b: NormalizedEvent): boolean =>
+  a.action === b.action && a.outcome === b.outcome && (a.srcIp ?? '') === (b.srcIp ?? '');
 
 /** Runs shorter than this stay as separate rows: folding two lines hides more than it saves. */
 export const MIN_GROUP = 3;
@@ -55,6 +53,25 @@ export function groupTimeline(
           last: event.ts,
         })),
   );
+}
+
+/**
+ * What an alert has of each kind, in the order in which each kind was last seen. It adds up what
+ * comes one between another, also from several machines: the one request that was answered among
+ * many that were not is a kind of its own (S92).
+ */
+export function kindsOf(events: readonly NormalizedEvent[]): TimelineGroup[] {
+  const kinds: TimelineGroup[] = [];
+  for (const event of events) {
+    const kind = kinds.find(({ events: [first] }) => first && sameDeed(first, event));
+    if (kind) {
+      kind.events.push(event);
+      kind.last = event.ts;
+    } else {
+      kinds.push({ key: event.id, events: [event], first: event.ts, last: event.ts });
+    }
+  }
+  return kinds.toSorted((a, b) => Date.parse(a.last) - Date.parse(b.last));
 }
 
 /** What each action of the parsers is called in the page, under `timeline.what.`. */
@@ -149,6 +166,7 @@ export type WhatKey =
   | 'signInSuccess'
   | 'signInFailure'
   | 'webRequest'
+  | 'webAnswered'
   | 'webError'
   | 'other';
 
@@ -158,6 +176,9 @@ const isKnown = (action: string): action is keyof typeof WHAT => Object.hasOwn(W
 export function whatKey({ action, outcome }: Pick<NormalizedEvent, 'action' | 'outcome'>): WhatKey {
   const what = isKnown(action) ? WHAT[action] : 'other';
   if (what === 'signIn') return outcome === 'success' ? 'signInSuccess' : 'signInFailure';
-  if (what === 'web') return outcome === 'failure' ? 'webError' : 'webRequest';
+  if (what === 'web') {
+    if (outcome === 'unknown') return 'webRequest';
+    return outcome === 'failure' ? 'webError' : 'webAnswered';
+  }
   return what;
 }

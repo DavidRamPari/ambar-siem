@@ -148,7 +148,7 @@ function EventDetail({ event, narrow }: { event: NormalizedEvent; narrow: Narrow
               term: t('events.table.outcome'),
               value: (
                 <WithButtons buttons={buttons('outcome', event.outcome)}>
-                  <OutcomeLabel outcome={event.outcome} />
+                  <OutcomeLabel event={event} />
                 </WithButtons>
               ),
             },

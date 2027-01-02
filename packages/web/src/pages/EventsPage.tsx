@@ -266,7 +266,7 @@ function EventList({
     {
       id: 'outcome',
       header: t('events.table.outcome'),
-      cell: (event) => <OutcomeLabel outcome={event.outcome} />,
+      cell: (event) => <OutcomeLabel event={event} />,
       className: 'hidden @2xl:table-cell w-32',
     },
     {
@@ -349,7 +349,7 @@ function EventCard({ event }: { event: NormalizedEvent }) {
         <time dateTime={event.ts} className="font-mono text-small text-muted">
           {format.eventTime(event.ts)}
         </time>
-        <OutcomeLabel outcome={event.outcome} />
+        <OutcomeLabel event={event} />
       </span>
       <span className="flex min-w-0 items-baseline gap-2">
         <span className="truncate font-mono font-bold text-fg">{event.host}</span>

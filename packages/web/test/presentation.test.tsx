@@ -15,6 +15,7 @@ import { Mark } from '../src/components/brand/Mark';
 import { TOWER } from '../src/components/brand/mark-paths';
 import { Lockup } from '../src/components/brand/Wordmark';
 import { displayUser, primaryEntity, userDomains } from '../src/features/alerts/entities';
+import { useStory } from '../src/features/alerts/timeline/describe';
 import { groupTimeline, whatKey } from '../src/features/alerts/timeline/group';
 import { Timeline } from '../src/features/alerts/timeline/Timeline';
 import { chartYWidth, countTicks, yAxisWidth } from '../src/features/overview/axis';
@@ -123,6 +124,86 @@ describe('timeline folding', () => {
     expect(whatKey({ action: 'something_new', outcome: 'unknown' })).toBe('other');
   });
 
+  // Whoever reads only the first line of an alert has to know what worked (S92).
+  describe('the first line of an alert', () => {
+    function Story(props: {
+      alert: Pick<Alert, 'count' | 'ruleType'>;
+      events: readonly NormalizedEvent[];
+    }) {
+      return <p role="note">{useStory()(props.alert, props.events).join('. ')}</p>;
+    }
+    const told = (
+      events: readonly NormalizedEvent[],
+      alert: Partial<Pick<Alert, 'count' | 'ruleType'>> = {},
+      language: 'en' | 'es' = 'en',
+    ): string | null => {
+      const { unmount } = render(
+        <I18nextProvider i18n={createI18n(language)}>
+          <Story alert={{ count: events.length, ruleType: 'sigma', ...alert }} events={events} />
+        </I18nextProvider>,
+      );
+      const { textContent } = screen.getByRole('note');
+      unmount();
+      return textContent;
+    };
+    const visit = (outcome: NormalizedEvent['outcome']) =>
+      event({ action: 'http_request', category: 'web', outcome, user: undefined });
+
+    it('says the one request that was answered among the ones that were not', () => {
+      const [refused, answered] = [visit('failure'), visit('success')];
+      expect(told([refused, answered, visit('failure'), visit('failure')])).toBe(
+        'Web request that the server answered without an error from 203.0.113.77. ' +
+          '3 web requests answered with errors from 203.0.113.77',
+      );
+      expect(told([refused, answered, visit('failure')], {}, 'es')).toContain(
+        'Solicitud web que el servidor respondió sin error',
+      );
+    });
+
+    it('adds up what comes one between another, and what comes from several machines', () => {
+      const tries = Array.from({ length: 8 }, (_, n) =>
+        event({ host: n % 2 ? 'web-01' : 'web-02' }),
+      );
+      expect(told([...tries, event({ outcome: 'success' })])).toBe(
+        '8 failed sign-ins from 203.0.113.77 as deploy. ' +
+          'Successful sign-in from 203.0.113.77 as deploy',
+      );
+    });
+
+    it('does not give for the total what was enough for a rule that counts', () => {
+      const tries = Array.from({ length: 10 }, () => event({}));
+      expect(told(tries, { ruleType: 'correlation', count: 1 })).toBe(
+        'At least 10 failed sign-ins from 203.0.113.77 as deploy',
+      );
+      expect(
+        told(
+          [...tries, event({ outcome: 'success' })],
+          { ruleType: 'correlation', count: 1 },
+          'es',
+        ),
+      ).toBe(
+        'Al menos 10 inicios de sesión fallidos desde 203.0.113.77 con la cuenta deploy. ' +
+          'Inicio de sesión correcto desde 203.0.113.77 con la cuenta deploy',
+      );
+      // An alert of one event each counts all of them, and keeps the last hundred.
+      expect(told(tries, { count: 250 })).toBe('250 failed sign-ins from 203.0.113.77 as deploy');
+    });
+
+    it('names the program of a line that has no kind', () => {
+      const line = event({
+        action: 'other',
+        category: 'other',
+        outcome: 'unknown',
+        srcIp: undefined,
+        user: undefined,
+        fields: { 'process.name': 'kernel' },
+      });
+      expect(told([line, line])).toBe('2 messages of kernel');
+      expect(told([line], {}, 'es')).toBe('Mensaje de kernel');
+      expect(told([line, { ...line, fields: {} }])).toBe('2 events (other)');
+    });
+  });
+
   it('renders a folded group as one sentence that expands to every line', async () => {
     const user = userEvent.setup();
     const failures = Array.from({ length: 12 }, () => event({}));
@@ -208,7 +289,7 @@ describe('timeline folding', () => {
         </MemoryRouter>
       </I18nextProvider>,
     );
-    const from = 'desde 203.0.113.77 como admin';
+    const from = 'desde 203.0.113.77 con la cuenta admin';
     for (const what of [
       'respaldo agregado a system.admin en el firewall',
       'soporte cambiado en system.admin del firewall',
@@ -218,7 +299,7 @@ describe('timeline folding', () => {
       expect(screen.getByText(`${what} ${from}`)).toBeInTheDocument();
     }
     expect(
-      screen.getAllByText('Conexión de VPN abierta desde 203.0.113.77 como ana.torres'),
+      screen.getAllByText('Conexión de VPN abierta desde 203.0.113.77 con la cuenta ana.torres'),
     ).toHaveLength(3);
   });
 });
@@ -235,7 +316,7 @@ describe('a MikroTik', () => {
     for (const [language, change, sign] of [
       [
         'es',
-        'Cambio en el router («user soporte added») desde 203.0.113.77 como ana.torres',
+        'Cambio en el router («user soporte added») desde 203.0.113.77 con la cuenta ana.torres',
         /^El router encontró en sí mismo señales de un ataque/,
       ],
       [

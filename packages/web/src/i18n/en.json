@@ -1013,7 +1013,12 @@
   "outcomes": {
     "success": "Success",
     "failure": "Failure",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "web": {
+      "success": "Answered",
+      "failure": "With an error",
+      "unknown": "Unknown"
+    }
   },
   "categories": {
     "authentication": "Authentication",
@@ -1549,6 +1554,7 @@
       "added": "It is in case {{number}} now"
     },
     "timeline": {
+      "until": "to {{time}}",
       "title": "What happened and what was done",
       "more_one": "Show {{count}} more alert",
       "more_other": "Show {{count}} more alerts",
@@ -3497,6 +3503,9 @@
     "addAction": "Add a connector"
   },
   "timeline": {
+    "atLeast": "At least {{what}}",
+    "messagesOf_one": "Message of {{program}}",
+    "messagesOf_other": "{{count}} messages of {{program}}",
     "fromIp": "from {{ip}}",
     "forUser": "as {{user}}",
     "between": "between {{from}} and {{to}}",
@@ -3559,6 +3568,8 @@
       "suFailure_other": "{{count}} failed su attempts",
       "webRequest_one": "Web request",
       "webRequest_other": "{{count}} web requests",
+      "webAnswered_one": "Web request that the server answered without an error",
+      "webAnswered_other": "{{count}} web requests that the server answered without an error",
       "webError_one": "Web request answered with an error",
       "webError_other": "{{count}} web requests answered with errors",
       "webMalformed_one": "Malformed web request",

@@ -1013,7 +1013,12 @@
   "outcomes": {
     "success": "Éxito",
     "failure": "Fallo",
-    "unknown": "Desconocido"
+    "unknown": "Desconocido",
+    "web": {
+      "success": "Respondida",
+      "failure": "Con error",
+      "unknown": "Desconocido"
+    }
   },
   "categories": {
     "authentication": "Autenticación",
@@ -1550,6 +1555,7 @@
     },
     "timeline": {
       "title": "Qué pasó y qué se hizo",
+      "until": "a {{time}}",
       "more_one": "Mostrar {{count}} alerta más",
       "more_other": "Mostrar {{count}} alertas más",
       "remove": "Sacar «{{title}}» del caso",
@@ -3497,8 +3503,11 @@
     "addAction": "Agregar un conector"
   },
   "timeline": {
+    "atLeast": "Al menos {{what}}",
+    "messagesOf_one": "Mensaje de {{program}}",
+    "messagesOf_other": "{{count}} mensajes de {{program}}",
     "fromIp": "desde {{ip}}",
-    "forUser": "como {{user}}",
+    "forUser": "con la cuenta {{user}}",
     "between": "entre {{from}} y {{to}}",
     "show_one": "Mostrar el evento",
     "show_other": "Mostrar los {{count}} eventos",
@@ -3559,6 +3568,8 @@
       "suFailure_other": "{{count}} intentos de su fallidos",
       "webRequest_one": "Solicitud web",
       "webRequest_other": "{{count}} solicitudes web",
+      "webAnswered_one": "Solicitud web que el servidor respondió sin error",
+      "webAnswered_other": "{{count}} solicitudes web que el servidor respondió sin error",
       "webError_one": "Solicitud web respondida con error",
       "webError_other": "{{count}} solicitudes web respondidas con error",
       "webMalformed_one": "Solicitud web malformada",

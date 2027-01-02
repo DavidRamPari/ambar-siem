@@ -8,6 +8,8 @@ export type ReportStep =
   | {
       kind: 'alerts';
       at: string;
+      /** When the last of them was last seen: who got in after many tries did it then (S92). */
+      until: string;
       ruleId: string;
       title: string;
       /** The highest of them. */
@@ -31,7 +33,7 @@ export function reportSteps(
     if (step.kind === 'entry') return [{ kind: 'entry', at: step.entry.at, entry: step.entry }];
     const byRule = new Map<string, Extract<ReportStep, { kind: 'alerts' }>>();
     for (const alert of step.alerts) {
-      const { ruleId, level, firstSeen, host } = alert;
+      const { ruleId, level, firstSeen, lastSeen, host } = alert;
       const found = byRule.get(ruleId);
       if (found === undefined) {
         const hosts = host === null ? [] : [host];
@@ -39,6 +41,7 @@ export function reportSteps(
         byRule.set(ruleId, {
           kind: 'alerts',
           at: firstSeen,
+          until: lastSeen,
           ruleId,
           title,
           level,
@@ -48,6 +51,7 @@ export function reportSteps(
         continue;
       }
       found.count += 1;
+      if (Date.parse(lastSeen) > Date.parse(found.until)) found.until = lastSeen;
       if (levelWeight(level) > levelWeight(found.level)) found.level = level;
       if (host !== null && !found.hosts.includes(host)) found.hosts.push(host);
     }

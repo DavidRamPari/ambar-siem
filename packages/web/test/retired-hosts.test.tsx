@@ -94,6 +94,25 @@ describe('retiring a host', () => {
     expect(within(again).queryByRole('button', { name: 'Retire web-01' })).not.toBeInTheDocument();
   });
 
+  // Whoever tried Ámbar had one host, and was left without the steps (S92).
+  it('goes on saying what to take out of it when no other host is left', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/hosts', () =>
+        HttpResponse.json({ items: mockHosts().filter(({ name }) => name === 'web-01') }),
+      ),
+    );
+    renderApp({ path: '/hosts', language: 'en' });
+    const drawer = await retire(user, 'web-01');
+    expect(await screen.findByText('No hosts yet')).toBeInTheDocument();
+    expect(
+      within(drawer).getByRole('region', { name: 'What to take out of web-01' }),
+    ).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('No hosts yet')).toBeInTheDocument();
+  });
+
   it('leaves the keyboard in the page, and not at its top, when its row is gone (review)', async () => {
     const user = userEvent.setup();
     renderApp({ path: '/hosts', language: 'en' });

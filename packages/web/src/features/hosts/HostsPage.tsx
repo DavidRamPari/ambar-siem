@@ -167,27 +167,28 @@ export default function HostsPage() {
           {all.length === 0 ? null : (
             <HostCounts hosts={all} only={only} onOnly={(state) => update({ state })} />
           )}
-          {shown.length === 0 && only === undefined ? (
-            <div className="rounded-panel border border-line bg-raised px-4 py-4">
-              <EmptyState
-                compact
-                icon={Server}
-                title={t('hosts.empty')}
-                description={t('hosts.emptyHint')}
+          <FindInList key={only} rows={shown} textOf={textOf} label={t('hosts.find')}>
+            {(found) => (
+              <HostsTable
+                hosts={found}
+                none={
+                  shown.length === 0 && only === undefined ? (
+                    <div className="rounded-panel border border-line bg-raised px-4 py-4">
+                      <EmptyState
+                        compact
+                        icon={Server}
+                        title={t('hosts.empty')}
+                        description={t('hosts.emptyHint')}
+                      />
+                    </div>
+                  ) : undefined
+                }
+                opened={opened}
+                onClosed={() => update({ host: undefined })}
+                onAgain={admin ? setAgain : undefined}
               />
-            </div>
-          ) : (
-            <FindInList key={only} rows={shown} textOf={textOf} label={t('hosts.find')}>
-              {(found) => (
-                <HostsTable
-                  hosts={found}
-                  opened={opened}
-                  onClosed={() => update({ host: undefined })}
-                  onAgain={admin ? setAgain : undefined}
-                />
-              )}
-            </FindInList>
-          )}
+            )}
+          </FindInList>
         </>
       )}
       {adding || again !== undefined ? (

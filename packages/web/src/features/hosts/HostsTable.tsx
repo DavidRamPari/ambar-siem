@@ -83,11 +83,17 @@ function HostDot({ status }: { status: HostStatus }) {
 
 export function HostsTable({
   hosts,
+  none,
   opened,
   onClosed,
   onAgain,
 }: {
   hosts: HostSummary[] | undefined;
+  /**
+   * What there is instead of the table when no host is left. The panel of the last one stays: it
+   * says what to take out of the machine, and it went away with the table (S92).
+   */
+  none?: ReactNode;
   /** The one that whoever came here wants to see (S59), and how to say that they closed it. */
   opened?: string | undefined;
   onClosed?: (() => void) | undefined;
@@ -290,29 +296,33 @@ export function HostsTable({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* A raised panel on a desktop; the sticky headers take its fill. */}
-      <div
-        className={clsx(
-          !phone && 'rounded-panel border border-line bg-raised pt-1 [&_th]:bg-raised',
-          '[&_tr:last-child>td]:border-b-0',
-        )}
-      >
-        {hosts === undefined ? (
-          <TableSkeleton label={t('hosts.loading')} columns={own} rows={6} />
-        ) : (
-          <DataTable
-            caption={t('hosts.table')}
-            columns={own}
-            rows={hosts}
-            getRowId={(host) => host.name}
-            rowLabel={(host) => `${host.name}, ${t(`hosts.status.${host.status}`)}`}
-            onOpen={setEditing}
-            renderCard={(host) => <HostCard host={host} lastSignal={lastSignal(host)} />}
-          />
-        )}
-      </div>
-      {/* The cards of a phone leave these two columns to the drawer, which explains them. */}
-      {phone ? null : <ColumnHints />}
+      {none ?? (
+        <>
+          {/* A raised panel on a desktop; the sticky headers take its fill. */}
+          <div
+            className={clsx(
+              !phone && 'rounded-panel border border-line bg-raised pt-1 [&_th]:bg-raised',
+              '[&_tr:last-child>td]:border-b-0',
+            )}
+          >
+            {hosts === undefined ? (
+              <TableSkeleton label={t('hosts.loading')} columns={own} rows={6} />
+            ) : (
+              <DataTable
+                caption={t('hosts.table')}
+                columns={own}
+                rows={hosts}
+                getRowId={(host) => host.name}
+                rowLabel={(host) => `${host.name}, ${t(`hosts.status.${host.status}`)}`}
+                onOpen={setEditing}
+                renderCard={(host) => <HostCard host={host} lastSignal={lastSignal(host)} />}
+              />
+            )}
+          </div>
+          {/* The cards of a phone leave these two columns to the drawer, which explains them. */}
+          {phone ? null : <ColumnHints />}
+        </>
+      )}
       {editing ? (
         <HostDrawer
           host={editing}

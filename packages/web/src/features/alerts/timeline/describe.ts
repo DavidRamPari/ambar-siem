@@ -7,7 +7,7 @@ import type { Alert, NormalizedEvent } from '@centinela/shared';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { displayUser } from '../entities';
-import { groupTimeline, whatKey } from './group';
+import { kindsOf, whatKey } from './group';
 
 /** Longer than any name that a person gave. */
 const MAX_NAME = 80;
@@ -80,12 +80,28 @@ function said(t: TFunction, event: NormalizedEvent): string | undefined {
   }
 }
 
+/** By its kind; what has none is a line that some program wrote, and its name is what there is. */
+function whatOf(
+  t: TFunction,
+  events: readonly NormalizedEvent[],
+  first: NormalizedEvent,
+  count: number,
+): string {
+  const key = whatKey(first);
+  const program = named(first, 'process.name');
+  if (key === 'other' && program !== undefined) {
+    const same = events.every((event) => named(event, 'process.name') === program);
+    if (same) return t('timeline.messagesOf', { count, program });
+  }
+  return t(`timeline.what.${key}`, { count, action: first.action });
+}
+
 /** One event, or some that read the same; `count` when there were more than the ones here. */
 function describe(t: TFunction, events: readonly NormalizedEvent[], count: number): string {
   const first = events[0];
   if (!first) return '';
   const own = count === 1 ? said(t, first) : undefined;
-  const what = own ?? t(`timeline.what.${whatKey(first)}`, { count, action: first.action });
+  const what = own ?? whatOf(t, events, first, count);
   const users = [...new Set(events.map(displayUser).filter((user) => user !== undefined))];
   const user =
     users.length === 1
@@ -106,25 +122,37 @@ export function useDescribe() {
 }
 
 /**
- * An alert in a line or two, from its events: what there was most of, and what came last. A guess
- * that worked after forty that did not is both.
+ * An alert in a few lines, from its events: what there was most of, what came last, and what went
+ * well among what did not. A guess that worked after forty that did not is the last two; the one
+ * address that the web server answered among the ones that it refused is only the last, and it is
+ * what whoever reads only this has to know (S92).
  */
 export function useStory() {
   const { t } = useTranslation();
-  return ({ count }: Pick<Alert, 'count'>, events: readonly NormalizedEvent[]): string[] => {
-    const groups = groupTimeline(events, 2);
-    const last = groups.at(-1);
+  return (
+    { count, ruleType }: Pick<Alert, 'count' | 'ruleType'>,
+    events: readonly NormalizedEvent[],
+  ): string[] => {
+    const kinds = kindsOf(events);
+    const last = kinds.at(-1);
     if (last === undefined) return [];
-    // An alert keeps a hundred of its events and counts all of them.
-    if (groups.length === 1) {
-      return [
-        describe(t, last.events, last.events.length > 1 ? Math.max(count, last.events.length) : 1),
-      ];
-    }
-    const most = groups.reduce((a, b) => (b.events.length > a.events.length ? b : a));
-    const lines = [...new Set([most, last])].map(({ events: some }) =>
-      describe(t, some, some.length),
+    const most = kinds.reduce((a, b) => (b.events.length > a.events.length ? b : a));
+    const failed = most.events[0]?.outcome === 'failure';
+    const told = kinds.filter(
+      (kind) => kind === most || kind === last || (failed && kind.events[0]?.outcome === 'success'),
     );
+    // A rule that counts alerts with the events that are enough for it, and whatever comes after
+    // those is not in the alert. And an alert keeps a hundred of its events.
+    const partly = ruleType === 'correlation' || events.length < count;
+    const lines = told.map((kind) => {
+      const { events: some } = kind;
+      if (some.length === 1) return describe(t, some, 1);
+      // With one kind alone, the alert counted all of it.
+      const many = kinds.length === 1 ? Math.max(count, some.length) : some.length;
+      const what = describe(t, some, many);
+      const all = !partly || (kinds.length === 1 && ruleType !== 'correlation');
+      return all || kind !== most ? what : t('timeline.atLeast', { what });
+    });
     return [...new Set(lines)];
   };
 }

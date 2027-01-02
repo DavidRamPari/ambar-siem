@@ -60,7 +60,7 @@ export function CaseTimeline({
         switch (row.kind) {
           case 'alert':
             return (
-              <Row key={row.alert.id} at={row.at} newDay={newDay}>
+              <Row key={row.alert.id} at={row.at} until={row.alert.lastSeen} newDay={newDay}>
                 <AlertStep alert={row.alert} usual={usual} onRemove={onRemove} />
               </Row>
             );
@@ -89,7 +89,34 @@ export function CaseTimeline({
   );
 }
 
-function Row({ at, newDay, children }: { at: string; newDay: boolean; children: ReactNode }) {
+/**
+ * When the last of it was, for what took a while. "Somebody got in after many wrong passwords"
+ * beside the time of the first password alone read as the time at which they got in (S92).
+ */
+export function Until({ from, until }: { from: string; until: string }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const sameDay = format.date(from) === format.date(until);
+  const time = format.timeWithSeconds(until);
+  if (sameDay && time === format.timeWithSeconds(from)) return null;
+  return (
+    <span className="whitespace-nowrap">
+      {t('cases.timeline.until', { time: sameDay ? time : format.dateTime(until) })}
+    </span>
+  );
+}
+
+function Row({
+  at,
+  until,
+  newDay,
+  children,
+}: {
+  at: string;
+  until?: string;
+  newDay: boolean;
+  children: ReactNode;
+}) {
   const format = useFormat();
   return (
     <li className="grid grid-cols-1 gap-x-4 gap-y-1 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0 sm:grid-cols-[7.5rem_minmax(0,1fr)]">
@@ -99,6 +126,7 @@ function Row({ at, newDay, children }: { at: string; newDay: boolean; children: 
         className="flex flex-wrap gap-x-2.5 pt-px font-mono text-small text-muted sm:flex-col sm:flex-nowrap"
       >
         <span>{format.timeWithSeconds(at)}</span>
+        {until === undefined ? null : <Until from={at} until={until} />}
         {newDay ? <span className="whitespace-nowrap">{format.date(at)}</span> : null}
       </time>
       <div className="min-w-0">{children}</div>
