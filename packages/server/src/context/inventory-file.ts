@@ -184,8 +184,11 @@ export function readInventory(text: string): InventoryFile {
     else if (kind === undefined) wrong('kind', cellOf(at.kind));
     else if (name === undefined) wrong('address', written);
     else if (name.length > MAX_ENTITY_NAME_LENGTH) wrong('long', name);
-    else if (kind === 'user' && isSharedAccount(name)) wrong('shared', name);
-    else if (at.importance !== -1 && chosen === undefined) {
+    else if (kind === 'user' && isSharedAccount(name)) {
+      // The inventory has some that are called like those (S82, S91), and the file that it gives
+      // has their rows. One that says nothing of its account asks for nothing, and goes by.
+      if (chosen !== 'normal' || owner !== '' || note !== '') wrong('shared', name);
+    } else if (at.importance !== -1 && chosen === undefined) {
       wrong('importance', cellOf(at.importance));
     } else if (owner.length > MAX_ENTITY_OWNER_LENGTH) wrong('long', owner);
     else if (note.length > MAX_ENTITY_NOTE_LENGTH) wrong('long', note);
