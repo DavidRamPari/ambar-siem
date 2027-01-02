@@ -1340,7 +1340,11 @@
       "empty": "No hay eventos vinculados a esta alerta.",
       "open": "Abrir evento",
       "count_one": "{{count}} evento",
-      "count_other": "{{count}} eventos, del más antiguo al más reciente"
+      "count_other": "{{count}} eventos, del más antiguo al más reciente",
+      "firstOf": "los primeros {{shown}} de {{total}}, del más antiguo al más reciente",
+      "notAll": "Son los eventos de sus primeras {{shown}} coincidencias, y coincidió {{total}} veces. La alerta no guarda los demás: están entre los eventos de ese rato, mientras se conserven.",
+      "full": "Una alerta guarda como mucho {{value}} eventos, y esta ya los tiene: puede haber más entre los eventos de ese rato, mientras se conserven.",
+      "searchRest": "Buscarlos"
     },
     "why": {
       "title": "Por qué se disparó",

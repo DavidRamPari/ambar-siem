@@ -581,6 +581,79 @@ describe('alert detail', () => {
     expect(screen.getByRole('heading', { name: 'Playbook' })).toBeInTheDocument();
   });
 
+  // An alert holds the events of its first hundred matches, and whoever attacks chooses the order:
+  // a hundred requests that got nothing, and then the one that did. The page gave the hundred as
+  // "the events that triggered it" (whole-version review).
+  it('says when it matched more times than the events that it holds, and where the rest are', async () => {
+    const alert = alertByTitle('SQL Injection Strings In URI');
+    const held = mockDb().alertEvents.get(alert.id)?.length ?? 0;
+    expect(alert.count).toBe(held);
+    const { unmount } = renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+    const whole = (
+      await screen.findByRole('heading', { name: 'Events that triggered it' })
+    ).closest('section') as HTMLElement;
+    expect(whole).toHaveTextContent(`${held} events, oldest first`);
+    expect(within(whole).queryByRole('link', { name: 'Search them' })).toBeNull();
+    unmount();
+
+    alert.count = held + 41;
+    renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+    const timeline = (
+      await screen.findByRole('heading', { name: 'Events that triggered it' })
+    ).closest('section') as HTMLElement;
+    expect(timeline).toHaveTextContent(`the first ${held} of ${held + 41}, oldest first`);
+    const note = within(timeline).getByText(/^These are the events of its first/);
+    expect(note).toHaveTextContent(
+      `These are the events of its first ${held} matches, and it matched ${held + 41} times. The alert does not hold the others: they are among the events of that time, for as long as those are kept.`,
+    );
+    const rest = new URL(
+      within(note).getByRole('link', { name: 'Search them' }).getAttribute('href') ?? '',
+      'https://ambar.test',
+    );
+    expect(rest.pathname).toBe('/events');
+    expect(rest.searchParams.get('host')).toBe(alert.host);
+    expect(rest.searchParams.get('from')).toBe(alert.firstSeen);
+    expect(Date.parse(rest.searchParams.get('to') ?? '')).toBeGreaterThan(
+      Date.parse(alert.lastSeen),
+    );
+    expect(await violations()).toEqual([]);
+  });
+
+  // A correlation counts the times that it was met, not its events: it says so when it is full.
+  it('says that a correlation with all the events that an alert holds can have more', async () => {
+    const alert = alertByTitle('SSH password spraying from a single source');
+    expect(alert.ruleType).toBe('correlation');
+    const db = mockDb();
+    const own = db.alertEvents.get(alert.id) ?? [];
+    const [first] = own.flatMap((id) => db.events.find((event) => event.id === id) ?? []);
+    if (first === undefined || own.length >= 100) throw new Error('the fixture changed');
+    const { unmount } = renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
+    const some = (
+      await screen.findByRole('heading', { name: 'Eventos que la dispararon' })
+    ).closest('section') as HTMLElement;
+    expect(within(some).queryByRole('link', { name: 'Buscarlos' })).toBeNull();
+    unmount();
+
+    const more = Array.from({ length: 100 - own.length }, (_, i) => ({
+      ...first,
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+    }));
+    db.events.push(...more);
+    db.alertEvents.set(alert.id, [...own, ...more.map(({ id }) => id)]);
+    renderApp({ path: `/alerts/${alert.id}`, language: 'es' });
+    const timeline = (
+      await screen.findByRole('heading', { name: 'Eventos que la dispararon' })
+    ).closest('section') as HTMLElement;
+    const note = within(timeline).getByText(/^Una alerta guarda como mucho 100 eventos/);
+    expect(note).toHaveTextContent(
+      'Una alerta guarda como mucho 100 eventos, y esta ya los tiene: puede haber más entre los eventos de ese rato, mientras se conserven.',
+    );
+    expect(within(note).getByRole('link', { name: 'Buscarlos' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/events\?host=/),
+    );
+  });
+
   it('opens an event over the alert, which is there when it closes (S54)', async () => {
     const user = userEvent.setup();
     const alert = alertByTitle('SQL Injection Strings In URI');
