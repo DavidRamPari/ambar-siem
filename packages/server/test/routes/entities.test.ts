@@ -275,6 +275,23 @@ describe('entities API', () => {
       expect(await upload(res.text, false)).toMatchObject({ added: 0, changed: 0, same: 3 });
     });
 
+    // An account that somebody made on a Linux and called like those of a computer is in the
+    // inventory (S91), and so is its row in the file. Nothing can be said of it yet, and the
+    // file that Ámbar had just given was refused whole for that row (whole-version review).
+    it('comes back with an account that is called like those of every machine', async () => {
+      await ingest(login('ana', '10.0.0.8'), login('support$', '10.0.0.9'));
+      await upload(CSV, true);
+      const { text } = await request(app).get('/api/inventory').expect(200);
+      expect(text).toContain('user,support$,');
+      expect(await upload(text, true)).toMatchObject({ wrong: 0, problems: [], applied: true });
+      // Saying something of it is still refused, in the file as in its page.
+      const said = text.replace('user,support$,normal,', 'user,support$,high,');
+      expect(await upload(said, true)).toMatchObject({
+        problems: [{ code: 'shared', value: 'support$' }],
+        applied: false,
+      });
+    });
+
     it('can be long, and not longer than its limit', async () => {
       const rows = Array.from({ length: 20_001 }, (_, i) => `pc-${i},high,${'n'.repeat(60)}`);
       const many = (count: number) => `host,importance,note\n${rows.slice(0, count).join('\n')}\n`;

@@ -164,4 +164,34 @@ describe('inventoryFile', () => {
       })),
     );
   });
+
+  // The inventory has accounts that are called like those of every machine: one that somebody
+  // made on a Linux and called `support$` (S91), or `sshd_1` (after-0.4.4 review, R03). Nothing
+  // can be said of them yet, and their row stopped the whole file that the inventory itself gave.
+  it('is taken back when the inventory has an account called like those of every machine', () => {
+    const seen = { knownSince: new Date(0), lastSeen: new Date(0) };
+    const entries = [
+      entry({ owner: 'Ana' }),
+      entry({ kind: 'user', name: 'support$', ...seen }),
+      entry({ kind: 'user', name: 'sshd_1', ...seen }),
+      entry({ kind: 'user', name: 'ana', note: 'the owner of the shop', ...seen }),
+    ];
+    const { rows, problems } = readInventory(inventoryFile(entries));
+    expect(problems).toEqual([]);
+    // What the file says of the others goes in, and of those two it says nothing.
+    expect(rows.map(({ kind, name }) => `${kind} ${name}`)).toEqual(['host web-01', 'user ana']);
+  });
+
+  it('still refuses what somebody says of an account of every machine', () => {
+    const said = ['user,support$,high,,', 'user,sshd_1,,Ana,', 'user,root,,,of everybody'];
+    for (const row of said) {
+      const { rows, problems } = readInventory(`kind,name,importance,owner,note\n${row}\n`);
+      expect(rows).toEqual([]);
+      expect(problems).toMatchObject([{ line: 2, code: 'shared' }]);
+    }
+    // A wrong importance is something said too.
+    expect(readInventory('user,importance\nroot,urgent\n').problems).toMatchObject([
+      { code: 'shared' },
+    ]);
+  });
 });

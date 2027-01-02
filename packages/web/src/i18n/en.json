@@ -1345,7 +1345,11 @@
       "empty": "No events are linked to this alert.",
       "open": "Open event",
       "count_one": "{{count}} event",
-      "count_other": "{{count}} events, oldest first"
+      "count_other": "{{count}} events, oldest first",
+      "firstOf": "the first {{shown}} of {{total}}, oldest first",
+      "notAll": "These are the events of its first {{shown}} matches, and it matched {{total}} times. The alert does not hold the others: they are among the events of that time, for as long as those are kept.",
+      "full": "An alert holds {{value}} events at most, and this one has them: there can be more among the events of that time, for as long as those are kept.",
+      "searchRest": "Search them"
     },
     "why": {
       "title": "Why it was triggered",

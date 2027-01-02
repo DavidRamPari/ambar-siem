@@ -1,5 +1,6 @@
 import {
   foundApart,
+  MAX_ALERT_EVENTS,
   MAX_ALERT_NAMES,
   type Alert,
   type AlertDetailResponse,
@@ -172,6 +173,12 @@ function AlertView({
   const phone = usePhone();
   const { alert, rule, monitor, events, why, about, countries, threats, inCase } = data;
   const system = alert.ruleType === 'system';
+  const format = useFormat();
+  // A rule counts each of its matches and holds the events of the first ones. A correlation
+  // counts the times that it was met, which says nothing of its events: what tells that it can
+  // have left some out is that it is full.
+  const unheld = alert.ruleType === 'sigma' ? Math.max(0, alert.count - events.length) : 0;
+  const full = alert.ruleType === 'correlation' && events.length >= MAX_ALERT_EVENTS;
   const triage = useTriage(alert);
   const can = useCan('analyst');
   // Who says that it is an attack is offered what an attack needs, and not a way to stop
@@ -213,12 +220,35 @@ function AlertView({
               ? 'alertDetail.timeline.beforeSilence'
               : 'alertDetail.timeline.title',
           )}
-          aside={system ? undefined : t('alertDetail.timeline.count', { count: events.length })}
+          aside={
+            system
+              ? undefined
+              : unheld > 0
+                ? t('alertDetail.timeline.firstOf', {
+                    shown: format.number(events.length),
+                    total: format.number(alert.count),
+                  })
+                : t('alertDetail.timeline.count', { count: events.length })
+          }
         >
           {system ? (
             <p className="text-muted">{t('alertDetail.monitor.noEvents')}</p>
           ) : (
-            <Timeline events={events} />
+            <>
+              {unheld > 0 ? (
+                <TheRest alert={alert}>
+                  {t('alertDetail.timeline.notAll', {
+                    shown: format.number(events.length),
+                    total: format.number(alert.count),
+                  })}
+                </TheRest>
+              ) : full ? (
+                <TheRest alert={alert}>
+                  {t('alertDetail.timeline.full', { value: format.number(MAX_ALERT_EVENTS) })}
+                </TheRest>
+              ) : null}
+              <Timeline events={events} />
+            </>
           )}
         </Panel>
         <div className={BESIDE}>
@@ -316,6 +346,40 @@ function Fact({
       </dt>
       <dd className="min-w-0 break-words text-fg">{children}</dd>
     </div>
+  );
+}
+
+/**
+ * The events of that host in the time of the alert, and of its address when it names one alone:
+ * the ones that it does not hold are among them.
+ */
+function restOf({ host, firstSeen, lastSeen, entities }: Alert): string {
+  const [ip] = entities.ips;
+  const params = new URLSearchParams({
+    ...(host !== null && { host }),
+    ...(ip !== undefined && entities.ips.length === 1 && { ip }),
+    from: firstSeen,
+    // A second more: the alert says when its last event was in milliseconds, and the events are
+    // kept with their microseconds.
+    to: new Date(Date.parse(lastSeen) + 1000).toISOString(),
+  });
+  return `/events?${params.toString()}`;
+}
+
+/**
+ * An alert holds a hundred events: those of its first matches, and whoever is watched chooses
+ * the order, with the ones that got nothing first. So the page says that there are more, and
+ * where (whole-version review).
+ */
+function TheRest({ alert, children }: { alert: Alert; children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <p className="mb-3 max-w-prose text-small text-muted">
+      {children}{' '}
+      <Link to={restOf(alert)} className={LINK}>
+        {t('alertDetail.timeline.searchRest')}
+      </Link>
+    </p>
   );
 }
 
