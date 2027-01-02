@@ -26,7 +26,9 @@ const WORDS = {
     description: 'What it looks for and why it matters',
     tags: 'The techniques of ATT&CK, if you know them: attack.t1059.001',
     logsource: 'The logs it looks at',
-    detection: 'What the event has to say: everything in a selection, at the same time',
+    detection: 'What the event has to say: everything in a selection, at the same time.',
+    less: 'Take out what does not matter: with all of it, only an event like this one matches.',
+    parts: 'The beginning or a part: field|startswith, field|contains. One or another: a list.',
     falsepositives: 'When it can be something normal',
     copy: 'copy',
   },
@@ -35,7 +37,9 @@ const WORDS = {
     description: 'Qué busca y por qué importa',
     tags: 'Las técnicas de ATT&CK, si las sabes: attack.t1059.001',
     logsource: 'Los logs que mira',
-    detection: 'Qué tiene que decir el evento: todo lo de una selección, a la vez',
+    detection: 'Qué tiene que decir el evento: todo lo de una selección, a la vez.',
+    less: 'Quita lo que no importe: con todo, solo coincide un evento como este.',
+    parts: 'El comienzo o una parte: campo|startswith, campo|contains. Uno u otro: una lista.',
     falsepositives: 'Cuándo puede ser algo normal',
     copy: 'copia',
   },
@@ -59,6 +63,22 @@ const COMMANDS: ReadonlySet<string> = new Set([
   'commandline',
   'parentcommandline',
   'scriptblocktext',
+]);
+/** The ones that have the account, which is half of what most rules of one's own are about. */
+const ACCOUNTS: ReadonlySet<string> = new Set([
+  'user.name',
+  'user',
+  'targetusername',
+  'subjectusername',
+  'userid',
+]);
+/** How it ended, and not what was done: the same visit is another day a 200 and not a 404. */
+const ANSWERS: ReadonlySet<string> = new Set([
+  'sc-status',
+  'cs-method',
+  'sc-bytes',
+  'http.response.status_code',
+  'http.request.method',
 ]);
 /** What only says which event it is, or which machine. */
 const SAYS_NOTHING: ReadonlySet<string> = new Set(['', '-', 'n/a', 'null']);
@@ -109,10 +129,22 @@ function itemsFor(event: NormalizedEvent, logsource: LogSource, ruleSet: RuleSet
   const byName = new Map(
     Object.entries(event.fields).map(([key, value]) => [asciiLower(key), value]),
   );
-  const known = fieldsFor(ruleSet, logsource).flatMap((field) => {
-    const value = byName.get(asciiLower(field));
-    return isSaid(value) ? [itemFor(field, value)] : [];
+  const said = fieldsFor(ruleSet, logsource).flatMap((field) => {
+    const name = asciiLower(field);
+    const value = byName.get(name);
+    return isSaid(value) ? [{ name, value, item: itemFor(field, value) }] : [];
   });
+  // Who did it goes first. And a rule that asks for the answer too does not see the visit of the
+  // day that the address is there (S92).
+  const who = [...byName.keys()].find(
+    (name) => ACCOUNTS.has(name) && byName.get(name) === event.user,
+  );
+  const field = Object.keys(event.fields).find((key) => asciiLower(key) === who);
+  const account = field === undefined ? [] : [itemFor(field, event.user ?? '')];
+  const rest = said.filter(({ name }) => name !== who);
+  const deeds = rest.filter(({ name }) => !ANSWERS.has(name));
+  const more = deeds.length > 0 || account.length > 0 ? deeds : rest;
+  const known = [...account, ...more.map(({ item }) => item)];
   if (known.length > 0) return known.slice(0, MAX_FIELDS);
   return Object.entries(event.fields)
     .flatMap(([field, value]) => (isSaid(value) ? [itemFor(field, value)] : []))
@@ -147,7 +179,7 @@ function compose(
     `${COMMENT}${words.logsource}`,
     ...from,
     'detection:',
-    `${COMMENT}${words.detection}`,
+    ...[words.detection, words.less, words.parts].map((hint) => `${COMMENT}${hint}`),
     '    selection:',
     ...items.map(
       ({ key, value }) => `        ${PLAIN_KEY.test(key) ? key : quoted(key)}: ${value}`,

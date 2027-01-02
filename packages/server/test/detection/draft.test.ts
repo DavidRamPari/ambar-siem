@@ -186,4 +186,67 @@ describe('drafts', () => {
     expect(tried).toBeGreaterThan(200);
     expect(wrong).toEqual([]);
   });
+
+  // Two people wrote their first rule from an event (S92): one that did not say the account, and one
+  // that asked for the answer of that day.
+  describe('of what somebody saw', () => {
+    const seen = (
+      fields: NormalizedEvent['fields'],
+      logsource: NormalizedEvent['logsources'][number],
+      user?: string,
+    ): NormalizedEvent => ({
+      id: '01930f6e-8a4b-7c2d-9e1f-000000000001',
+      ts: '2027-01-02T03:00:00.000Z',
+      ingestedAt: '2027-01-02T03:00:00.000Z',
+      source: 'journald',
+      host: 'servidor-01',
+      category: 'other',
+      action: 'other',
+      outcome: 'failure',
+      message: 'what it said',
+      logsources: [logsource],
+      fields,
+      ...(user === undefined ? {} : { user }),
+    });
+    const matches = (text: string, event: NormalizedEvent): boolean | undefined => {
+      const { loaded } = checkRule(titled(text), { ruleSet });
+      return (loaded && createTrial(loaded.record))?.look(event).matched;
+    };
+
+    it('begins with who did it', () => {
+      const fields = {
+        'event.action': 'sudo_not_in_sudoers',
+        'process.name': 'sudo',
+        'sudo.command': '/usr/bin/true',
+        'sudo.reason': 'user NOT in sudoers',
+        'user.name': 'respaldo',
+      };
+      const logsource = { product: 'linux', service: 'sudo' };
+      const event = seen(fields, logsource, 'respaldo');
+      const text = draftFromEvent(event, ruleSet, OPTIONS);
+      expect(text).toMatch(/selection:\n {8}user\.name: 'respaldo'\n/);
+      expect(matches(text, event)).toBe(true);
+      expect(matches(text, seen({ ...fields, 'user.name': 'ana' }, logsource, 'ana'))).toBe(false);
+    });
+
+    it('does not ask for what a web server answered', () => {
+      const logsource = { category: 'webserver' };
+      const visit = (status: number, path = '/respaldo-viejo') =>
+        seen({ 'cs-method': 'GET', 'cs-uri-stem': path, 'sc-status': status }, logsource);
+      const text = draftFromEvent(visit(404), ruleSet, OPTIONS);
+      expect(text).not.toMatch(/^ {8}(?:sc-status|cs-method)/m);
+      expect(matches(text, visit(404))).toBe(true);
+      expect(matches(text, visit(200))).toBe(true);
+      expect(matches(text, visit(200, '/'))).toBe(false);
+    });
+
+    it('asks for the answer when there is nothing else', () => {
+      const text = draftFromEvent(
+        seen({ 'sc-status': 500 }, { category: 'webserver' }),
+        ruleSet,
+        OPTIONS,
+      );
+      expect(text).toContain('        sc-status: 500\n');
+    });
+  });
 });
