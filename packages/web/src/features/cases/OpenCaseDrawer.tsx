@@ -28,6 +28,8 @@ const NAMED = 5;
 interface OpenCaseProps {
   /** Those that it begins with. */
   alerts: readonly Alert[];
+  /** What is saved before, as the page that is left had it; false when it could not be. */
+  before?: () => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -40,7 +42,7 @@ export function OpenCaseDrawer(props: OpenCaseProps) {
   );
 }
 
-export function OpenCaseForm({ alerts, onClose }: OpenCaseProps) {
+export function OpenCaseForm({ alerts, before, onClose }: OpenCaseProps) {
   const { t } = useTranslation();
   const titles = useTitles();
   const navigate = useNavigate();
@@ -67,6 +69,7 @@ export function OpenCaseForm({ alerts, onClose }: OpenCaseProps) {
     setInvalid(!body.success);
     if (!body.success) return;
     flight.run(async () => {
+      if (before && !(await before())) return;
       // Written after the answer and not in a callback: the page of an alert that has a case
       // now takes this drawer away, and a callback goes with its component.
       const { case: opened } = await open.mutateAsync(body.data);

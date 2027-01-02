@@ -254,7 +254,7 @@ function AlertView({
         <div className={BESIDE}>
           <div className="flex flex-col gap-4 xl:sticky xl:top-6">
             <TriagePanel triage={triage} />
-            <AlertCase alert={alert} inCase={inCase} real={real} />
+            <AlertCase alert={alert} inCase={inCase} real={real} keep={triage.keep} />
             {rule && can && !real ? <AlertException alert={alert} /> : null}
             {alert.host && !system ? (
               <OnThisHost

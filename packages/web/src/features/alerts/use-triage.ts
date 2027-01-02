@@ -24,6 +24,11 @@ export interface Triage {
   reopen: () => void;
   /** The note and the resolution, and the alert stays as it is. */
   save: () => void;
+  /**
+   * The same for what goes on from the alert, such as a case of it (S92), which ends somewhere
+   * else: false when it could not be saved, and the page says why.
+   */
+  keep: () => Promise<boolean>;
 }
 
 /**
@@ -52,28 +57,44 @@ export function useTriage(alert: Alert): Triage {
   const written = note.trim() === '' ? null : note;
   const chosen = resolution === '' ? null : resolution;
 
+  /** The page is back to what the server has, and what was typed is still here. */
+  function refused(error: Error): string {
+    setNote(note);
+    setResolution(resolution);
+    const why = t('triage.rolledBack', {
+      status: t(`statuses.${alert.status}`),
+      action: describeError(t, error).action,
+    });
+    setFailure(why);
+    return why;
+  }
+
   function change(status: Alert['status'], as: Resolution | null, done: string) {
-    const previous = alert.status;
     setFailure(null);
     flight.run(() =>
       update.mutateAsync(
         { status, resolution: as, note: written },
         {
           onSuccess: () => push({ title: done }),
-          onError: (error) => {
-            // The page is back to what the server has, and what was typed is still here.
-            setNote(note);
-            setResolution(resolution);
-            setFailure(
-              t('triage.rolledBack', {
-                status: t(`statuses.${previous}`),
-                action: describeError(t, error).action,
-              }),
-            );
-          },
+          onError: refused,
         },
       ),
     );
+  }
+
+  async function keep(): Promise<boolean> {
+    if (written === alert.note && chosen === alert.resolution) return true;
+    setFailure(null);
+    // An alert that nobody has seen does not say what it is, and somebody works on this one.
+    const status = alert.status === 'new' ? 'acknowledged' : alert.status;
+    try {
+      await update.mutateAsync({ status, resolution: chosen, note: written });
+      return true;
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      push({ tone: 'error', title: t('triage.failed'), description: refused(error) });
+      return false;
+    }
   }
 
   return {
@@ -89,5 +110,6 @@ export function useTriage(alert: Alert): Triage {
     close: () => change('closed', chosen, t('triage.done.closed')),
     reopen: () => change('new', null, t('triage.done.reopened')),
     save: () => change(alert.status, chosen, t('triage.done.saved')),
+    keep,
   };
 }

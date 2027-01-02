@@ -21,9 +21,12 @@ export function AlertCase({
   alert,
   inCase,
   real = alert.resolution === 'true_positive',
+  keep,
 }: {
   alert: Alert;
   inCase: CaseLink | null;
+  /** Saves what is written of the alert, which goes before its case; false when it could not be. */
+  keep: () => Promise<boolean>;
   /** Whether somebody says that it is an incident: chosen already, although not saved yet. */
   real?: boolean;
 }) {
@@ -44,10 +47,18 @@ export function AlertCase({
   // An alert that is closed is not worked on any more, unless it was an attack: what an attack
   // needs begins there (S54-02).
   if (!can || (alert.status === 'closed' && !real)) return null;
-  return <NoCase alert={alert} real={real} />;
+  return <NoCase alert={alert} real={real} keep={keep} />;
 }
 
-function NoCase({ alert, real }: { alert: Alert; real: boolean }) {
+function NoCase({
+  alert,
+  real,
+  keep,
+}: {
+  alert: Alert;
+  real: boolean;
+  keep: () => Promise<boolean>;
+}) {
   const { t } = useTranslation();
   const { push } = useToasts();
   const near = useNear(alert.id).data;
@@ -56,6 +67,7 @@ function NoCase({ alert, real }: { alert: Alert; real: boolean }) {
   const [opening, setOpening] = useState(false);
   const addTo = (id: string, number: number) =>
     flight.run(async () => {
+      if (!(await keep())) return;
       await add.mutateAsync(
         { id, alertIds: [alert.id] },
         {
@@ -102,7 +114,9 @@ function NoCase({ alert, real }: { alert: Alert; real: boolean }) {
       >
         {t('cases.open.title')}
       </Button>
-      {opening ? <OpenCaseDrawer alerts={[alert]} onClose={() => setOpening(false)} /> : null}
+      {opening ? (
+        <OpenCaseDrawer alerts={[alert]} before={keep} onClose={() => setOpening(false)} />
+      ) : null}
     </Panel>
   );
 }

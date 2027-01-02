@@ -554,6 +554,52 @@ describe('opening a case', () => {
     );
   });
 
+  // The guide asks for that order, and the page of the alert is left for the one of the case: the
+  // note and the answer were lost, and nothing said so (S92).
+  describe('from an alert of which something is written and not saved', () => {
+    const says = { resolution: 'true_positive', note: 'Somebody from outside got in' } as const;
+
+    async function writeOf(alert: { id: string }) {
+      const user = userEvent.setup();
+      renderApp({ path: `/alerts/${alert.id}`, language: 'en' });
+      await user.selectOptions(await screen.findByLabelText('What it is'), says.resolution);
+      await user.type(screen.getByLabelText('Note'), says.note);
+      return user;
+    }
+    async function openFrom(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole('button', { name: 'Open a case' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Open a case' });
+      await user.click(await within(dialog).findByRole('button', { name: 'Open with 1 alert' }));
+    }
+
+    it('saves it with the alert, and then opens', async () => {
+      const alert = newAlert();
+      await openFrom(await writeOf(alert));
+      await waitFor(() => expect(mockCaseOf(mockDb(), alert.id)).not.toBeNull());
+      expect(alert).toMatchObject({ status: 'acknowledged', ...says });
+    });
+
+    it('saves it too when the alert goes to a case that there is', async () => {
+      const alert = newAlert();
+      const user = await writeOf(alert);
+      const [add] = await screen.findAllByRole('button', { name: /^Add it to case / });
+      if (add === undefined) throw new Error('no case is near');
+      await user.click(add);
+      await waitFor(() => expect(mockCaseOf(mockDb(), alert.id)).not.toBeNull());
+      expect(alert).toMatchObject({ status: 'acknowledged', ...says });
+    });
+
+    it('does not open when it could not be saved, and it is still there', async () => {
+      const alert = newAlert();
+      server.use(http.patch('/api/alerts/:id', () => problem(500, 'Internal Server Error')));
+      await openFrom(await writeOf(alert));
+      expect(await screen.findAllByText('The alert could not be updated.')).not.toHaveLength(0);
+      expect(mockCaseOf(mockDb(), alert.id)).toBeNull();
+      expect(screen.getByLabelText('Note')).toHaveValue(says.note);
+      expect(screen.getByLabelText('What it is')).toHaveValue(says.resolution);
+    });
+  });
+
   it('is not offered for an alert that is closed', async () => {
     const closed = mockDb().alerts.find(
       ({ id, status }) => status === 'closed' && mockCaseOf(mockDb(), id) === null,
