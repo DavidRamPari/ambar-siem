@@ -349,7 +349,6 @@ function Fact({
   );
 }
 
-/** Its events name more of them than the alert does (S55). */
 /**
  * The events of that host in the time of the alert, and of its address when it names one alone:
  * the ones that it does not hold are among them.
@@ -384,6 +383,7 @@ function TheRest({ alert, children }: { alert: Alert; children: ReactNode }) {
   );
 }
 
+/** Its events name more of them than the alert does (S55). */
 function NotAll({ of, in: { entities } }: { of: NamedInAlerts; in: Alert }) {
   const { t } = useTranslation();
   const format = useFormat();
