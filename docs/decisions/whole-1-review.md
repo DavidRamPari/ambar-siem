@@ -28,7 +28,7 @@ Fixed in `cd638a84`. Severity: low to medium. It is in 0.4.3 too. What a rule ma
 
 In the installation, from one address in eight minutes: a hundred requests with SQL in them for pages that are not there, 153 bytes each, and then one for `/shop/item.php` that was answered with 884,213 bytes. One alert, "seen 101 times", with 100 events. The request that took something is not among them. The page said "100 events, oldest first" under "Events that triggered it" and nothing else. For the names of an alert the same was seen and mended in S55: the page says that there are more. For its events it did not.
 
-A correlation holds a hundred events too, and counts the times that it was met, not its events. The alert of the brute force by SSH of the installation holds 100 failures of the 460 that the address made in its time: those of the first 75 seconds of an attack of 227.
+A correlation holds a hundred events too, and counts the times that it was met, not its events. The alert of the brute force by SSH of the installation holds 100 failures of the 460 that the address made in its time: those of the first 75 seconds of an attack of 226.
 
 The page of an alert of a rule that matched more times than the events that it holds says now how many times it matched, that the alert does not hold the others, and links to the events of its host in that time, and of its address when it names one alone. One of a correlation says that an alert holds a hundred at most, and links to the same, when it has the hundred. The report of a case already said how many times each rule matched beside the events that it has.
 
