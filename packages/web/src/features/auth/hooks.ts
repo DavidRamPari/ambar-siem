@@ -339,10 +339,15 @@ export function useRevokeKey(whose: 'own' | 'everybody') {
   return useMutation({ mutationFn, onSuccess });
 }
 
-export function useTokens() {
+export function useTokens({
+  enabled = true,
+  every = false,
+}: { enabled?: boolean; every?: number | false } = {}) {
   return useQuery({
     queryKey: authKeys.tokens,
     queryFn: ({ signal }) => authApi.listTokens(signal),
+    enabled,
+    refetchInterval: every,
   });
 }
 

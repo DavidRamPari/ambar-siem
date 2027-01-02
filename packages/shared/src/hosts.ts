@@ -326,9 +326,15 @@ export const hostCreateBodySchema = z
   });
 export type HostCreateBody = z.infer<typeof hostCreateBodySchema>;
 
-/** Fluent Bit's official installation page, which says how to verify each download. */
-export const FLUENT_BIT_INSTALL_URL =
-  'https://docs.fluentbit.io/manual/installation/getting-started-with-fluent-bit';
+/**
+ * Fluent Bit's official pages, the ones that have what to verify a download with: the fingerprint
+ * of the key of its packages, and the SHA-256 of each installer. The page where it all begins has
+ * neither, and everybody who tried it looked for the fingerprint there (S92).
+ */
+export const FLUENT_BIT_INSTALL_URL: Readonly<Record<ShipperSystem, string>> = {
+  linux: 'https://docs.fluentbit.io/manual/installation/downloads/linux',
+  windows: 'https://docs.fluentbit.io/manual/installation/downloads/windows',
+};
 
 /**
  * Where Fluent Bit keeps its place in each log and its buffer, per system. Only an administrator
@@ -442,7 +448,9 @@ export function fluentBitCommands(
         `sudo install -d -m 700 ${dir}`,
         `sudo install -D -m 600 ${SHIPPER_FILE} ${file} && rm ${SHIPPER_FILE}`,
       ].join('\n'),
-      authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/`,
+      // One of another installation that stays among the downloads is the one that is taken the
+      // next time, when the browser calls the new one "ambar-ca (1).crt" (S92).
+      authority: `sudo install -m 644 ${AUTHORITY_FILE} ${dir}/ && rm ${AUTHORITY_FILE}`,
       check: `sudo ${FLUENT_BIT_LINUX_PROGRAM} --dry-run -c ${file}`,
       service: [
         takeOutTheOneOfBefore(system, true),
@@ -463,7 +471,7 @@ export function fluentBitCommands(
       // A file that is moved keeps who could read it, until it is told to do as its folder.
       `icacls "${file}" /reset`,
     ].join('\n'),
-    authority: `Copy-Item ${AUTHORITY_FILE} "${dir}"`,
+    authority: `Copy-Item -Force ${AUTHORITY_FILE} "${dir}"; if ($?) { Remove-Item ${AUTHORITY_FILE} }`,
     check: [
       // Names the ones that this Windows does not have, of which nothing is going to come.
       ...(channels.length === 0
@@ -499,6 +507,8 @@ export function fluentBitRemoval(system: ShipperSystem): string {
         `sudo systemctl disable --now ${service}`,
         `sudo rm -rf ${FLUENT_BIT_LINUX_UNIT} ${FLUENT_BIT_FILE.linux} ${FLUENT_BIT_STATE_DIR.linux}`,
         'sudo systemctl daemon-reload',
+        // The folder that had that one, when it was only for it.
+        `sudo rmdir --ignore-fail-on-non-empty ${FLUENT_BIT_STATE_DIR.linux.slice(0, FLUENT_BIT_STATE_DIR.linux.lastIndexOf('/'))}`,
       ].join('\n')
     : [
         takeOutTheOneOfBefore(system, false),

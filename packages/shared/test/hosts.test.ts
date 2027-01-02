@@ -198,7 +198,7 @@ describe('Fluent Bit setup commands', () => {
         'sudo install -d -m 700 /var/lib/fluent-bit/ambar',
         'sudo install -D -m 600 ambar.yaml /etc/fluent-bit/ambar.yaml && rm ambar.yaml',
       ].join('\n'),
-      authority: 'sudo install -m 644 ambar-ca.crt /var/lib/fluent-bit/ambar/',
+      authority: 'sudo install -m 644 ambar-ca.crt /var/lib/fluent-bit/ambar/ && rm ambar-ca.crt',
       check: 'sudo /opt/fluent-bit/bin/fluent-bit --dry-run -c /etc/fluent-bit/ambar.yaml',
       service: [
         // What the steps of before 0.5 left, which would send everything twice.
@@ -219,7 +219,7 @@ describe('Fluent Bit setup commands', () => {
         String.raw`Move-Item -Force ambar.yaml "C:\Program Files\fluent-bit\ambar\ambar.yaml"`,
         String.raw`icacls "C:\Program Files\fluent-bit\ambar\ambar.yaml" /reset`,
       ].join('\n'),
-      authority: String.raw`Copy-Item ambar-ca.crt "C:\Program Files\fluent-bit\ambar"`,
+      authority: String.raw`Copy-Item -Force ambar-ca.crt "C:\Program Files\fluent-bit\ambar"; if ($?) { Remove-Item ambar-ca.crt }`,
       check: String.raw`& "C:\Program Files\fluent-bit\bin\fluent-bit.exe" --dry-run -c "C:\Program Files\fluent-bit\ambar\ambar.yaml"`,
       service: [
         String.raw`if ((Get-CimInstance Win32_Service -Filter "Name='fluent-bit'").PathName -like '*C:\ProgramData\fluent-bit\fluent-bit.yaml*') { Stop-Service fluent-bit; sc.exe delete fluent-bit; Move-Item "C:\ProgramData\fluent-bit\ambar\*" "C:\Program Files\fluent-bit\ambar" -Exclude ambar-ca.crt; Remove-Item -Recurse -Force "C:\ProgramData\fluent-bit\fluent-bit.yaml", "C:\ProgramData\fluent-bit\ambar" }`,

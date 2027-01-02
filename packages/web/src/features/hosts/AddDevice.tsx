@@ -21,7 +21,8 @@ import { useToasts } from '../../components/ui/toast-context';
 import { useFormat } from '../../lib/format';
 import { useSingleFlight } from '../../lib/single-flight';
 import { DeviceFields } from './DeviceFields';
-import { ARRIVAL_MS, Arrival, Commands, Step } from './InstallSteps';
+import { Arrival, Commands, Step } from './InstallSteps';
+import { ARRIVAL_MS } from './use-arrival';
 import {
   RSYSLOG_FILE,
   SYSLOG_CHECK,

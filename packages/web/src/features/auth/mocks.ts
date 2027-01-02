@@ -164,6 +164,15 @@ export function addMockToken(input: {
   return { token, secret };
 }
 
+/** The machine sends with the last key that was made for it (S92). */
+export function useNewestMockToken(host: string): void {
+  const token = state.tokens.find(({ hosts }) => hosts.length === 1 && hosts[0] === host);
+  if (token) token.lastUsedAt = new Date().toISOString();
+}
+
+export const mockTokensOf = (host: string): readonly IngestToken[] =>
+  state.tokens.filter(({ hosts }) => hosts.length === 1 && hosts[0] === host);
+
 /** Those of a host that nobody has used (S54). */
 export function revokeMockTokens(label: string): void {
   for (const token of state.tokens) {

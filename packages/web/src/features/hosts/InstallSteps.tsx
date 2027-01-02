@@ -3,9 +3,14 @@ import { clsx } from 'clsx';
 import { CircleCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { IngestToken, SourceType } from '@centinela/shared';
+import { Button } from '../../components/ui/Button';
 import { CodeBlock } from '../../components/ui/CodeBlock';
 import { CopyTextButton } from '../../components/ui/CopyButton';
-import { useHosts } from './hooks';
+import { ErrorState } from '../../components/ui/States';
+import { useSingleFlight } from '../../lib/single-flight';
+import { useRevokeToken } from '../auth/hooks';
+import { useArrival } from './use-arrival';
 
 /** One step of the installation: its letter in a circle, a title and what to do. */
 export function Step({
@@ -44,17 +49,20 @@ export function Commands({ text }: { text: string }) {
   );
 }
 
-/** How often it is asked whether the host has arrived, while somebody waits for it. */
-export const ARRIVAL_MS = 5_000;
+/** What comes by itself and soon, without anybody having to do something first. */
+const SOON: ReadonlySet<SourceType> = new Set(['journald', 'linux_auth', 'windows_event']);
 
 /** Whether its first events are here, which this says by itself (S54). */
 export function Arrival({
   host,
+  token,
   waiting,
   refused,
   meanwhile,
 }: {
   host: string;
+  /** The key that it was given now; a device has none. */
+  token?: string;
   /** What it says until something arrives, and when what arrives cannot be read. */
   waiting: string;
   refused: string;
@@ -62,15 +70,9 @@ export function Arrival({
   meanwhile?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const seen = useHosts(ARRIVAL_MS).data?.items.find(
-    ({ name }) => name.toLowerCase() === host.toLowerCase(),
-  );
-  // One that was retired and is added again has events of before, which say nothing (S67).
-  const sends = seen !== undefined && seen.status !== 'waiting';
-  const arrived = sends && seen.eventsLast24h > 0;
-  const allRefused = sends && !arrived && seen.linesRejected > 0;
-  // What does come hides that another of the logs that were chosen does not (S68).
-  const missing = arrived ? seen.awaited.map((source) => t(`sources.${source}`)).join(', ') : '';
+  const { arrived, withOlder, allRefused, missing: awaited, older } = useArrival(host, token);
+  const missing = awaited.map((source) => t(`sources.${source}`)).join(', ');
+  const soon = awaited.every((source) => SOON.has(source));
   return (
     <>
       <p
@@ -79,7 +81,7 @@ export function Arrival({
           'flex items-start gap-2 rounded-control border px-3 py-2.5 text-small',
           arrived
             ? 'border-line bg-hover font-bold text-fg'
-            : allRefused
+            : allRefused || withOlder
               ? 'border-line bg-hover text-fg'
               : 'border-dashed border-line-strong text-muted',
         )}
@@ -92,14 +94,42 @@ export function Arrival({
           />
         ) : null}
         {missing !== ''
-          ? t('hosts.ready.partly', { host, logs: missing })
+          ? t(soon ? 'hosts.ready.partlySoon' : 'hosts.ready.partly', { host, logs: missing })
           : arrived
             ? t('hosts.ready.arrived', { host })
-            : allRefused
-              ? refused
-              : waiting}
+            : withOlder
+              ? t('hosts.ready.withOlder', { host })
+              : allRefused
+                ? refused
+                : waiting}
       </p>
+      {arrived && older.length > 0 ? <OlderKeys host={host} keys={older} /> : null}
       {arrived ? null : meanwhile}
     </>
+  );
+}
+
+/** Now that the new one works, the ones of before are only for whoever has a copy of them. */
+function OlderKeys({ host, keys }: { host: string; keys: readonly IngestToken[] }) {
+  const { t } = useTranslation();
+  const revoke = useRevokeToken();
+  const flight = useSingleFlight();
+  return (
+    <div className="flex flex-col gap-2 text-small">
+      <p className="text-fg">{t('hosts.ready.older', { host, count: keys.length })}</p>
+      <Button
+        size="sm"
+        className="w-fit"
+        loading={flight.busy}
+        onClick={() =>
+          flight.run(async () => {
+            for (const { id } of keys) await revoke.mutateAsync(id);
+          })
+        }
+      >
+        {t('hosts.ready.revokeOlder', { count: keys.length })}
+      </Button>
+      {revoke.isError ? <ErrorState error={revoke.error} /> : null}
+    </div>
   );
 }

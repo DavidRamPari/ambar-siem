@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { HOSTILE } from '../src/mocks/fixtures/build';
 import { hostNameCommand, withSource } from '../src/features/hosts/form';
 import { mockHosts, mockOwnAuthority } from '../src/features/hosts/mocks';
+import { addMockToken, mockTokensOf, useNewestMockToken } from '../src/features/auth/mocks';
 import { mockDb } from '../src/mocks/handlers';
 import { renderApp } from './render';
 import { server } from './setup';
@@ -184,9 +185,9 @@ describe('hosts page', () => {
     expect(config.textContent).toMatch(/Authorization Bearer cnt_mock[0-9a-f]+/);
     expect(config.textContent).toContain('source=nginx_access&host=web-03&ack=stored');
     const install = screen.getByRole('link', { name: /Fluent Bit installation page/ });
-    expect(install).toHaveAttribute('href', FLUENT_BIT_INSTALL_URL);
+    expect(install).toHaveAttribute('href', FLUENT_BIT_INSTALL_URL.linux);
     expect(install).toHaveAttribute('target', '_blank');
-    expect(screen.getByText(/signing key has the fingerprint the page shows/)).toBeInTheDocument();
+    expect(screen.getByText(/compare the fingerprint of its key: the right one is in that page/)).toBeInTheDocument();
     const commands = fluentBitCommands('linux');
     const shown = [...document.querySelectorAll('pre')].map(({ textContent }) => textContent);
     expect(shown.slice(1)).toEqual([commands.place, commands.check, commands.service]);
@@ -502,9 +503,44 @@ describe('hosts page', () => {
       }),
     ).toBeInTheDocument();
     host.eventsLast24h = 40;
+    useNewestMockToken('web-03');
     expect(
       await screen.findByText('The events of web-03 are arriving.', undefined, { timeout: 20_000 }),
     ).toBeInTheDocument();
+    // What is above says the same.
+    expect(screen.getByText('web-03 sends already')).toBeInTheDocument();
+    expect(screen.queryByText('Now install it on web-03')).not.toBeInTheDocument();
+  });
+
+  // Whoever read that its events were arriving, and revoked the key of before, lost the rest.
+  it('does not take what comes with the key of before for the new one (S92)', async () => {
+    const user = userEvent.setup();
+    addMockToken({ label: 'host web-01', sources: [], hosts: ['web-01'] });
+    useNewestMockToken('web-01');
+    renderApp({ path: '/hosts', language: 'en' });
+    await openAddHost(user);
+    await user.type(await screen.findByLabelText('Host name'), 'web-01');
+    await user.click(
+      screen.getByRole('button', { name: 'Create the token and the configuration' }),
+    );
+    expect(await screen.findByText(/but with the key that it had before/)).toHaveAttribute(
+      'role',
+      'status',
+    );
+    expect(screen.getByText('Now install it on web-01')).toBeInTheDocument();
+    expect(screen.queryByText(/had before still/)).not.toBeInTheDocument();
+
+    useNewestMockToken('web-01');
+    expect(
+      await screen.findByText('The events of web-01 are arriving.', undefined, { timeout: 20_000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/web-01 had before still works?\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Take the keys? of before away$/ }));
+    await waitFor(() => expect(screen.queryByText(/had before still/)).not.toBeInTheDocument());
+    const [newest, ...before] = mockTokensOf('web-01');
+    expect(newest?.revokedAt).toBeNull();
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every(({ revokedAt }) => revokedAt !== null)).toBe(true);
   });
 
   it('shows the steps again of one that has not sent anything, or takes it out (S54)', async () => {

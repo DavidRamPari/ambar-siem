@@ -43,6 +43,7 @@ import { useSingleFlight } from '../../lib/single-flight';
 import { downloadText } from '../../lib/download';
 import { AddDeviceForm, DeviceSteps } from './AddDevice';
 import { Arrival, Commands, Step } from './InstallSteps';
+import { useArrival } from './use-arrival';
 import { acceptableServerUrl, hostNameCommand, onlyHere, pathsOf, withSource } from './form';
 import { useCreateHost, useDevices } from './hooks';
 import { WebLogPlaces, type Places } from './WebLogPlaces';
@@ -374,6 +375,7 @@ function HostReady({
   const commands = fluentBitCommands(system, channels);
   const audit = system === 'windows' ? windowsAuditCommands(channels) : null;
   const made = useRef<HTMLDivElement>(null);
+  const { arrived } = useArrival(host, created.token.id);
   // The form and its button are gone: focus moves to what replaced them.
   useEffect(() => made.current?.focus(), []);
   const sources = created.token.sources.map((source) => t(`sources.${source}`)).join(', ');
@@ -385,7 +387,9 @@ function HostReady({
         role="status"
         className="flex flex-col gap-0.5 rounded-control border border-line bg-hover px-3 py-2.5 text-small"
       >
-        <p className="font-bold text-fg">{t('hosts.ready.title', { host })}</p>
+        <p className="font-bold text-fg">
+          {t(arrived ? 'hosts.ready.sends' : 'hosts.ready.title', { host })}
+        </p>
         <p className="text-muted">
           {t(`hosts.add.systems.${system}`)}
           {sources ? `, ${sources}` : ''}. {t('hosts.ready.scoped')}
@@ -394,7 +398,7 @@ function HostReady({
       <ol className="flex flex-col gap-4">
         <Step letter="a" title={t('hosts.ready.installTitle')}>
           <span className="text-small">
-            <ExternalLink href={FLUENT_BIT_INSTALL_URL}>
+            <ExternalLink href={FLUENT_BIT_INSTALL_URL[system]}>
               {t('hosts.ready.installLink')}
             </ExternalLink>
           </span>
@@ -483,6 +487,7 @@ function HostReady({
       </ol>
       <Arrival
         host={host}
+        token={created.token.id}
         waiting={t('hosts.ready.arrive')}
         refused={t('hosts.ready.arriveRefused', { host })}
       />
