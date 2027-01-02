@@ -42,6 +42,7 @@
     "capacity": "tsx --conditions=@centinela/source scripts/capacity.ts",
     "soak": "tsx --conditions=@centinela/source scripts/soak.ts",
     "fuzz": "tsx --conditions=@centinela/source scripts/fuzz.ts",
+    "at-once": "tsx --conditions=@centinela/source scripts/at-once.ts",
     "upgrade:data": "tsx --conditions=@centinela/source scripts/upgrade-data.ts",
     "sbom": "npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only",
     "api:reference": "tsx --conditions=@centinela/source scripts/api-reference.ts"
