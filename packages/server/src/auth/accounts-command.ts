@@ -19,16 +19,14 @@ import { recordAudit } from './audit.js';
 import { hashPassword } from './password.js';
 import { randomCode } from './random-code.js';
 
-export const USAGE = `Usage: npm run accounts -- <command>
+export const USAGE = `Usage: ./deploy/ambar accounts <command>
 
   list                             the accounts, and which ones have a second factor
   second-factor-off <user name>    for whoever lost the phone and the recovery codes
   temporary-password <user name>   for the first sign-in, within a week; not for the account of
                                    ADMIN_USERNAME, whose password is in ADMIN_PASSWORD_HASH
 
-With Docker Compose:
-
-  docker compose exec server node packages/server/dist/auth/cli/accounts.js <command>
+From the code, without Docker: npm run accounts -- <command>
 `;
 
 export interface AccountsCommandIo {

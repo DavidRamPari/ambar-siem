@@ -38,6 +38,7 @@ case "$*" in
   'info --format {{.SecurityOptions}}') cat "$FAKE/security" 2>/dev/null ;;
   'info --format'*) echo "$FAKE" ;;
   'volume inspect ambar_database') [ -e "$FAKE/database" ] ;;
+  'volume inspect --format {{.CreatedAt}} ambar_database') cat "$FAKE/made" ;;
   *' exec -T proxy cat '*) cat "$FAKE/root.crt" ;;
   *' exec -T server node -e '*) [ -e "$FAKE/nobody" ] ;;
   *' ps --all --quiet '*) echo "id-of-\${@: -1}" ;;
@@ -149,9 +150,15 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
   }
 
   /** Runs it with nobody at the keyboard. */
-  function ambar(args: readonly string[], language = 'en_US.UTF-8') {
+  function ambar(args: readonly string[], language = 'en_US.UTF-8', more = {}) {
     return new Promise<{ code: number; out: string }>((resolve) => {
-      const env = { PATH: `${fake}:/usr/bin:/bin`, LANG: language, FAKE: fake, HOME: folder };
+      const env = {
+        PATH: `${fake}:/usr/bin:/bin`,
+        LANG: language,
+        FAKE: fake,
+        HOME: folder,
+        ...more,
+      };
       const child = execFile(
         join(folder, 'deploy', 'ambar'),
         [...args],
@@ -215,6 +222,13 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       expect(out).not.toContain(written[name]);
     }
     expect(out).not.toContain(written['CONNECTOR_SECRET_KEY']);
+    // What nobody was asked, said before it takes some minutes to build it (S92).
+    expect(out).toContain(
+      `It opens at https://siem.lan:${port}. This installation signs its certificate. ` +
+        `It keeps 90 days of events, and the copies go to ${copies()}.`,
+    );
+    expect(out).not.toContain('Name or address');
+    expect(out).toContain('That folder is in the same disk as the database');
     const [build, up] = (await calls()).filter((call) => / (build|up) /.test(call));
     expect(build).toMatch(/--env-file \S+\/deploy\/\.env build --pull$/);
     expect(up).toContain(' up --detach --wait ');
@@ -357,7 +371,13 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     expect(out).toContain('Crea tu cuenta en este enlace.');
     expect(out).toContain(`https://10.0.0.5:${port}/setup#code=`);
     expect((await ambar([], 'es_PE.UTF-8')).out).toMatch(/^Uso:/);
-    expect((await ambar(['--help'])).out).toMatch(/^Usage:/);
+    // It goes on in the language of its installation, whatever that of the machine is (S92).
+    expect(await settings()).toMatchObject({ AMBAR_LANGUAGE: 'es' });
+    expect((await ambar(['--help'])).out).toMatch(/^Uso:/);
+    expect((await ambar(['check'])).out).toContain('está en marcha');
+    expect((await ambar(['--help'], 'es_PE.UTF-8', { AMBAR_LANGUAGE: 'en' })).out).toMatch(
+      /^Usage:/,
+    );
     expect((await ambar(['nothing'])).code).toBe(2);
   });
 
@@ -510,7 +530,10 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     try {
       const { code, out } = await install('--port', other.port);
       expect(code).toBe(1);
-      expect(out).toContain(`Another program uses the port ${other.port}`);
+      // With its name, in a machine that says it.
+      expect(out).toMatch(
+        new RegExp(`Another program( \\([^)]+\\))? uses the port ${other.port}\\.`),
+      );
     } finally {
       await other.close();
     }
@@ -523,6 +546,20 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     expect(again.code).toBe(1);
     expect(again.out).toContain(`already installed here, at https://siem.lan:${port}`);
     expect(await settings()).toEqual(before);
+  });
+
+  it('says how to finish the one that was left halfway, before there was anything', async () => {
+    await write('broken', '');
+    expect((await install()).code).toBe(1);
+    const before = await settings();
+    const again = await install();
+    expect(again.code).toBe(1);
+    expect(again.out).toContain('was left halfway here');
+    expect(again.out).not.toContain('already installed');
+    await rm(join(fake, 'broken'));
+    expect((await ambar(['apply'])).code).toBe(0);
+    expect(await settings()).toEqual(before);
+    expect((await install()).out).toContain('already installed here');
   });
 
   it('does not leave the database of an earlier installation without its password', async () => {
@@ -588,6 +625,22 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
     expect(out).toContain('✗ the last copy is not good, and the page Health says why.');
     expect(out).toContain('The last good one is of 29 hours ago');
     expect(out).not.toContain('it was brought back');
+  });
+
+  it('waits for the first copy a day and a half, as the page Health does', async () => {
+    await install();
+    await rm(join(fake, 'nobody'));
+    await write('last', '');
+    const made = (hours: number) =>
+      write('made', `${new Date(Date.now() - hours * 3_600_000).toISOString()}\n`);
+    await made(1);
+    const first = await ambar(['check']);
+    expect(first.out).toContain('- there is no copy yet: the first one is taken by itself');
+    expect(first.out).not.toContain('there is no good copy yet');
+    await made(40);
+    const later = await ambar(['check']);
+    expect(later.out).toContain('✗ there is no good copy yet');
+    expect(later.code).toBe(1);
   });
 
   it('says what does not work', async () => {
@@ -685,9 +738,10 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       await install();
       expect((await ambar(['syslog', 'off'])).out).toContain('It is off already.');
       await ambar(['syslog', 'on', '--port', await freePort()]);
-      const { code, out } = await ambar(['syslog', 'off'], 'es_PE.UTF-8');
+      const { code, out } = await ambar(['syslog', 'off']);
       expect(code).toBe(0);
-      expect(out).toContain('Ya no se recibe nada de lo que mandan los equipos.');
+      // The last thing that it says is what somebody asked for, and not the list of the check.
+      expect(out.trim().split('\n').at(-1)).toMatch(/^Nothing of what the devices send is taken/);
       expect(
         (await calls()).filter((call) => call.endsWith(' rm --stop --force syslog')),
       ).toHaveLength(1);
@@ -962,7 +1016,7 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
       const from = await copied();
       const asked = await ambar(['restore', from]);
       expect(asked.out).toContain('in the place of all that Ámbar has now');
-      expect(asked.out).toContain('Nothing was changed.');
+      expect(asked.out).toContain('Nothing was changed. With --replace it does not ask.');
       expect(asked.code).toBe(1);
       expect(await settings()).toEqual(before);
 
@@ -1082,7 +1136,9 @@ describe.skipIf(process.platform !== 'linux')('deploy/ambar', () => {
         await writeFile(join(was, '.env'), text);
         execFileSync('tar', ['-cf', settingsOfCopy, '-C', was, '.env']);
         summed(join(from, 'copies', '20261224T080000Z'));
-        const { out } = await ambar(['restore', from, '--replace'], 'es_PE.UTF-8');
+        const { out } = await ambar(['restore', from, '--replace'], undefined, {
+          AMBAR_LANGUAGE: 'es',
+        });
         return { out, text: await readFile(join(folder, 'deploy', '.env'), 'utf8') };
       };
       // All that the installer writes, and what somebody can add to it.

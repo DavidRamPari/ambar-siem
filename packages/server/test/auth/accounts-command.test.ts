@@ -84,7 +84,7 @@ describe('npm run accounts', () => {
   });
 
   it('explains itself', async () => {
-    expect((await run()).out).toContain('Usage: npm run accounts');
+    expect((await run()).out).toContain('Usage: ./deploy/ambar accounts');
     expect(await run('list', 'ana')).toMatchObject({ code: 2 });
     expect(await run('delete', 'ana')).toMatchObject({ code: 2, out: '' });
     expect(await run('second-factor-off')).toMatchObject({ code: 2 });

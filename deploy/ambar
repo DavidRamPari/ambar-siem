@@ -12,7 +12,12 @@ DEFAULT_COPIES=/var/backups/ambar
 # ---- what it says --------------------------------------------------------------------------
 
 LANGUAGE=en
-case "${AMBAR_LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in es*) LANGUAGE=es ;; esac
+
+# The language that is asked for now, or the one that it was installed in, or that of the machine.
+choose_language() {
+  local language=${AMBAR_LANGUAGE:-$(setting AMBAR_LANGUAGE)}
+  case ${language:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}} in es*) LANGUAGE=es ;; *) LANGUAGE=en ;; esac
+}
 
 # say "in English" "en español"
 say() {
@@ -22,6 +27,8 @@ title() {
   printf '\n'
   say "$@"
 }
+# Why something is asked, for when there is somebody to answer.
+reason() { [ ! -t 0 ] || title "$@"; }
 fail() {
   say "$@" >&2
   exit 1
@@ -36,7 +43,8 @@ Uso: ./deploy/ambar <orden>
   check      dice si funciona, y qué falta
   apply      pone lo que cambiaste en deploy/.env o una versión nueva; con --rebuild, construye otra vez
   backup     toma una copia ahora, además de la de cada noche
-  restore    trae una copia, a esta máquina o a otra: restore <carpeta> [--copy <nombre>]
+  restore    trae una copia, a esta máquina o a otra: restore <carpeta> [--copy <nombre>],
+             y --replace para que no pregunte antes de ponerla en el lugar de lo que hay
   accounts   las cuentas, para el día en que nadie puede entrar
   syslog     lo que mandan los firewalls y otros equipos: syslog on [--port <número>] | syslog off
   compose    lo que sea de docker compose: ps, logs, stop
@@ -59,7 +67,8 @@ Usage: ./deploy/ambar <command>
   check      says whether it works, and what is missing
   apply      puts what you changed in deploy/.env or a new version; with --rebuild it builds again
   backup     takes a copy now, besides the one of each night
-  restore    brings a copy back, to this machine or another: restore <folder> [--copy <name>]
+  restore    brings a copy back, to this machine or another: restore <folder> [--copy <name>],
+             and --replace so that it does not ask before it takes the place of what there is
   accounts   the accounts, for the day that nobody can enter
   syslog     what firewalls and other devices send: syslog on [--port <number>] | syslog off
   compose    anything of docker compose: ps, logs, stop
@@ -199,6 +208,13 @@ port_in_use() {
     '$4 == listens && substr($2, length($2) - 4) == port { found = 1 } END { exit !found }'
 }
 
+# who_has <port>: " (nginx)", or nothing when this machine does not say who it is.
+who_has() {
+  local name=''
+  ! has ss || name=$(ss -H -ltnp "sport = :$1" 2>/dev/null | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | sort -u | head -n 1)
+  [ -z "$name" ] || printf ' (%s)' "$name"
+}
+
 # The address with which this machine reaches the others.
 own_address() {
   if has ip; then
@@ -246,7 +262,9 @@ ask() {
     printf -v "$1" '%s' "$4"
     return
   fi
-  read -r -p "$question: " answer || true
+  # A keyboard that is not there any more is not a yes to everything.
+  read -r -p "$question: " answer || fail \
+    "Nobody answered, and nothing was changed." "Nadie respondió, y no se cambió nada."
   printf -v "$1" '%s' "${answer:-${4:-}}"
 }
 
@@ -272,6 +290,11 @@ install_ambar() {
     shift 2
   done
   needs_docker
+  if [ -f "$ENV_FILE" ] && ! docker volume inspect ambar_database >/dev/null 2>&1; then
+    fail \
+      "An installation was left halfway here, before it started. This finishes it, with the answers of then: ./deploy/ambar apply. To answer again, delete deploy/.env first: there is no data yet." \
+      "Aquí quedó una instalación a medias, antes de arrancar. Esto la termina, con las respuestas de entonces: ./deploy/ambar apply. Para responder otra vez, borra antes deploy/.env: todavía no hay datos."
+  fi
   if [ -f "$ENV_FILE" ]; then
     fail \
       "Ámbar is already installed here, at $(address_of). After a change: ./deploy/ambar apply" \
@@ -285,7 +308,7 @@ install_ambar() {
   fi
 
   if [ -z "$host" ]; then
-    title "How is it going to be opened? A name such as siem.company.lan, or the address of this machine." \
+    reason "How is it going to be opened? A name such as siem.company.lan, or the address of this machine." \
       "¿Con qué se va a abrir? Un nombre, como siem.empresa.lan, o la dirección de esta máquina."
     ask host "Name or address" "Nombre o dirección" "$(own_address)"
   fi
@@ -300,7 +323,7 @@ install_ambar() {
     if [ -n "$certificate_file" ]; then
       certificate=files
     elif is_public_name "$host"; then
-      title "Can everybody on the Internet reach $host, at the ports 80 and 443 of this machine? Then its certificate comes from Let's Encrypt. If not, this installation signs its own." \
+      reason "Can everybody on the Internet reach $host, at the ports 80 and 443 of this machine? Then its certificate comes from Let's Encrypt. If not, this installation signs its own." \
         "¿Se llega a $host desde Internet, por los puertos 80 y 443 de esta máquina? Entonces su certificado lo da Let's Encrypt. Si no, esta instalación firma el suyo."
       local reached
       ask reached "yes or no" "sí o no" no
@@ -337,7 +360,7 @@ install_ambar() {
   esac
 
   if [ -z "$days" ]; then
-    title "How many days of events are kept? 35 machines write about 10 GB each month." \
+    reason "How many days of events are kept? 35 machines write about 10 GB each month." \
       "¿Cuántos días de eventos se guardan? 35 máquinas escriben unos 10 GB al mes."
     ask days "Days" "Días" "$DEFAULT_DAYS"
   fi
@@ -345,7 +368,7 @@ install_ambar() {
     "The days are a number from 1 to 3650." "Los días son un número de 1 a 3650."
 
   if [ -z "$copies" ]; then
-    title "Where does the copy of each night go? Better to another disk, or to a folder of the network: when a disk breaks, what is lost is all of it." \
+    reason "Where does the copy of each night go? Better to another disk, or to a folder of the network: when a disk breaks, what is lost is all of it." \
       "¿A dónde va la copia de cada noche? Mejor a otro disco, o a una carpeta de la red: cuando un disco se rompe, se pierde todo lo que tiene."
     ask copies "Folder" "Carpeta" "$DEFAULT_COPIES"
   fi
@@ -360,14 +383,15 @@ install_ambar() {
   if [ -z "$port" ]; then
     port=443
     if port_in_use 443; then
-      title "Another program uses the port 443 of this machine." "Otro programa usa el puerto 443 de esta máquina."
+      title "Another program$(who_has 443) uses the port 443 of this machine." \
+        "Otro programa$(who_has 443) usa el puerto 443 de esta máquina."
       ask port "Port for Ámbar" "Puerto para Ámbar" 8443
     fi
   fi
   is_between "$port" 1 65535 || fail \
     "The port is a number from 1 to 65535." "El puerto es un número de 1 a 65535."
   port_in_use "$port" && fail \
-    "Another program uses the port $port." "Otro programa usa el puerto $port."
+    "Another program$(who_has "$port") uses the port $port." "Otro programa$(who_has "$port") usa el puerto $port."
   [ "$certificate" != public ] || [ "$port" = 443 ] || fail \
     "Let's Encrypt looks for $host at the port 443." "Let's Encrypt busca $host en el puerto 443."
   # It only sends to HTTPS whoever writes the address without it. When another program has the
@@ -380,6 +404,8 @@ install_ambar() {
     http_port=8080
     while port_in_use "$http_port" || [ "$http_port" = "$port" ]; do http_port=$((http_port + 1)); done
     http_port=127.0.0.1:$http_port
+    title "Another program$(who_has 80) uses the port 80, and keeps it. Whoever writes $host without https:// gets to that program, and not to Ámbar." \
+      "Otro programa$(who_has 80) usa el puerto 80, y se queda con él. Quien escriba $host sin https:// llega a ese programa, y no a Ámbar."
   fi
 
   # They have every secret of the installation.
@@ -403,6 +429,9 @@ install_ambar() {
   esac
   write_settings "$host" "$port" "$http_port" "$certificate" "$authority" "$days" "$copies"
 
+  # Whoever said it all in one line sees here what was taken for the rest.
+  title "It opens at $(address_of). $(signed_by "$certificate") It keeps $days days of events, and the copies go to $copies." \
+    "Se abre en $(address_of). $(signed_by "$certificate") Guarda $days días de eventos, y las copias van a $copies."
   title "Ámbar is being built and started. The first time takes some minutes." \
     "Se está construyendo y arrancando Ámbar. La primera vez tarda unos minutos."
   start_ambar
@@ -412,6 +441,18 @@ install_ambar() {
   printf '\n'
   say "There is a copy each night in $copies, with everything. Whoever can read that folder can read all of it." \
     "Cada noche hay una copia en $copies, con todo. Quien puede leer esa carpeta puede leerlo todo."
+  ! is_beside_database "$copies" || say \
+    "That folder is in the same disk as the database: when it breaks, both are lost. BACKUP_DIR in deploy/.env can be another disk or a folder of the network." \
+    "Esa carpeta está en el mismo disco que la base de datos: cuando se rompa, se pierden las dos. BACKUP_DIR, en deploy/.env, puede ser otro disco o una carpeta de la red."
+}
+
+# signed_by <certificate>: who signs what it shows, in a sentence.
+signed_by() {
+  case $1 in
+    public) say "Let's Encrypt signs its certificate." "Let's Encrypt firma su certificado." ;;
+    files) say "Its certificate is the one that you gave." "Su certificado es el que diste." ;;
+    *) say "This installation signs its certificate." "Esta instalación firma su certificado." ;;
+  esac
 }
 
 write_settings() {
@@ -424,6 +465,9 @@ write_settings() {
 #
 # The copies have this file too. With another SESSION_SECRET or CONNECTOR_SECRET_KEY, the second
 # factors, the destinations of the notifications and the connectors have to be set again.
+
+# The language in which deploy/ambar talks: en or es.
+AMBAR_LANGUAGE=$LANGUAGE
 
 # What it is opened with, and who signs its certificate: public, own-authority or files.
 AMBAR_HOST=$1
@@ -698,7 +742,9 @@ restore_ambar() {
       title "This puts what there was on $(date_of "$name") in the place of all that Ámbar has now: events, alerts, accounts and settings." \
         "Esto pone lo que había el $(date_of "$name") en el lugar de todo lo que Ámbar tiene ahora: eventos, alertas, cuentas y ajustes."
       ask replace "Write \"replace\" to go on" "Escribe «reemplazar» para seguir" no
-      case $replace in replace | reemplazar) ;; *) fail "Nothing was changed." "No se cambió nada." ;; esac
+      case $replace in replace | reemplazar) ;; *) fail \
+        "Nothing was changed. With --replace it does not ask." \
+        "No se cambió nada. Con --replace no pregunta." ;; esac
     fi
     # The database that there is keeps its password, the copies go on where they went, and the
     # devices send where they sent, or nowhere.
@@ -792,9 +838,9 @@ syslog_ambar() {
     set_setting SYSLOG_TOKEN ''
     set_setting SYSLOG_PORT ''
     start_ambar
+    check_ambar || true
     title "Nothing of what the devices send is taken any more. They are still in the page Hosts, with what they had sent." \
       "Ya no se recibe nada de lo que mandan los equipos. Siguen en la página Hosts, con lo que habían mandado."
-    check_ambar || true
     return
   fi
   port=${port:-${before:-514}}
@@ -805,6 +851,9 @@ syslog_ambar() {
   [ -n "$(setting SYSLOG_TOKEN)" ] || set_setting SYSLOG_TOKEN "$(random_hex 32)"
   set_setting SYSLOG_PORT "$port"
   start_ambar
+  # Both start Ámbar again; what there is to look at is not a failure of this command. And what
+  # somebody asked for is the last thing that it says.
+  check_ambar || true
   title "Syslog is taken at $(setting AMBAR_HOST), port $port, over TCP and UDP, from the devices that are added in Hosts, \"Add a host\", and from nobody else." \
     "Se recibe syslog en $(setting AMBAR_HOST), puerto $port, por TCP y UDP, de los equipos que se agregan en Hosts, «Agregar un host», y de nadie más."
   say "It is not encrypted: whoever can listen to the network between a device and this machine reads what it sends (docs/INSTALL.md)." \
@@ -812,8 +861,6 @@ syslog_ambar() {
   ! is_rootless || say \
     "Docker runs without root here, and then it can hide from which address each message comes, which is how the devices are told apart: see docs/INSTALL.md." \
     "Aquí Docker corre sin root, y así puede esconder de qué dirección viene cada mensaje, que es como se distinguen los equipos: mira docs/INSTALL.es.md."
-  # Both start Ámbar again; what there is to look at is not a failure of this command.
-  check_ambar || true
 }
 
 # needs_syslog_port <port>: that nobody has it, over TCP nor over UDP.
@@ -884,6 +931,15 @@ check_ambar() {
     "Todo está bien. Lo que llega y lo que se pierde está en la página Estado: $(address_of)/health"
 }
 
+# certificate_until <language>: how long the one that somebody brought is good for, which nobody
+# renews by itself. The others are renewed each few days.
+certificate_until() {
+  local file=$HERE/certificate/certificate.pem end
+  [ "$(setting CERTIFICATE)" = files ] && [ -r "$file" ] && has openssl || return 0
+  end=$(openssl x509 -noout -enddate -in "$file" 2>/dev/null | cut -d= -f2) && end=$(date -d "$end" +%F 2>/dev/null) || return 0
+  if [ "$1" = es ]; then printf ' hasta el %s' "$end"; else printf ' until %s' "$end"; fi
+}
+
 # As somebody who opens it from another machine: the name, the certificate and the answer.
 check_https() {
   has curl || {
@@ -897,12 +953,28 @@ check_https() {
   answer=$(curl --silent --show-error --max-time 15 --noproxy '*' "${options[@]}" \
     --connect-to "$host:${port:-443}:127.0.0.1:${port:-443}" "$(address_of)/api/health" 2>&1) || status=$?
   if [ "$status" = 0 ] && [[ $answer == *'"ok"'* ]]; then
-    good "it answers with HTTPS, and its certificate is good" "responde con HTTPS, y su certificado es bueno"
+    good "it answers with HTTPS, and its certificate is good$(certificate_until en)" \
+      "responde con HTTPS, y su certificado es bueno$(certificate_until es)"
   elif [ "$status" = 60 ] || [ "$status" = 35 ]; then
     wrong "its certificate is not good: $answer" "su certificado no es bueno: $answer"
   else
     wrong "it does not answer with HTTPS: ${answer:0:200}" "no responde con HTTPS: ${answer:0:200}"
   fi
+}
+
+# is_beside_database <folder>: whether it is in the disk where Docker keeps the database.
+is_beside_database() {
+  local root
+  root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
+  [ -d "$1" ] && [ -d "${root:-/nothing}" ] && [ "$(stat -c %d "$1")" = "$(stat -c %d "$root")" ]
+}
+
+# Whether the database is of less than a day and a half ago, which is what the page Health waits
+# before it says that a copy is missing.
+is_new() {
+  local made
+  made=$(docker volume inspect --format '{{.CreatedAt}}' ambar_database 2>/dev/null) &&
+    made=$(date -d "$made" +%s 2>/dev/null) && [ $(($(date +%s) - made)) -lt 129600 ]
 }
 
 # There is one each night, which says itself whether it is good.
@@ -911,7 +983,10 @@ check_copies() {
   folder=$(setting BACKUP_DIR)
   last=$(compose exec -T backup bash /ambar/backup.sh last 2>/dev/null) || true
   IFS=$'\t' read -r last hours problem <<<"$last" || true
-  if [ -z "$last" ]; then
+  if [ -z "$last" ] && is_new; then
+    note "there is no copy yet: the first one is taken by itself some minutes after Ámbar starts" \
+      "todavía no hay una copia: la primera se toma sola, a los pocos minutos de arrancar"
+  elif [ -z "$last" ]; then
     wrong "there is no good copy yet: ./deploy/ambar backup" "todavía no hay una copia buena: ./deploy/ambar backup"
   elif [ -n "$problem" ]; then
     wrong "the last copy is not good, and the page Health says why. The last good one is of $hours hours ago: ./deploy/ambar compose logs backup" \
@@ -923,9 +998,7 @@ check_copies() {
     good "the last copy is of $hours hours ago, and it was brought back to see that it is good" \
       "la última copia es de hace $hours horas, y se trajo de vuelta para ver que es buena"
   fi
-  local root
-  root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
-  if [ -d "$folder" ] && [ -d "${root:-/nothing}" ] && [ "$(stat -c %d "$folder")" = "$(stat -c %d "$root")" ]; then
+  if is_beside_database "$folder"; then
     note "the copies are in the same disk as the database: when it breaks, both are lost. BACKUP_DIR in deploy/.env can be another disk or a folder of the network" \
       "las copias están en el mismo disco que la base de datos: cuando se rompa, se pierden las dos. BACKUP_DIR, en deploy/.env, puede ser otro disco o una carpeta de la red"
   fi
@@ -959,6 +1032,7 @@ check_machine() {
 
 # ---- the commands --------------------------------------------------------------------------
 
+choose_language
 command=${1:-help}
 [ $# -eq 0 ] || shift
 case $command in
